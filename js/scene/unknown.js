@@ -223,7 +223,7 @@ function createRocks(count, shared) {
         vec3 far = normalize(dice.xyz-.5+axis*(dice.w-.5)*.6)*o*(1.2+4.2*dice.w), k = normalize(dice.zxy-.5+.01), at = spin(orbit.xyz, vec3(0.,1.,0.), idle*(.05+.03*dice.y)); at.xy = mat2(.955,.296,-.296,.955)*at.xy;
         vec3 q = spin(position, k, go*(dice.y+.2)*mix(1.,.0,s) + idle*(dice.z-.3)); vP = position*1.7+dice.xyz*9.; vH = exp(-go*.8);
         vec4 w = modelMatrix*vec4(mix(far, at, s) + q*vec3(.7+.6*dice.x,.7+.6*dice.y,1.)*orbit.w*step(${f(T.hit)},t), 1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: `varying vec3 vW, vP; varying float vH; uniform vec3 light; ${NOISE} void main(){ float m = noise(vP*7.), n = noise(vP)*.55+noise(vP*2.6)*.3+m*.15; vec3 N = normalize(normalize(cross(dFdx(vW),dFdy(vW)))+(vec3(n,m,1.-n)-.5)*.35); gl_FragColor = vec4(mix(vec3(.07,.06,.055),vec3(.24,.19,.15),n*m*1.6)*(max(dot(N,light),0.)*2.2+.02) + vec3(2.4,.55,.07)*vH*pow(n,2.)*2., 1.); }`,
+    fragmentShader: `varying vec3 vW, vP; varying float vH; uniform vec3 light; ${NOISE} void main(){ float m = noise(vP*7.), n = noise(vP)*.55+noise(vP*2.6)*.3+m*.15; vec3 flat_ = cross(dFdx(vW),dFdy(vW)); vec3 N = normalize(flat_/max(length(flat_),1e-12)+(vec3(n,m,1.-n)-.5)*.35); gl_FragColor = vec4(mix(vec3(.07,.06,.055),vec3(.24,.19,.15),n*m*1.6)*(max(dot(N,light),0.)*2.2+.02) + vec3(2.4,.55,.07)*vH*pow(n,2.)*2., 1.); }`,
   })));
 }
 

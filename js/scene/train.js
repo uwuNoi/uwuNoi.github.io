@@ -114,7 +114,7 @@ export function createTrain({ sparks = 700, detail = 1 } = {}) {
   const beam = add(new THREE.CylinderGeometry(0.95, 0.08, 8, 96, 1, true).rotateX(Math.PI / 2).translate(0, 0, 4), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: shared,
     vertexShader: `varying vec3 vN, vP; varying float vZ; ${FRONT} void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); vN = normalMatrix*normal; vP = mv.xyz; vZ = position.z/8.; gl_Position = front(mv); }`,
-    fragmentShader: 'varying vec3 vN, vP; varying float vZ; uniform float fade; void main(){ float e = abs(dot(normalize(vN), normalize(-vP))); gl_FragColor = vec4(mix(vec3(.75,.86,1.), vec3(.16,.34,1.), smoothstep(0.,.5,vZ))*pow(e,2.4)*pow(max(1.-vZ,0.),2.8)*.26*fade, 1.); }',
+    fragmentShader: 'varying vec3 vN, vP; varying float vZ; uniform float fade; void main(){ float e = abs(dot(normalize(vN), normalize(-vP))), far = clamp(1.-vZ,0.,1.); gl_FragColor = vec4(mix(vec3(.75,.86,1.), vec3(.16,.34,1.), smoothstep(0.,.5,vZ))*e*e*sqrt(e)*far*far*far*.27*fade, 1.); }',
   }), ORDER + 2, engine); beam.position.set(0, 1.13, 1.4); beam.rotation.x = 0.03;
   const flare = add(new THREE.PlaneGeometry(2, 2), glowMaterial(shared, { size: { value: new THREE.Vector2(0.9, 0.3) }, power: { value: 1 } }, `varying vec2 p; uniform float power, fade;
     void main(){ float r = length(p*vec2(3.,1.)); float v = exp(-r*r*60.)*2.4+exp(-r*9.)*.55+exp(-abs(p.y)*70.)*exp(-abs(p.x)*4.5)*.9; v *= smoothstep(1.,.5,max(abs(p.x),abs(p.y))); gl_FragColor = vec4(mix(vec3(1.,.80,.50), vec3(.62,.80,1.), smoothstep(.05,.6,abs(p.x)))*v*power*fade, 1.); }`), ORDER + 3, engine);

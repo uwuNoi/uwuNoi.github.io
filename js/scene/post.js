@@ -2,6 +2,7 @@ import * as THREE from '../../vendor/three/three.min.js';
 import { SQ, drawFull, fullscreen, target } from './glsl.js';
 
 const LEVELS = 6;
+const SOUND = 'float sound(vec3 c){ return any(equal(floatBitsToUint(c) & uvec3(0x7f800000u), uvec3(0x7f800000u))) ? 0. : 1.; }';
 
 export function createPost(renderer, { samples }) {
   const main = target(4, 4, { depthBuffer: true, samples });
@@ -9,8 +10,8 @@ export function createPost(renderer, { samples }) {
   const down = Array.from({ length: LEVELS }, () => target(4, 4));
   const up = Array.from({ length: LEVELS - 1 }, () => target(4, 4));
 
-  const downMat = fullscreen(`varying vec2 vUv; uniform sampler2D tex; uniform vec2 px; uniform float first;
-    vec3 s(vec2 o){ vec3 c = min(texture2D(tex, vUv+o*px).rgb, vec3(24.)); return c; }
+  const downMat = fullscreen(`varying vec2 vUv; uniform sampler2D tex; uniform vec2 px; uniform float first; ${SOUND}
+    vec3 s(vec2 o){ vec3 c = texture2D(tex, vUv+o*px).rgb; return sound(c) > .5 ? min(c, vec3(24.)) : vec3(0.); }
     float w(vec3 c){ return mix(1., 1./(1.+max(c.r,max(c.g,c.b))), first); }
     void main(){ vec3 a=s(vec2(0)), b=s(vec2(-1,-1)), c=s(vec2(1,-1)), d=s(vec2(-1,1)), e=s(vec2(1,1));
       float wa=4.*w(a), wb=w(b), wc=w(c), wd=w(d), we=w(e);
@@ -20,7 +21,7 @@ export function createPost(renderer, { samples }) {
     void main(){ vec3 c = s(-2.,0.)+s(2.,0.)+s(0.,2.)+s(0.,-2.) + 2.*(s(-1.,1.)+s(1.,1.)+s(-1.,-1.)+s(1.,-1.));
       gl_FragColor = vec4(texture2D(base, vUv).rgb + c/12.*spread, 1.); }`, { tex: { value: null }, base: { value: null }, px: { value: new THREE.Vector2() }, spread: { value: 0.9 } });
   const final = fullscreen(`varying vec2 vUv;
-    uniform sampler2D tex, bloom, wide; uniform vec2 center, res; uniform float warp, time, glow, veil, aspect, iris, flash; uniform vec3 rim; uniform vec2 shock; ${SQ}
+    uniform sampler2D tex, bloom, wide; uniform vec2 center, res; uniform float warp, time, glow, veil, aspect, iris, flash; uniform vec3 rim; uniform vec2 shock; ${SQ} ${SOUND}
     float h(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
     vec3 aces(vec3 x){ x *= .66; return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14), 0., 1.); }
     void main(){
@@ -29,11 +30,11 @@ export function createPost(renderer, { samples }) {
       float ring = shock.y > 0. ? exp(-sq((r-shock.x)*13.))*shock.y : 0.; d *= 1. - ring*.16;
       vec2 at = center + d;
       float n = h(gl_FragCoord.xy + fract(time)*61.);
-      if (warp > .004) {
+      if (warp > .004) { float kept = 0.;
         for (int i=0;i<12;i++){ float s = 1. - warp*(float(i)+n)/12.; vec2 a = center + d*s;
-          c += vec3(texture2D(tex, center+d*s*(1.+warp*.05)).r, texture2D(tex, a).g, texture2D(tex, center+d*s*(1.-warp*.05)).b); }
-        c /= 12.;
-      } else { float k = r*r*.0011; c = vec3(texture2D(tex, at+d*k).r, texture2D(tex, at).g, texture2D(tex, at-d*k).b); }
+          vec3 one = vec3(texture2D(tex, center+d*s*(1.+warp*.05)).r, texture2D(tex, a).g, texture2D(tex, center+d*s*(1.-warp*.05)).b); if (sound(one) > .5) { c += one; kept += 1.; } }
+        c /= max(kept, 1.);
+      } else { float k = r*r*.0011; c = vec3(texture2D(tex, at+d*k).r, texture2D(tex, at).g, texture2D(tex, at-d*k).b); if (sound(c) < .5) c = vec3(0.); }
       vec3 b = texture2D(bloom, at).rgb;
       vec3 st = vec3(0.); for (int i=-4;i<=4;i++) st += texture2D(wide, vUv+vec2(float(i)*.035,0.)).rgb*(1.-abs(float(i))*.18);
       c = c + b*glow + st*vec3(.35,.55,1.)*glow*.045;
