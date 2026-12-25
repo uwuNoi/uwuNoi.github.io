@@ -5,7 +5,7 @@ const LEVELS = 6;
 
 export function createPost(renderer, { samples }) {
   const main = target(4, 4, { depthBuffer: true, samples });
-  const lens = target(4, 4);
+  const lens = target(4, 4, { depthBuffer: true });
   const down = Array.from({ length: LEVELS }, () => target(4, 4));
   const up = Array.from({ length: LEVELS - 1 }, () => target(4, 4));
 

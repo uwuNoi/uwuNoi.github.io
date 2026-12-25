@@ -7,6 +7,7 @@ import { compileFull, drawFull, smooth, target } from './glsl.js';
 import { createPost } from './post.js';
 import { createSky } from './sky.js';
 import { createSystem } from './system.js';
+import { createTrain } from './train.js';
 import { createUniverse } from './universe.js';
 import { END, createUnknown } from './unknown.js';
 import { clamp, smoothDamp, snapDepth, worldTransform } from './zoom.js';
@@ -18,9 +19,9 @@ const TALL = { about: [0, 0, 0], projects: [3.5, 0.1, 4.9], contact: [-3.9, 0.1,
 const EXIT = { about: 0.5, projects: 0.62, contact: 0.47, unknown: 0.5 };
 const TINT = { about: [1, 0.62, 0.3], projects: [1, 0.82, 0.58], contact: [1, 0.42, 0.52], unknown: [0.32, 1, 0.52] };
 const TIERS = {
-  high: { stars: 150000, bake: 3072, sky: 4096, pixels: 3.4e6, galaxies: 1300, dust: 16000, atlas: 2048, steps: 76, msaa: 4, rocks: 7000, swarm: 5000, bg: 5000, shards: 27, maps: '4k' },
-  phone: { stars: 48000, bake: 1536, sky: 2048, pixels: 1.25e6, galaxies: 600, dust: 6000, atlas: 1024, steps: 58, msaa: 4, rocks: 2600, swarm: 2200, bg: 1800, shards: 18, maps: '2k' },
-  low: { stars: 6000, bake: 256, sky: 256, pixels: 6e4, galaxies: 150, dust: 800, atlas: 256, steps: 30, msaa: 0, rocks: 400, swarm: 500, bg: 400, shards: 5, maps: '2k' },
+  high: { stars: 150000, bake: 3072, sky: 4096, pixels: 3.4e6, galaxies: 1300, dust: 16000, atlas: 2048, steps: 76, msaa: 4, rocks: 7000, swarm: 5000, bg: 5000, shards: 27, maps: '4k', train: { sparks: 900, detail: 1 } },
+  phone: { stars: 48000, bake: 1536, sky: 2048, pixels: 1.25e6, galaxies: 600, dust: 6000, atlas: 1024, steps: 58, msaa: 4, rocks: 2600, swarm: 2200, bg: 1800, shards: 18, maps: '2k', train: { sparks: 420, detail: 0.55 } },
+  low: { stars: 6000, bake: 256, sky: 256, pixels: 6e4, galaxies: 150, dust: 800, atlas: 256, steps: 30, msaa: 0, rocks: 400, swarm: 500, bg: 400, shards: 5, maps: '2k', train: { sparks: 60, detail: 0.3 } },
 };
 const mix = (a, b, t) => a + (b - a) * t;
 const show = { t: 0, end: END, ok: false, seen: false };
@@ -44,8 +45,9 @@ export function createScene(canvas, { sections, projects, reduced, quality, onFr
   const galaxy = createGalaxy(renderer, { count: tier.stars, bake: tier.bake });
   const swarm = createSwarm(tier.swarm, 5, false), core = createSwarm(tier.swarm, 6, true);
   const hole = createBlackHole({ steps: tier.steps, sky: sky.texture });
-  const meteor = createMeteor(camera);
-  scene.add(sky.group, universe.group, galaxy.group, swarm, core);
+  const meteor = createMeteor(camera), stage = new THREE.Scene();
+  const train = createTrain(tier.train); train.group.matrix = camera.matrixWorld;
+  scene.add(sky.group, universe.group, galaxy.group, swarm, core, train.group);
   const beacons = {}, systems = {};
   const makeSystem = (s) => { systems[s] = createSystem(s, s === 'projects' ? projects : [], { rocks: tier.rocks, tint: TINT[s] }); systems[s].group.visible = false; scene.add(systems[s].group); };
   function makeSection(s) {
@@ -83,6 +85,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, onFr
 
   let depth = 0, vel = 0, aim = 0, pace = 0.6, focus = [], queue = null, settled = 0, moving = false;
   let wheelAt = -1e9, origin = 0, born = 1, gain = reduced ? 1 : 0, gate = null;
+  let ride = null, rider = 'projects';
   let warming = null;
   const warm = () => (warming ??= (async () => {
     const made = await createUnknown(tier, renderer, nextFrame), small = target(16, 16, { samples: tier.msaa, depthBuffer: true });
@@ -114,8 +117,15 @@ export function createScene(canvas, { sections, projects, reduced, quality, onFr
     queue = null; wheelAt = -1e9;
     if (c < focus.length && c < next.length && depth > c + 0.02) { queue = path; aim = c; } else { if (next.length > focus.length || c < focus.length && depth <= c + 0.02) focus = next; aim = to; }
     pace = 0.5 + 0.17 * Math.abs(aim - depth);
+    if (!reduced && !wide && to > 0 && (to > depth + 0.3 || queue)) ride = path; else { ride = null; train.hurry(); }
   }
+  function depart() {
+    const key = ride.length === 1 ? ride[0] : ride.join('/'), p = marks[key]; ride = null; rider = key; pace *= 1.45;
+    train.launch(p ? p.x - w / 2 : 1);
+  }
+  function hurry() { if (train.flying) { train.hurry(); pace = Math.min(pace, 0.45); } }
   function jumpTo(path) {
+    ride = null; train.stop();
     depth = aim = settled = depthOf(path); vel = 0; queue = null; wheelAt = -1e9; born = 1; gain = 1; gate = null; spin.yaw = spin.pitch = spin.vx = spin.vy = 0;
     focus = depth < 0 ? [] : path;
     moving = mustPlay();
@@ -125,7 +135,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, onFr
   function zoomBy(d, x, y) {
     const now = performance.now();
     if (now - wheelAt > 260) origin = Math.round(settled === -9 ? aim : settled);
-    wheelAt = now; queue = null; pace = 0.24;
+    wheelAt = now; queue = null; pace = 0.24; ride = null; train.hurry();
     let next = aim + d;
     if (d > 0 && next > 0 && !focus.length) focus = [nearest(sections, x, y)];
     if (d > 0 && next > 1 && focus[0] === 'projects' && focus.length === 1 && projects.length) focus = ['projects', nearest(projects.map((p) => `projects/${p.id}`), x, y).split('/')[1]];
@@ -140,6 +150,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, onFr
   function advance(dt, now) {
     const wheeling = now - wheelAt < 260;
     if (!wheeling && wheelAt > 0) { aim = snapDepth(origin, aim, deepest()); pace = 0.42; wheelAt = -1e9; }
+    if (ride && !queue) depart();
     ({ value: depth, vel } = smoothDamp(depth, aim, vel, pace, dt));
     if (queue && depth < aim + 0.03) { const p = queue; queue = null; focus = depthOf(p) < 0 ? [] : p; aim = depthOf(p); pace = 0.5 + 0.17 * Math.abs(aim - depth); }
     while (!queue && focus.length && aim <= depth && aim < focus.length && depth <= focus.length - 1 + 0.004) focus = focus.slice(0, -1);
@@ -159,7 +170,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, onFr
   }
 
   const spin = { yaw: 0, pitch: 0, vx: 0, vy: 0, held: false };
-  const v = new THREE.Vector3(), look = { x: 0, y: 0, tx: 0, ty: 0, on: 0 }, wave = { age: 9 };
+  const v = new THREE.Vector3(), seek = new THREE.Vector3(), look = { x: 0, y: 0, tx: 0, ty: 0, on: 0 }, wave = { age: 9 };
   let last = 0, time = 0, hovered = '', marks = {}, warp = 0;
   let wide = false;
   let trash = [], kept = 0;
@@ -259,24 +270,31 @@ export function createScene(canvas, { sections, projects, reduced, quality, onFr
       if (inProjects && trash.length && system.group.visible) kept++;
     }
 
+    const rs = fit.hole * world.system.scale, bent = isHole && rs > 0.006;
+    if (train.flying || train.group.visible) {
+      const m = seek.set(...(rider.includes('/') && goal ? goal.pos.map((c, j) => c * world.system.scale * sysFit + world.system.pos[j]) : world.system.pos));
+      train.update({ dt, time, target: m.applyMatrix4(camera.matrixWorldInverse), tint: TINT[rider.split('/')[0]], tall, aspect: w / h, px, quiet: rider === 'unknown' });
+      const home = bent ? stage : scene; if (train.group.parent !== home) home.add(train.group);
+    }
+
     renderer.setRenderTarget(post.main);
     renderer.clear();
     renderer.render(scene, camera);
     if (kept > 1 || trash.length > 12) { trash.splice(0).forEach((free) => free()); kept = 0; }
     let shown = post.main;
-    const rs = fit.hole * world.system.scale;
-    if (isHole && rs > 0.006) {
+    if (bent) {
       const u = hole.uniforms;
       u.scene.value = post.main.texture; u.invProj.value.copy(camera.projectionMatrixInverse); u.camWorld.value.copy(camera.matrixWorld);
       u.viewProj.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       u.eye.value.copy(camera.position); u.hole.value.set(...world.system.pos); u.rs.value = rs; u.time.value = time; u.power.value = smooth(0.2, 0.7, depth);
       u.skyGain.value = 0.95 * e1;
       drawFull(renderer, hole, post.lens);
+      if (train.group.visible) { renderer.autoClear = false; renderer.render(stage, camera); renderer.autoClear = true; }
       shown = post.lens;
     }
     const u = post.uniforms;
     warp += (clamp(Math.abs(vel) * 0.13 + (1 - born) * 0.25 - 0.012, 0, 0.32) * (reduced ? 0 : 1) - warp) * (1 - Math.exp(-dt * 12));
-    u.warp.value = warp; u.center.value.set(0.5 - (panel[0] * shift) / w, 0.5 + (down * shift) / h);
+    u.warp.value = warp * (1 - 0.86 * train.close); u.center.value.set(0.5 - (panel[0] * shift) / w, 0.5 + (down * shift) / h);
     u.iris.value = gate && born < 1 ? 0.02 + 1.7 * born ** 2.2 : 9; if (gate) u.rim.value.set(...gate); u.time.value = time; u.veil.value = veil; u.glow.value = isHole ? mix(0.2, 0.15, e1) : 0.2;
     u.flash.value = fx?.flash ?? 0; u.shock.value.set(...(fx?.shock ?? [0, 0]));
     post.render(shown, output);
@@ -315,6 +333,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, onFr
   };
   const letGo = (e) => { if (!grab) return; if (playing && !dragged && e.type === 'pointerup' && e.currentTarget === canvas) skip();
     if (reduced || performance.now() - grab.t > 90) spin.vx = spin.vy = 0; grab = null; spin.held = false; };
+  addEventListener('pointerdown', hurry, on);
   for (const el of [canvas, labels]) {
     el.addEventListener('pointerdown', drag, on); el.addEventListener('pointermove', turn, on);
     el.addEventListener('pointerup', letGo, on); el.addEventListener('pointercancel', letGo, on);
@@ -349,6 +368,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, onFr
       resize();
     },
     setWide(on) { wide = on; },
+    get riding() { return train.flying; },
     get memory() { return { ...renderer.info.memory, programs: renderer.info.programs.length }; },
     async prepare(progress) {
       const stops = [[-1, []], [-0.5, []], [0, []], ...sections.filter((s) => s !== 'unknown').flatMap((s) => [[0.5, [s]], [1, [s]]]), ...projects.map((p) => [2, ['projects', p.id]])];
@@ -359,13 +379,14 @@ export function createScene(canvas, { sections, projects, reduced, quality, onFr
       const save = [w, h];
       preparing = true;
       setTargets(96, 60);
+      train.launch(1);
       for (const [i, [d, f]] of stops.entries()) {
         depth = aim = d; focus = f; gain = 1;
         draw(0);
         progress(0.4 + (0.6 * (i + 1)) / stops.length);
         await nextFrame();
       }
-      [w, h] = save; preparing = false;
+      [w, h] = save; preparing = false; train.stop();
       resize();
       if (!quality) {
         const gl = renderer.getContext(), one = new Uint8Array(4), cost = (d, f) => {
