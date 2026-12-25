@@ -96,6 +96,14 @@ body:not(.is-loading) #loader { opacity: 0; pointer-events: none; visibility: hi
 .entry .tags { display: flex; flex-wrap: wrap; gap: 2px 22px; }
 :is(.entry, #ask) .open { display: inline-flex; align-items: center; min-height: 52px; padding: 0 28px; border-radius: 26px; background: var(--star); color: #0a0c12; font-weight: 500; text-decoration: none; transition: background .25s, box-shadow .35s; }
 .entry .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin-top: 28px; }
+.entry .spoiler { margin-top: 30px; border-top: 1px solid var(--hair); }
+.spoiler summary { display: flex; align-items: center; gap: 14px; min-height: 60px; cursor: pointer; list-style: none; transition: color .2s; -webkit-tap-highlight-color: transparent; }
+.spoiler summary::-webkit-details-marker { display: none; }
+.spoiler summary::after { content: ""; width: 8px; height: 8px; margin: -5px 6px 0 auto; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); transition: transform .35s var(--out); }
+.spoiler[open] summary::after { transform: translateY(4px) rotate(225deg); }
+.spoiler summary:hover { color: var(--gold); }
+.spoiler > div { padding-top: 10px; }
+.spoiler[open] > div { animation: arrive .7s var(--out) both; }
 .entry .again { min-height: 44px; color: var(--dim); transition: color .2s; }
 .entry .again:hover { color: var(--gold); }
 :is(.entry, #ask) .open:hover { background: var(--gold); box-shadow: 0 0 44px rgb(255 190 110 / .5); }

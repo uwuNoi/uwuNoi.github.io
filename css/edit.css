@@ -32,6 +32,7 @@
 
 .links li, .parts li { padding: 14px 0 18px; border-top: 1px solid var(--hair); }
 .parts { margin-top: 30px !important; }
+.is-editing .entry .ending { margin-top: 44px; color: var(--dim); font-size: .9375rem; }
 .parts h2 { font-size: 1.125rem; line-height: 1.6; font-weight: 400; color: var(--gold); }
 .parts .both + .both { margin-top: 14px; }
 .link-top .is-sure { padding: 0 14px; border-radius: 22px; background: #ff9d8a; color: #0a0c12; }

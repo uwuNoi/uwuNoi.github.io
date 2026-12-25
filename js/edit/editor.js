@@ -196,6 +196,8 @@ export function createEditor({ store, raw, ui, show, go, render, wide, app }) {
         parts(['sections'], 'part'));
       if (key === 'unknown') return h('div', { class: 'entry' }, h('h1', { tabindex: '-1' }, ui.nameOf(['unknown'])), both('p', null, ['unknown', 'lead'], 'unknownLead', { cls: 'lead', lines: true }), parts(['unknown', 'sections'], 'unknown-part'),
         field('link', draft.get(null, ['unknown', 'link']) ?? '', (v) => draft.set(null, ['unknown', 'link'], v.trim()), { label: w('open'), inputmode: 'url', placeholder: w('openHint') }));
+      if (key === 'amphoreus') return h('div', { class: 'entry' }, h('h1', { tabindex: '-1' }, ui.nameOf(['amphoreus'])), both('p', null, ['amphoreus', 'lead'], 'unknownLead', { cls: 'lead', lines: true }), parts(['amphoreus', 'sections'], 'amphoreus-part'),
+        h('p', { class: 'ending' }, w('ending')), parts(['amphoreus', 'spoilers'], 'amphoreus-ending'));
       if (key === 'contact') return h('div', { class: 'entry' }, h('h1', { tabindex: '-1' }, ui.nameOf(['contact'])), adder(), h('ol', { class: 'links' }, draft.contacts().map(contactRow)));
       const id = key.split('/')[1], p = id && app.content.projects.find((x) => x.id === id);
       if (!p) return null;
@@ -243,7 +245,7 @@ export function createEditor({ store, raw, ui, show, go, render, wide, app }) {
     offerDraft() {
       const old = kept();
       if (!old?.raw?.site || !Array.isArray(old.raw.projects)) { keep(null); return; }
-      if (draft.raw.site.unknown) old.raw.site.unknown ??= draft.raw.site.unknown;
+      for (const k of ['amphoreus', 'unknown']) if (draft.raw.site[k]) old.raw.site[k] ??= draft.raw.site[k];
       draft.replace(old.raw); const dirty = draft.dirty; draft.reset();
       if (!dirty) { keep(null); return; }
       say(old.rev === store.rev ? 'draft' : 'draftOld', { actions: [['discard', () => { keep(null); say(null); }], ['putBack', () => { draft.replace(old.raw); say(null); paint(true); if (!on) this.toggle(); }]] });

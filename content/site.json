@@ -119,6 +119,86 @@
       }
     }
   ],
+  "amphoreus": {
+    "lead": {
+      "zh": "永恆之地，翁法羅斯。從外面看，它是一條沒有盡頭的環。",
+      "en": "Amphoreus, the Eternal Land. From the outside, it is a ring with no end."
+    },
+    "sections": [
+      {
+        "title": {
+          "zh": "看不見的世界",
+          "en": "A world you can't see"
+        },
+        "text": {
+          "zh": "它藏在深空裡，一般的方法看不見，只有透過流光憶庭的鏡子才找得到。記憶、智識、毀滅，三條命途在這裡交纏，連開拓星神阿基維利都沒有來過。",
+          "en": "It is hidden in deep space, and only the mirror of the Garden of Recollection can find it. Three Paths tangle here: Remembrance, Erudition and Destruction. Not even Akivili, the Aeon of Trailblaze, ever came."
+        }
+      },
+      {
+        "title": {
+          "zh": "十二泰坦",
+          "en": "The twelve Titans"
+        },
+        "text": {
+          "zh": "十二位泰坦撐起了這個世界。門徑雅努斯、律法塔蘭頓、歲月歐洛尼斯掌管命運；大地吉奧里亞、海洋法吉娜、天空艾格勒是世界的支柱；負世刻法勒、理性瑟希斯、浪漫墨涅塔帶來創生；紛爭尼卡多利、死亡塞納托斯、詭計扎格列斯帶來災厄。",
+          "en": "Twelve Titans hold this world up. Janus of Passage, Talanton of Law and Oronyx of Time govern fate. Georios of Earth, Phagousa of Ocean and Aquila of Sky are its pillars. Kephale the Worldbearer, Cerces of Reason and Mnestia of Romance bring creation. Nikador of Strife, Thanatos of Death and Zagreus of Trickery bring calamity."
+        }
+      },
+      {
+        "title": {
+          "zh": "聖城奧赫瑪",
+          "en": "Okhema, the holy city"
+        },
+        "text": {
+          "zh": "黑潮吞掉大半個世界，永夜跟著降臨。剩下的人聚在奧赫瑪，因為刻法勒還背著黎明機器，替這座城留住白天。",
+          "en": "The Black Tide swallowed most of the world, and endless night came with it. The people who were left gathered in Okhema, where Kephale still carries the Dawn Device and keeps the city in daylight."
+        }
+      },
+      {
+        "title": {
+          "zh": "逐火之旅",
+          "en": "The Flame-Chase Journey"
+        },
+        "text": {
+          "zh": "身上流著金血的人叫黃金裔。阿格萊雅、緹寶、萬敵、遐蝶、那刻夏、風堇、賽飛兒、白厄，還有更多人，接連踏上旅程，要取回十二枚火種，帶回創世渦心，讓世界重新開始。他們叫它再創世。",
+          "en": "People with golden blood are called Chrysos Heirs. Aglaea, Tribbie, Mydei, Castorice, Anaxa, Hyacine, Cipher, Phainon and others set out one after another to win back the twelve Coreflames and return them to the Vortex of Genesis, so the world could begin again. They call it Era Nova."
+        }
+      }
+    ],
+    "spoilers": [
+      {
+        "title": {
+          "zh": "真相",
+          "en": "What Amphoreus really is"
+        },
+        "text": {
+          "zh": "翁法羅斯是算出來的。一台報廢的帝皇權杖不停運算，這個世界就一次又一次重來。來古士守著它，要從毀滅裡養出鐵墓。",
+          "en": "Amphoreus is a calculation. A discarded Scepter keeps running, and the world starts over again and again. Lygus watches over it, raising Irontomb out of the destruction."
+        }
+      },
+      {
+        "title": {
+          "zh": "33,550,336 次",
+          "en": "33,550,336 times"
+        },
+        "text": {
+          "zh": "白厄一個人重來了 33,550,336 次。每一次他都搶下火種，自己背著，不讓再創世完成，拖住鐵墓誕生的那一天。這個數字是第五個完全數。",
+          "en": "Phainon went back 33,550,336 times, alone. Each time he took the Coreflames and carried them himself, so Era Nova could not finish and Irontomb could not be born. The number is the fifth perfect number."
+        }
+      },
+      {
+        "title": {
+          "zh": "結局",
+          "en": "The ending"
+        },
+        "text": {
+          "zh": "開拓者不在計算裡，輪迴因此有了變數。昔漣把這個世界的故事寫進《如我所書》，黃金裔和星穹列車一起擊敗了鐵墓。星圖上那條沒有盡頭的環，也跟著斷開。",
+          "en": "The Trailblazer was never part of the calculation, and that changed everything. Cyrene wrote the world's story into As I've Written, and the Chrysos Heirs and the Astral Express defeated Irontomb together. On the star map, the ring with no end broke open too."
+        }
+      }
+    ]
+  },
   "unknown": {
     "lead": {
       "zh": "這顆星球不在任何一張星圖上。",

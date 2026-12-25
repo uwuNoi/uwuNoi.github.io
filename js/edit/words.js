@@ -1,7 +1,7 @@
 export const WORDS = {
   zh: {
     title: '標題', about: '介紹你自己', summary: '這個專案在做什麼', note: '備註（可以留空）', credit: '圖片來源（可以留空）',
-    name: '名字', partTitle: '小標題', partText: '這一段要寫什麼', addPart: '新增一段', emptyPart: '這一段', unknownLead: '開頭一句',
+    name: '名字', partTitle: '小標題', partText: '這一段要寫什麼', addPart: '新增一段', emptyPart: '這一段', unknownLead: '開頭一句', ending: '結局，訪客按了才看得到',
     newContact: '新增聯絡方式', contactHint: '貼上你的個人頁連結', addContact: '加入', contactName: '顯示名稱', up: '往上', down: '往下', upOf: '把「{name}」往上移', downOf: '把「{name}」往下移', dropOf: '移除「{name}」',
     zh: '中文', en: '英文', inLang: '{what}（{lang}）', twinEmpty: '還沒有{lang}，訪客會看到{other}',
     status: '進度', building: '建造中', live: '已完成', open: '按鈕連結', openHint: 'https://…', tags: '標籤，用逗號分開',
@@ -22,7 +22,7 @@ export const WORDS = {
   },
   en: {
     title: 'Title', about: 'Introduce yourself', summary: 'What this project does', note: 'Note (optional)', credit: 'Image credit (optional)',
-    name: 'Name', partTitle: 'Heading', partText: 'What this part says', addPart: 'Add a part', emptyPart: 'this part', unknownLead: 'Opening line',
+    name: 'Name', partTitle: 'Heading', partText: 'What this part says', addPart: 'Add a part', emptyPart: 'this part', unknownLead: 'Opening line', ending: 'The ending, hidden until visitors open it',
     newContact: 'Add a way to reach you', contactHint: 'Paste a link to your profile', addContact: 'Add', contactName: 'Display name', up: 'Up', down: 'Down', upOf: 'Move {name} up', downOf: 'Move {name} down', dropOf: 'Remove {name}',
     zh: 'Chinese', en: 'English', inLang: '{what} ({lang})', twinEmpty: 'No {lang} yet, so visitors see the {other}',
     status: 'Progress', building: 'Under construction', live: 'Finished', open: 'Button link', openHint: 'https://…', tags: 'Tags, separated by commas',

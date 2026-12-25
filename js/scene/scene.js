@@ -1,5 +1,6 @@
 import * as THREE from '../../vendor/three/three.min.js';
 import { UNIVERSE, commonDepth, depthOf } from '../router.js';
+import { createAmphoreus } from './amphoreus.js';
 import { createBeacon, createMeteor } from './beacon.js';
 import { createBlackHole } from './blackhole.js';
 import { createGalaxy, createSwarm } from './galaxy.js';
@@ -14,14 +15,14 @@ import { clamp, smoothDamp, snapDepth, worldTransform } from './zoom.js';
 
 const DIST = 14, FOV = 45, K0 = 14, K1 = 160, K_PLANET = 14, K_HOLE = 40;
 const HALF_H = DIST * Math.tan((FOV / 2) * Math.PI / 180);
-const PLACES = { about: [0, 0, 0], projects: [4.9, 0.1, 2.1], contact: [-4.7, 0.1, 2.7], unknown: [-5.9, 0.1, -4.6] };
-const TALL = { about: [0, 0, 0], projects: [3.5, 0.1, 4.9], contact: [-3.9, 0.1, 4.2], unknown: [-3.3, 0.1, -6.2] };
-const EXIT = { about: 0.5, projects: 0.62, contact: 0.47, unknown: 0.5 };
-const TINT = { about: [1, 0.62, 0.3], projects: [1, 0.82, 0.58], contact: [1, 0.42, 0.52], unknown: [0.32, 1, 0.52] };
+const PLACES = { about: [0, 0, 0], projects: [4.9, 0.1, 2.1], contact: [-4.7, 0.1, 2.7], amphoreus: [6.4, 0.1, -4.4], unknown: [-5.9, 0.1, -4.6] };
+const TALL = { about: [0, 0, 0], projects: [3.5, 0.1, 4.9], contact: [-3.9, 0.1, 4.2], amphoreus: [2.5, 0.1, -6.6], unknown: [-3.3, 0.1, -6.2] };
+const EXIT = { about: 0.5, projects: 0.62, contact: 0.47, amphoreus: 0.5, unknown: 0.5 };
+const TINT = { about: [1, 0.62, 0.3], projects: [1, 0.82, 0.58], contact: [1, 0.42, 0.52], amphoreus: [0.42, 0.78, 1], unknown: [0.32, 1, 0.52] };
 const TIERS = {
-  high: { stars: 150000, bake: 3072, sky: 4096, pixels: 3.4e6, galaxies: 1300, dust: 16000, atlas: 2048, steps: 76, msaa: 4, rocks: 7000, swarm: 5000, bg: 5000, shards: 27, maps: '4k', train: { sparks: 900, detail: 1 } },
-  phone: { stars: 48000, bake: 1536, sky: 2048, pixels: 1.25e6, galaxies: 600, dust: 6000, atlas: 1024, steps: 58, msaa: 4, rocks: 2600, swarm: 2200, bg: 1800, shards: 18, maps: '2k', train: { sparks: 420, detail: 0.55 } },
-  low: { stars: 6000, bake: 256, sky: 256, pixels: 6e4, galaxies: 150, dust: 800, atlas: 256, steps: 30, msaa: 0, rocks: 400, swarm: 500, bg: 400, shards: 5, maps: '2k', train: { sparks: 60, detail: 0.3 } },
+  high: { stars: 150000, bake: 3072, sky: 4096, pixels: 3.4e6, galaxies: 1300, dust: 16000, atlas: 2048, steps: 76, msaa: 4, rocks: 7000, swarm: 5000, bg: 5000, shards: 27, ring: 1, maps: '4k', train: { sparks: 900, detail: 1 } },
+  phone: { stars: 48000, bake: 1536, sky: 2048, pixels: 1.25e6, galaxies: 600, dust: 6000, atlas: 1024, steps: 58, msaa: 4, rocks: 2600, swarm: 2200, bg: 1800, shards: 18, ring: 0.6, maps: '2k', train: { sparks: 420, detail: 0.55 } },
+  low: { stars: 6000, bake: 256, sky: 256, pixels: 6e4, galaxies: 150, dust: 800, atlas: 256, steps: 30, msaa: 0, rocks: 400, swarm: 500, bg: 400, shards: 5, ring: 0.2, maps: '2k', train: { sparks: 60, detail: 0.3 } },
 };
 const mix = (a, b, t) => a + (b - a) * t;
 const show = { t: 0, end: END, ok: false, seen: false };
@@ -49,7 +50,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, onFr
   const train = createTrain(tier.train); train.group.matrix = camera.matrixWorld;
   scene.add(sky.group, universe.group, galaxy.group, swarm, core, train.group);
   const beacons = {}, systems = {};
-  const makeSystem = (s) => { systems[s] = createSystem(s, s === 'projects' ? projects : [], { rocks: tier.rocks, tint: TINT[s] }); systems[s].group.visible = false; scene.add(systems[s].group); };
+  const makeSystem = (s) => { systems[s] = s === 'amphoreus' ? createAmphoreus(tier) : createSystem(s, s === 'projects' ? projects : [], { rocks: tier.rocks, tint: TINT[s] }); systems[s].group.visible = false; scene.add(systems[s].group); };
   function makeSection(s) {
     if (s === 'about' || beacons[s]) return;
     beacons[s] = createBeacon(TINT[s]); beacons[s].visible = false;
@@ -58,7 +59,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, onFr
   }
   sections.forEach(makeSection);
 
-  let w = 1, h = 1, budget = 1, px = 1, fit = { galaxy: 1, system: 1, place: 1, boost: 1, close: 2.3, hole: 0.56 }, panel = [0, 0], low = 0;
+  let w = 1, h = 1, budget = 1, px = 1, fit = { galaxy: 1, system: 1, place: 1, boost: 1, close: 2.3, hole: 0.56, ring: 4 }, panel = [0, 0], low = 0;
   function resize() {
     w = canvas.clientWidth || innerWidth; h = canvas.clientHeight || innerHeight;
     const ratio = Math.min(2, devicePixelRatio || 1, Math.sqrt((tier.pixels * budget) / (w * h)));
@@ -74,6 +75,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, onFr
     panel = narrow ? [0, h * 0.25] : [side / 2, 0]; low = narrow ? h * 0.15 : 0;
     fit.close = narrow ? Math.min(1.5, halfW * 0.5) : Math.min(2.75, ((w - side) / h) * HALF_H * 0.4);
     fit.hole = narrow ? 0.4 : 0.6;
+    fit.ring = narrow ? Math.min(halfW * 0.86, HALF_H * 0.48) : Math.min(HALF_H * (h < 480 ? 0.78 : 0.94), ((w - side) / h) * HALF_H * 0.86);
   }
   function setTargets(rw, rh) {
     renderer.setSize(rw, rh, false);
@@ -194,9 +196,9 @@ export function createScene(canvas, { sections, projects, reduced, quality, onFr
     const section = focus[0], inProjects = section === 'projects', isHole = section === 'about', system = systems[section];
     const t0 = clamp(depth + 1), t1 = clamp(depth), t2 = clamp(depth - 1), e1 = smooth(0, 1, depth), e2 = smooth(1, 2, depth);
     const floor = leaf() ? focus.length : 9, portal = clamp(depth - floor);
-    const isUnknown = section === 'unknown', cover = isUnknown && !show.seen && !reduced && !wide ? smooth(0.06, 0.5, depth) * (show.ok ? 1 - smooth(0.45, 1, hush.out) : 1) : 0, t = !isUnknown || show.seen || reduced || wide ? END : show.t;
+    const isUnknown = section === 'unknown', isRing = section === 'amphoreus', cover = isUnknown && !show.seen && !reduced && !wide ? smooth(0.06, 0.5, depth) * (show.ok ? 1 - smooth(0.45, 1, hush.out) : 1) : 0, t = !isUnknown || show.seen || reduced || wide ? END : show.t;
     const shift = (inProjects ? e2 : e1) * (1 - smooth(0, 0.5, portal)) * (isUnknown ? smooth(8.3, END, t) : 1);
-    const down = low && !wide && !isUnknown && (!inProjects || projects.find((p) => p.id === focus[1])?.status === 'building') ? low : panel[1];
+    const down = low && !wide && !isUnknown && !isRing && (!inProjects || projects.find((p) => p.id === focus[1])?.status === 'building') ? low : panel[1] * (isRing ? 1.07 : 1);
     if (shift > 1e-4 && section) camera.setViewOffset(w, h, panel[0] * shift, down * shift, w, h); else camera.clearViewOffset();
 
     const tall = w < h, pitch0 = tall ? 0.98 : 0.6;
@@ -209,8 +211,9 @@ export function createScene(canvas, { sections, projects, reduced, quality, onFr
     camera.lookAt(0, 0, 0);
     camera.updateMatrixWorld();
 
-    const sysFit = inProjects ? fit.system : fit.close / 1.7;
-    const fx = system?.update({ time, dt, px, depth, boost: fit.boost, t, tall });
+    const sysFit = inProjects ? fit.system : (isRing ? fit.ring : fit.close) / 1.7;
+    const touch = isRing && depth > 0.9 && (spin.held || (look.nx !== undefined && Math.hypot((look.nx * w) / 2 + panel[0] * shift, (look.ny * h) / 2 - down * shift) < (1.3 * sysFit * h) / (2 * HALF_H)));
+    const fx = system?.update({ time, dt, px, depth, boost: fit.boost, t, tall, rest: reduced || wide, touch });
     black.visible = cover > 0; black.material.uniforms.a.value = cover; if (isUnknown) system?.doom.update({ ...hush, time, w, h, look });
     if (isUnknown && depth > 0.02 && !preparing) { if (system) system.wake(); else warm(); }
     if (fx && (fx.shake[0] || fx.shake[1]) && depth > 0.8) camera.setViewOffset(w, h, panel[0] * shift + fx.shake[0] * h * 0.011, down * shift + fx.shake[1] * h * 0.011, w, h);
@@ -233,7 +236,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, onFr
       s.visible = !!on && depth > 0.02 && depth < 1.6 && dim > 0.3;
       if (!s.visible) continue;
       s.scale.setScalar(world.galaxy.scale); s.position.set(...world.system.pos);
-      s.material.uniforms.uPx.value = px; s.material.uniforms.uFade.value = smooth(0.02, 0.3, depth) * (1 - smooth(1.05, 1.6, depth)) * (isHole ? 0.8 : isUnknown ? 1 - smooth(0.6, 0.95, depth) : 1);
+      s.material.uniforms.uPx.value = px; s.material.uniforms.uFade.value = smooth(0.02, 0.3, depth) * (1 - smooth(1.05, 1.6, depth)) * (isHole ? 0.8 : isUnknown || isRing ? 1 - smooth(0.6, 0.95, depth) : 1);
     }
 
     const near = 1 - smooth(0.05, 0.4, Math.abs(depth));
@@ -256,11 +259,18 @@ export function createScene(canvas, { sections, projects, reduced, quality, onFr
       u.fade.value = (s === 'unknown' ? 0.3 : 1) * light * smooth(-0.45, -0.05, depth) * (mine ? 1 - smooth(0.5, 0.85, depth) : 1 - smooth(0.02, 0.3, depth));
       u.size.value = (tall ? 0.1 : 0.15) * (hovered === s ? 1.5 : 1) * (1 + (mine ? e1 * 1.6 : 0)); u.aspect.value = w / h; u.time.value = time;
       beacons[s].visible = u.fade.value > 0.001;
+      if (s === 'amphoreus') {
+        const ring = systems[s], small = mine ? 1 - smooth(0.1, 0.8, depth) : 1, fade = mine ? light * smooth(-0.45, -0.05, depth) : u.fade.value;
+        if (!mine) { ring.update({ time, dt, px, depth: 0, rest: reduced || wide, tall }); ring.group.position.set(...at); }
+        ring.group.scale.setScalar(Math.max(mine ? world.system.scale * sysFit : 0, (tall ? 0.33 : 0.38) * (hovered === s ? 1.25 : 1) * fit.place * small));
+        ring.place(fade, small, camera); ring.group.visible = fade > 0.001;
+        continue;
+      }
       if (systems[s]) systems[s].group.visible = mine && depth > 0.25 && (s !== 'unknown' || systems[s].ready || show.t < 1);
     }
     if (system) {
       const k = world.system.scale * sysFit;
-      system.group.scale.setScalar(k); system.group.position.set(...world.system.pos);
+      if (!isRing) system.group.scale.setScalar(k); system.group.position.set(...world.system.pos);
       for (const [i, p] of system.planets.entries()) {
         p.group.visible = !goal || p === goal || t2 < 0.5;
         marks[`projects/${projects[i].id}`] = { ...project(...p.pos.map((c, j) => c * k + world.system.pos[j])), r: (p.radius * fit.boost * k * h) / (2 * HALF_H), ring: !!projects[i].planet.ring };
@@ -295,7 +305,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, onFr
     const u = post.uniforms;
     warp += (clamp(Math.abs(vel) * 0.13 + (1 - born) * 0.25 - 0.012, 0, 0.32) * (reduced ? 0 : 1) - warp) * (1 - Math.exp(-dt * 12));
     u.warp.value = warp * (1 - 0.86 * train.close); u.center.value.set(0.5 - (panel[0] * shift) / w, 0.5 + (down * shift) / h);
-    u.iris.value = gate && born < 1 ? 0.02 + 1.7 * born ** 2.2 : 9; if (gate) u.rim.value.set(...gate); u.time.value = time; u.veil.value = veil; u.glow.value = isHole ? mix(0.2, 0.15, e1) : 0.2;
+    u.iris.value = gate && born < 1 ? 0.02 + 1.7 * born ** 2.2 : 9; if (gate) u.rim.value.set(...gate); u.time.value = time; u.veil.value = veil; u.glow.value = isHole ? mix(0.2, 0.15, e1) : fx?.glow ?? 0.2;
     u.flash.value = fx?.flash ?? 0; u.shock.value.set(...(fx?.shock ?? [0, 0]));
     post.render(shown, output);
     onFrame(where, { depth, section, moving });
@@ -368,6 +378,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, onFr
       resize();
     },
     setWide(on) { wide = on; },
+    get ringClock() { return systems.amphoreus?.clock; },
     get riding() { return train.flying; },
     get memory() { return { ...renderer.info.memory, programs: renderer.info.programs.length }; },
     async prepare(progress) {

@@ -22,7 +22,9 @@ function cleanCompare(c) {
 }
 
 const parts = (list) => (Array.isArray(list) ? list : []).map((s) => ({ title: text(s?.title), text: text(s?.text) }));
-const cleanUnknown = (u) => (u && typeof u === 'object' && !Array.isArray(u) ? { lead: text(u.lead), sections: parts(u.sections), link: cleanLink(u.link) } : null);
+const isBox = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const cleanUnknown = (u) => (isBox(u) ? { lead: text(u.lead), sections: parts(u.sections), link: cleanLink(u.link) } : null);
+const cleanAmphoreus = (a) => (isBox(a) ? { lead: text(a.lead), sections: parts(a.sections), spoilers: parts(a.spoilers) } : null);
 
 export function parseSite(raw) {
   return {
@@ -30,11 +32,12 @@ export function parseSite(raw) {
     about: text(raw?.about),
     sections: parts(raw?.sections),
     contacts: contactsOf(raw).map((c) => ({ ...c, ...describe(c.url) })),
+    amphoreus: cleanAmphoreus(raw?.amphoreus),
     unknown: cleanUnknown(raw?.unknown),
   };
 }
 
-export const sectionsOf = (site) => ['about', 'projects', ...(site.contacts.length ? ['contact'] : []), ...(site.unknown ? ['unknown'] : [])];
+export const sectionsOf = (site) => ['about', 'projects', ...(site.contacts.length ? ['contact'] : []), ...(site.amphoreus ? ['amphoreus'] : []), ...(site.unknown ? ['unknown'] : [])];
 
 export function parseProjects(raw, { draft = false } = {}) {
   if (!Array.isArray(raw)) return { projects: [], problems: ['projects.json 最外層要是一個 [ ] 清單'] };

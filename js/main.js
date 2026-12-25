@@ -67,7 +67,7 @@ function onState(s) {
   moving = s.moving;
   body.classList.toggle('is-flying', moving);
   body.dataset.state = moving ? 'flying' : 'idle';
-  if (moving) { if (leaving) ui.renderCrumbs(path); return; }
+  if (moving) { if (leaving) ui.renderCrumbs(path, true); return; }
   if (!samePath(s.path, path)) {
     leaving = path;
     path = s.path;

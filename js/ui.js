@@ -42,6 +42,8 @@ export function createUI({ content, sections, go, hover, replay }) {
     return path.length === 1 ? t(lang, path[0]) : pick(projects.find((p) => p.id === path[1])?.title, lang) || t(lang, 'untitled');
   };
 
+  const fromOutside = (path) => (path[0] === 'amphoreus' ? t(lang, 'amphoreusOutside') : nameOf(path));
+
   function compare(p) {
     const { before, after } = p.compare;
     const pics = after.map((a, i) => h('img', { class: i ? 'after' : 'after is-on', src: a.src, alt: pick(a.label, lang), decoding: 'async' }));
@@ -80,6 +82,11 @@ export function createUI({ content, sections, go, hover, replay }) {
   const aboutEntry = (H) => h('div', { class: 'entry' }, H && h(H, { tabindex: '-1' }, t(lang, 'about')), story(site.about, site.sections, H), H && h('p', { class: 'note' }, t(lang, 'aboutNote')));
   const unknownEntry = (H) => h('div', { class: 'entry' }, h(H, { tabindex: '-1' }, t(lang, 'unknown')), story(site.unknown.lead, site.unknown.sections, H),
     h('div', { class: 'acts' }, site.unknown.link && h('a', { class: 'open', href: site.unknown.link, target: '_blank', rel: 'noopener' }, t(lang, 'seeFilm')), replay && h('button', { type: 'button', class: 'again', onclick: replay }, t(lang, 'again'))));
+  function amphoreusEntry(H) {
+    const { lead, sections, spoilers } = site.amphoreus, ending = story(null, spoilers, H)[1];
+    return h('div', { class: 'entry' }, H && h(H, { tabindex: '-1' }, t(lang, 'amphoreus')), story(lead, sections, H),
+      ending.length > 0 && h('details', { class: 'spoiler' }, h('summary', {}, t(lang, 'spoiler')), h('div', {}, ending)));
+  }
   const contactEntry = (H) => h('div', { class: 'entry' }, H && h(H, { tabindex: '-1' }, t(lang, 'contact')), h('p', { class: 'lead' }, t(lang, 'contactText')),
     h('ul', { class: 'contacts' }, site.contacts.map((c) => { const own = pick(c.label, lang), small = [own && c.name, c.handle].filter(Boolean).join('  ');
       return h('li', {}, h('a', { href: c.url, target: '_blank', rel: 'noopener' }, brand(c.site), h('span', { class: 'who' }, own || c.name, small && h('small', {}, small)), h('span', { class: 'go' }, t(lang, c.add ? 'addMe' : 'visit')))); })));
@@ -89,7 +96,7 @@ export function createUI({ content, sections, go, hover, replay }) {
     const list = [[[], 'star'], ...sections.map((s) => [[s], 'star', s === 'projects' && t(lang, projects.length === 1 ? 'planet' : 'planets', { n: projects.length })]), ...projects.map((p) => [['projects', p.id], 'planet', p.status === 'building' && t(lang, 'building')])];
     const now = JSON.stringify(list.map(([path, , note]) => [path, !!note]));
     if (now === marked) {
-      for (const [path, , note] of list) { const b = marks.get(path.join('/') || 'galaxy'); b.querySelector('.mark-name').textContent = nameOf(path); if (note) b.querySelector('.mark-note').textContent = note; }
+      for (const [path, , note] of list) { const b = marks.get(path.join('/') || 'galaxy'); b.querySelector('.mark-name').textContent = fromOutside(path); if (note) b.querySelector('.mark-note').textContent = note; }
       return;
     }
     marked = now;
@@ -98,7 +105,7 @@ export function createUI({ content, sections, go, hover, replay }) {
       const key = path.join('/') || 'galaxy';
       const b = h('button', { type: 'button', class: `mark mark-${kind}`, 'data-key': key, onclick: () => go(path),
         onpointerenter: () => hover(key), onpointerleave: () => hover(''), onfocus: () => hover(key), onblur: () => hover('') },
-      h('span', { class: 'mark-text' }, h('span', { class: 'mark-name' }, nameOf(path)), note && h('span', { class: 'mark-note' }, note)));
+      h('span', { class: 'mark-text' }, h('span', { class: 'mark-name' }, fromOutside(path)), note && h('span', { class: 'mark-note' }, note)));
       marks.set(key, b);
       return b;
     };
@@ -107,7 +114,7 @@ export function createUI({ content, sections, go, hover, replay }) {
   }
 
   function renderPanels() {
-    const entries = { about: aboutEntry, contact: contactEntry, unknown: unknownEntry };
+    const entries = { about: aboutEntry, contact: contactEntry, amphoreus: amphoreusEntry, unknown: unknownEntry };
     const all = [...sections.filter((s) => entries[s]).map((s) => [s, entries[s]('h1')]), ...projects.map((p) => [`projects/${p.id}`, projectEntry(p, 'h1')])];
     panels.clear();
     for (const [key, entry] of all) panels.set(key, h('article', { class: 'panel' }, build?.panel(key) ?? entry));
@@ -124,15 +131,16 @@ export function createUI({ content, sections, go, hover, replay }) {
     el.list.replaceChildren(h('h1', {}, wordmark(site.name)),
       part('about', aboutEntry()),
       part('projects', projects.map((p, i) => { const e = projectEntry(p, 'h3'); e.prepend(orbFor(p, i)); return e; })),
+      ...(site.amphoreus ? [part('amphoreus', amphoreusEntry())] : []),
       ...(site.contacts.length ? [part('contact', contactEntry())] : []));
   }
 
-  function renderCrumbs(path) {
+  function renderCrumbs(path, flying = false) {
     el.path.setAttribute('aria-label', t(lang, 'path'));
     const steps = path[0] === 'universe' ? [path] : [['universe'], ...[...path.keys(), path.length].map((n) => path.slice(0, n))];
     el.crumbs.replaceChildren(...steps.map((p, i) => {
       const here = i === steps.length - 1;
-      return h('li', {}, here ? h('span', { 'aria-current': 'page' }, nameOf(p)) : h('button', { type: 'button', onclick: () => go(p) }, nameOf(p)));
+      return h('li', {}, here ? h('span', { 'aria-current': 'page' }, (flying ? fromOutside : nameOf)(p)) : h('button', { type: 'button', onclick: () => go(p) }, nameOf(p)));
     }));
   }
 
@@ -154,7 +162,7 @@ export function createUI({ content, sections, go, hover, replay }) {
     entry?.classList.add('is-open');
     document.body.classList.toggle('has-panel', !!entry);
     el.dive.hidden = !entry;
-    el.dive.textContent = t(lang, path[0] === 'about' ? 'diveHole' : path[1] || path[0] === 'unknown' ? 'divePlanet' : 'diveStar');
+    el.dive.textContent = t(lang, path[0] === 'about' ? 'diveHole' : path[0] === 'amphoreus' ? 'diveRing' : path[1] || path[0] === 'unknown' ? 'divePlanet' : 'diveStar');
   }
   function label(path) {
     renderCrumbs(path);
