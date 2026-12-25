@@ -16,7 +16,7 @@ export function createDoom() {
           float ao = tile(uv, vec2(2.,0.));
           if (ao > .004) {
             vec2 n = vec2(tile(uv, vec2(0.)), tile(uv, vec2(1.,0.)))*2.-1.; float umb = tile(uv, vec2(0.,1.)), tone = tile(uv, vec2(1.,1.)), kind = tile(uv, vec2(2.,1.));
-            vec3 N = vec3(n, sqrt(max(1.-dot(n,n), .003))); vec2 r = 2.*N.z*N.xy; float rim = pow(1.-N.z, 4.);
+            vec3 N = vec3(n, sqrt(max(1.-dot(n,n), .003))); vec2 r = 2.*N.z*N.xy; float rim = pow(max(1.-N.z,0.), 4.);
             float cloth = smoothstep(.12,.24,kind)*smoothstep(.56,.44,kind), gold = smoothstep(.78,.9,kind), metal = 1.-cloth-gold, on = smoothstep(.3,1.,face), edge = smoothstep(0.,.55,face);
             vec3 key3 = normalize(vec3(-.50+key.x*.55, .62+key.y*.35, .62)), warm = vec3(1.,.95,.87), jade = vec3(.13,1.,.42), cold = vec3(.25,.45,.9);
             vec3 env = warm*(.12+.88*umb)*(soft(r, vec2(-.50+key.x*.42,.62+key.y*.3), vec2(.22,.20), .14)*2.4 + smoothstep(.1,1.,r.y)*.1)*on

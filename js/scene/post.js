@@ -1,5 +1,5 @@
 import * as THREE from '../../vendor/three/three.min.js';
-import { drawFull, fullscreen, target } from './glsl.js';
+import { SQ, drawFull, fullscreen, target } from './glsl.js';
 
 const LEVELS = 6;
 
@@ -20,13 +20,13 @@ export function createPost(renderer, { samples }) {
     void main(){ vec3 c = s(-2.,0.)+s(2.,0.)+s(0.,2.)+s(0.,-2.) + 2.*(s(-1.,1.)+s(1.,1.)+s(-1.,-1.)+s(1.,-1.));
       gl_FragColor = vec4(texture2D(base, vUv).rgb + c/12.*spread, 1.); }`, { tex: { value: null }, base: { value: null }, px: { value: new THREE.Vector2() }, spread: { value: 0.9 } });
   const final = fullscreen(`varying vec2 vUv;
-    uniform sampler2D tex, bloom, wide; uniform vec2 center, res; uniform float warp, time, glow, veil, aspect, iris, flash; uniform vec3 rim; uniform vec2 shock;
+    uniform sampler2D tex, bloom, wide; uniform vec2 center, res; uniform float warp, time, glow, veil, aspect, iris, flash; uniform vec3 rim; uniform vec2 shock; ${SQ}
     float h(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
     vec3 aces(vec3 x){ x *= .66; return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14), 0., 1.); }
     void main(){
       vec2 d = vUv - center; float r = length(d*vec2(aspect,1.)); vec3 c = vec3(0.);
       float edge = iris - r; if (edge > 0.) d *= 1. - .75*exp(-edge*11.);
-      float ring = shock.y > 0. ? exp(-pow((r-shock.x)*13.,2.))*shock.y : 0.; d *= 1. - ring*.16;
+      float ring = shock.y > 0. ? exp(-sq((r-shock.x)*13.))*shock.y : 0.; d *= 1. - ring*.16;
       vec2 at = center + d;
       float n = h(gl_FragCoord.xy + fract(time)*61.);
       if (warp > .004) {

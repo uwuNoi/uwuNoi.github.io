@@ -1,6 +1,7 @@
 import * as THREE from '../../vendor/three/three.min.js';
 
-export const NOISE = `
+export const SQ = 'float sq(float x){ return x*x; }';
+export const NOISE = `${SQ}
 float hash2(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*f*(f*(f*6.-15.)+10.);
   return mix(mix(hash2(i),hash2(i+vec2(1,0)),f.x), mix(hash2(i+vec2(0,1)),hash2(i+vec2(1,1)),f.x), f.y); }

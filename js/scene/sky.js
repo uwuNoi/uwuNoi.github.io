@@ -12,7 +12,7 @@ export function createSky(renderer, { size, count }) {
       vec3 axis = normalize(vec3(.34,.86,-.38)); float band = dot(d, axis);
       vec3 w = d + .35*(vec3(fbm(d*2.1+3.), fbm(d*2.1+17.), fbm(d*2.1+31.))-.5);
       float cloud = fbm(w*3.2); float detail = fbm(w*9.+5.), fine = fbm(w*27.+2.), dark = ridge(w*3.4+2.), thread = ridge(w*8.+9.);
-      float milky = exp(-pow(band*3.6 + (cloud-.5)*1.1, 2.));
+      float milky = exp(-sq(band*3.6 + (cloud-.5)*1.1));
       vec3 c = mix(vec3(.05,.09,.26), vec3(.55,.36,.27), smoothstep(.35,1.,milky)) * milky * milky * (.1+1.5*detail*detail*(.5+fine)) * .13;
       c *= 1. - .95*smoothstep(.56,.84,dark)*smoothstep(.1,.6,milky);
       c *= 1. - .6*smoothstep(.62,.9,thread);

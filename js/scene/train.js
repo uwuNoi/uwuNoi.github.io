@@ -1,5 +1,5 @@
 import * as THREE from '../../vendor/three/three.min.js';
-import { NOISE, seeded, smooth } from './glsl.js';
+import { NOISE, SQ, seeded, smooth } from './glsl.js';
 import { CAR, ENGINE, buildCar, buildEngine } from './train-model.js';
 
 const CARS = 6, N = 48, AHEAD = 0.9, TRAIL = 25, TIME = 3.2, FAR = 80, ORDER = 92;
@@ -40,7 +40,7 @@ function bodyMaterial(shared) {
           else if (id == 8) { f0 = vec3(.95,.66,.32)*(.30+.70*smoothstep(-.5,.7,sin((vU.x*58.+vU.y)*6.2832))); s = .28; }
           if (id == 2) { vec2 q = vL.xy-vec2(0.,.62); float r = length(q), a = atan(q.x,q.y); f0 *= .72+.42*noise(vec2(a*7.,r*34.)); f0 *= 1.-.45*smoothstep(.03,.0,abs(r-.246)-.004); }
           else s += .10*noise(vL.zy*vec2(7.,13.));
-          float fr = pow(1.-max(dot(n,v),0.),5.); vec3 r = reflect(-v,n);
+          float fr = pow(1.-clamp(dot(n,v),0.,1.),5.); vec3 r = reflect(-v,n);
           float open = mix(.30,1.,smoothstep(.02,.55,vL.y))*mix(.55,1.,k.y*.5+.5);
           vec3 F = coat > .5 ? f0*(.27+fr*1.5) : f0+(1.-f0)*fr*.6;
           c = env(r,s)*F*open;
@@ -114,13 +114,13 @@ export function createTrain({ sparks = 700, detail = 1 } = {}) {
   const beam = add(new THREE.CylinderGeometry(0.95, 0.08, 8, 96, 1, true).rotateX(Math.PI / 2).translate(0, 0, 4), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: shared,
     vertexShader: `varying vec3 vN, vP; varying float vZ; ${FRONT} void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); vN = normalMatrix*normal; vP = mv.xyz; vZ = position.z/8.; gl_Position = front(mv); }`,
-    fragmentShader: 'varying vec3 vN, vP; varying float vZ; uniform float fade; void main(){ float e = abs(dot(normalize(vN), normalize(-vP))); gl_FragColor = vec4(mix(vec3(.75,.86,1.), vec3(.16,.34,1.), smoothstep(0.,.5,vZ))*pow(e,2.4)*pow(1.-vZ,2.8)*.26*fade, 1.); }',
+    fragmentShader: 'varying vec3 vN, vP; varying float vZ; uniform float fade; void main(){ float e = abs(dot(normalize(vN), normalize(-vP))); gl_FragColor = vec4(mix(vec3(.75,.86,1.), vec3(.16,.34,1.), smoothstep(0.,.5,vZ))*pow(e,2.4)*pow(max(1.-vZ,0.),2.8)*.26*fade, 1.); }',
   }), ORDER + 2, engine); beam.position.set(0, 1.13, 1.4); beam.rotation.x = 0.03;
   const flare = add(new THREE.PlaneGeometry(2, 2), glowMaterial(shared, { size: { value: new THREE.Vector2(0.9, 0.3) }, power: { value: 1 } }, `varying vec2 p; uniform float power, fade;
     void main(){ float r = length(p*vec2(3.,1.)); float v = exp(-r*r*60.)*2.4+exp(-r*9.)*.55+exp(-abs(p.y)*70.)*exp(-abs(p.x)*4.5)*.9; v *= smoothstep(1.,.5,max(abs(p.x),abs(p.y))); gl_FragColor = vec4(mix(vec3(1.,.80,.50), vec3(.62,.80,1.), smoothstep(.05,.6,abs(p.x)))*v*power*fade, 1.); }`), ORDER + 3, engine);
   flare.position.set(0, 1.13, 1.4);
-  const spark = add(new THREE.PlaneGeometry(2, 2), glowMaterial({ aspect: shared.aspect }, { size: { value: new THREE.Vector2(0.4, 0.4) }, power: { value: 0 }, tint: shared.tint }, `varying vec2 p; uniform float power; uniform vec3 tint;
-    void main(){ float r = length(p), ring = exp(-pow((r-(1.-power)*.85)*16.,2.))*.6; vec2 q = abs(p); float star = exp(-q.y*60.)*exp(-q.x*5.)+exp(-q.x*60.)*exp(-q.y*5.); gl_FragColor = vec4(mix(tint, vec3(.75,.95,1.), .55)*(exp(-r*r*120.)*5.+star*1.5+ring)*power*smoothstep(1.,.6,r), 1.); }`), ORDER + 3);
+  const spark = add(new THREE.PlaneGeometry(2, 2), glowMaterial({ aspect: shared.aspect }, { size: { value: new THREE.Vector2(0.4, 0.4) }, power: { value: 0 }, tint: shared.tint }, `varying vec2 p; uniform float power; uniform vec3 tint; ${SQ}
+    void main(){ float r = length(p), ring = exp(-sq((r-(1.-power)*.85)*16.))*.6; vec2 q = abs(p); float star = exp(-q.y*60.)*exp(-q.x*5.)+exp(-q.x*60.)*exp(-q.y*5.); gl_FragColor = vec4(mix(tint, vec3(.75,.95,1.), .55)*(exp(-r*r*120.)*5.+star*1.5+ring)*power*smoothstep(1.,.6,r), 1.); }`), ORDER + 3);
 
   const P = [0, 1, 2, 3].map(() => new THREE.Vector3()), eye = new THREE.Vector3(), out = new THREE.Vector3(), dir = new THREE.Vector3(), M = 160, us = new Float32Array(M + 1), run = new Float32Array(M + 1);
   const bez = (u, o) => { const a = 1 - u, A = a * a * a, B = 3 * a * a * u, C = 3 * a * u * u, D = u * u * u; return o.set(A * P[0].x + B * P[1].x + C * P[2].x + D * P[3].x, A * P[0].y + B * P[1].y + C * P[2].y + D * P[3].y, A * P[0].z + B * P[1].z + C * P[2].z + D * P[3].z); };

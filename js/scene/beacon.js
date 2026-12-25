@@ -1,4 +1,5 @@
 import * as THREE from '../../vendor/three/three.min.js';
+import { SQ } from './glsl.js';
 
 export function createBeacon(color) {
   const mat = new THREE.ShaderMaterial({
@@ -22,7 +23,7 @@ export function createMeteor(camera) {
   const mat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, uniforms: { t: { value: 1 } },
     vertexShader: 'varying vec2 q; void main(){ q = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: 'varying vec2 q; uniform float t; void main(){ float head = t*1.35, d = head-q.x; float a = step(0.,d)*exp(-d*7.)*exp(-pow((q.y-.5)*9.,2.)) + exp(-(d*d*900.+pow((q.y-.5)*7.,2.)))*2.5; gl_FragColor = vec4(vec3(.75,.86,1.)*a*sin(min(t,1.)*3.1416)*2.2, 1.); }',
+    fragmentShader: `varying vec2 q; uniform float t; ${SQ} void main(){ float head = t*1.35, d = head-q.x; float a = step(0.,d)*exp(-d*7.)*exp(-sq((q.y-.5)*9.)) + exp(-(d*d*900.+sq((q.y-.5)*7.)))*2.5; gl_FragColor = vec4(vec3(.75,.86,1.)*a*sin(min(t,1.)*3.1416)*2.2, 1.); }`,
   });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(9, 0.07), mat);
   m.frustumCulled = false; m.visible = false; m.renderOrder = -3;

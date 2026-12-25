@@ -1,5 +1,5 @@
 import * as THREE from '../../vendor/three/three.min.js';
-import { NOISE, gauss, seeded, smooth } from './glsl.js';
+import { NOISE, SQ, gauss, seeded, smooth } from './glsl.js';
 import { createPoints } from './points.js';
 import { createDoom } from './doom.js';
 
@@ -57,9 +57,9 @@ function createTree(count) {
     const tip = l.level === 3 && s > 0.86 ? 2.4 : 1, b = (0.3 + 1.2 * rnd() ** 4 + (rnd() < 0.014 ? 6 : 0)) * tip * (l.base > 1 ? 1.5 : 1) / stray, v = rnd();
     return { pos: p.toArray(), size: 0.01 + 0.018 * rnd() ** 5, tint: (v < 0.72 ? [1, 0.6, 0.2] : v < 0.9 ? [1, 0.86, 0.6] : [0.35, 0.6, 1.2]).map((c) => c * b) };
   }, {
-    grow: 1, max: 14, uniforms: { t: { value: 0 }, lean: { value: 0 } }, extraHead: 'attribute float order; uniform float t, lean;',
+    grow: 1, max: 14, uniforms: { t: { value: 0 }, lean: { value: 0 } }, extraHead: `attribute float order; uniform float t, lean; ${SQ}`,
     extraVert: `
-      float cut = (t-${f(T.cut)})/${f(T.dark - T.cut)}*1.12, gone = smoothstep(order, order+.1, cut), spark = exp(-pow((cut-order-.03)*22.,2.));
+      float cut = (t-${f(T.cut)})/${f(T.dark - T.cut)}*1.12, gone = smoothstep(order, order+.1, cut), spark = exp(-sq((cut-order-.03)*22.));
       if (order > 1.5) { gone = smoothstep(2.6,3.3,t); spark = 0.; float c = cos(lean), n = sin(lean); pos.xy = mat2(c,n,-n,c)*pos.xy; }
       pos.y -= gone*.16; pos *= 1. + .55*pow(max(t-1.5,0.),2.);
       col = mix(col, vec3(1.2,.42,.1), min(1.,gone*1.6+spark))*(1.-gone)*(1.+spark*3.)*(.85+.15*sin(t*5.+order*60.)); s *= 1.+spark;`,
@@ -95,8 +95,8 @@ function createTree(count) {
         vec3 N = normalize(vN), V = normalize(vV); float g = 1.-abs(2.*fbm(vec2(sin(vB.x*6.2832)*2.2+fbm(vO*5.)*2.2, vB.y*3.2+cos(vB.x*6.2832)*1.1))-1.), n = fbm(vO*24.);
         float groove = smoothstep(.8,.985,g); vec3 L = heart.xyz-vP; float d2 = dot(L,L); N = normalize(N + (vec3(noise(vO*52.),noise(vO*52.+9.),noise(vO*52.+31.))-.5)*.9);
         vec3 wood = mix(vec3(.05,.042,.045), vec3(.16,.12,.1), n)*(1.-.75*groove);
-        vec3 c = wood*(vec3(.3,.55,1.3)*(max(dot(N,normalize(vec3(-.5,.7,.35))),0.)*2.6+.14) + vec3(.22,.5,1.5)*pow(1.-max(dot(N,V),0.),2.5)*2.4 + vec3(1.9,1.,.36)*heart.w*max(dot(N,normalize(L)),0.)*.16/(d2+.03));
-        float flow = .55+.45*sin(vB.y*7.-t*5.+vB.x*3.), live = 1.-smoothstep(0.,.25,vGone), burn = exp(-pow((vGone-.16)*7.,2.))*step(.002,vGone);
+        vec3 c = wood*(vec3(.3,.55,1.3)*(max(dot(N,normalize(vec3(-.5,.7,.35))),0.)*2.6+.14) + vec3(.22,.5,1.5)*pow(1.-clamp(dot(N,V),0.,1.),2.5)*2.4 + vec3(1.9,1.,.36)*heart.w*max(dot(N,normalize(L)),0.)*.16/(d2+.03));
+        float flow = .55+.45*sin(vB.y*7.-t*5.+vB.x*3.), live = 1.-smoothstep(0.,.25,vGone), burn = exp(-sq((vGone-.16)*7.))*step(.002,vGone);
         c += vec3(1.7,.72,.16)*groove*live*(.25+.75*flow)*(.3+.9/(1.+d2*3.)) + vec3(2.4,.7,.12)*burn*(.25+groove); gl_FragColor = vec4(c*show,1.); }`,
   })));
   return { pts, wood };
@@ -120,7 +120,7 @@ function createEarth(side, shared) {
         if (crack > 0. && vD < crack*2.5+.45) {
           float n = fbm(q*11.), g = 1.-abs(2.*fbm(q*4.2+side*7.+n*.35)-1.), fine = 1.-abs(2.*fbm(q*11.+3.)-1.), reach = crack*2.5-vD+n*.35-.1;
           float melt = clamp(heat*1.5-.6,0.,1.)*exp(-vD*(7.-4.4*crack)), open = smoothstep(0.,.3,reach), line = smoothstep(.95-.03*crack,.992,g)*open*mix(.35,1.,melt) + smoothstep(.965,.995,fine)*smoothstep(.25,.8,reach)*melt;
-          float front = exp(-pow(reach*7.,2.))*crack; lit = mix(lit, vec3(.03,.022,.018)*(.4+n)+lit*.25, open*.6*smoothstep(.55,.9,g)); lit += vec3(.5,.36,.27)*front*(.3+n)*.5;
+          float front = exp(-sq(reach*7.))*crack; lit = mix(lit, vec3(.03,.022,.018)*(.4+n)+lit*.25, open*.6*smoothstep(.55,.9,g)); lit += vec3(.5,.36,.27)*front*(.3+n)*.5;
           vec3 lava = mix(vec3(.9,.09,.01), vec3(3.6,2.1,1.05), smoothstep(.3,1.05,melt*(.45+1.2*n))); lit = mix(lit, lava*(.12+1.5*melt)*(.35+1.1*smoothstep(.4,.7,fine*.6+n*.5)), smoothstep(.1,.5,melt*(.5+n))) + vec3(3.,.8,.13)*line*1.4; }
         gl_FragColor = vec4(lit,1.); }`,
   }));
@@ -176,14 +176,14 @@ function split(detail, count) {
 function createWorld(geometry, shared) {
   return always(new THREE.Mesh(geometry, new THREE.ShaderMaterial({
     uniforms: shared, side: THREE.DoubleSide,
-    vertexShader: `attribute vec3 nor, mid; attribute vec2 info; attribute vec4 dice; varying vec3 vP, vN, vV, vB; varying vec2 vI; varying mat3 vM; uniform float t; uniform vec3 axis; ${SPIN}
+    vertexShader: `attribute vec3 nor, mid; attribute vec2 info; attribute vec4 dice; varying vec3 vP, vN, vV, vB; varying vec2 vI; varying mat3 vM; uniform float t; uniform vec3 axis; ${SQ} ${SPIN}
       void main(){
         float go = max(t-${f(T.hit)},0.), out1 = 1.-exp(-go*1.9), start = ${f(T.gather)} + dice.x*1.05, b = clamp((t-start)/.95,0.,1.); b = b*b*(2.2-1.2*b);
         float away = out1*(1.-b)*(1.+.05*go), side = dot(mid,axis) < 0. ? -1. : 1.;
         vec3 dir = normalize(mid*1.1 + axis*side*.45 + (dice.yzw-.5)*1.1), k = normalize(dice.wyx-.5+vec3(.01,.02,.03)), c = mid*.93;
         float a = away*(1.2+3.4*dice.z) + go*.16*(1.-b)*(dice.y-.5); vec3 q = spin(position-c, k, a) + c + dir*away*(.7+2.5*dice.w);
         vM = mat3(modelMatrix)*mat3(spin(vec3(1.,0.,0.),k,a), spin(vec3(0.,1.,0.),k,a), spin(vec3(0.,0.,1.),k,a))/length(modelMatrix[0].xyz);
-        vN = vM*nor; vP = position; vI = info; vB = vec3(b, exp(-go*1.15), exp(-pow((t-start-1.02)*3.2,2.))*step(t,${f(END)}));
+        vN = vM*nor; vP = position; vI = info; vB = vec3(b, exp(-go*1.15), exp(-sq((t-start-1.02)*3.2))*step(t,${f(END)}));
         vec4 w = modelMatrix*vec4(q*step(${f(T.hit)}, t),1.); vV = cameraPosition-w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
     fragmentShader: `varying vec3 vP, vN, vV, vB; varying vec2 vI; varying mat3 vM; uniform vec3 site; uniform float t, landed; ${NOISE} ${REAL}
       void main(){
@@ -247,7 +247,7 @@ function createLights(shared) {
   glow.renderOrder = 4;
   const sky = always(new THREE.Mesh(new THREE.SphereGeometry(24, 48, 32), new THREE.ShaderMaterial({ ...additive, side: THREE.BackSide, uniforms: u(), vertexShader: 'varying vec3 p; void main(){ p = position/24.; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader: `varying vec3 p; uniform float power, time; uniform vec3 axis; ${NOISE}
-      void main(){ vec3 q = normalize(p); float belt = exp(-pow(dot(q,axis)*3.2,2.)); if (belt*power < .012) discard;
+      void main(){ vec3 q = normalize(p); float belt = exp(-sq(dot(q,axis)*3.2)); if (belt*power < .012) discard;
         float w = noise(q*2.1+time*.03)*.65+noise(q*4.7-time*.02)*.35, n = fbm(q*vec3(3.,3.4,3.)+w*2.4+vec3(0.,time*.06,0.)), v = smoothstep(.47,.92,n), vein = pow(smoothstep(.055,0.,abs(n-.53)),2.); gl_FragColor = vec4((vec3(.02,.05,.2)*(.1+v) + vec3(.09,.045,.22)*v*v + vec3(.6,.55,1.3)*vein*(.08+v)*.6)*(.05+belt)*power,1.); }` })));
   sky.renderOrder = -4;
   const air = (tint) => always(new THREE.Mesh(new THREE.SphereGeometry(1.09, 96, 64), new THREE.ShaderMaterial({ ...additive, side: THREE.BackSide, uniforms: u({ tint: { value: new THREE.Vector3(...tint) } }),
@@ -257,7 +257,7 @@ function createLights(shared) {
         gl_FragColor = vec4((mix(vec3(.95,.36,.12), tint, smoothstep(-.08,.28,mu))*exp(-h*75.)*.95 + tint*exp(-h*24.)*.13)*day*power*smoothstep(.088,.05,h),1.); }` })));
   const shell = air([0.4, 0.55, 0.78]), skies = [-1, 1].map(() => air([0.18, 0.44, 1]));
   const tail = always(new THREE.Mesh(quad, new THREE.ShaderMaterial({ ...additive, uniforms: u(), vertexShader: 'varying vec2 p; void main(){ p = position.xy; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: `varying vec2 p; uniform float power, time; ${NOISE} void main(){ float x = 1.-(p.x*.5+.5), n = noise(vec2(x*16.-time*20., p.y*3.)); float a = exp(-x*4.2)*exp(-pow(p.y*(2.2+3.*(1.-x)),2.))*(.6+.7*n) + exp(-(x*x*2600.+p.y*p.y*9.))*3.; gl_FragColor = vec4(mix(vec3(1.5,.42,.08), vec3(1.6,1.3,.9), exp(-x*9.))*a*power*smoothstep(0.,.02,x),1.); }` })));
+    fragmentShader: `varying vec2 p; uniform float power, time; ${NOISE} void main(){ float x = 1.-(p.x*.5+.5), n = noise(vec2(x*16.-time*20., p.y*3.)); float a = exp(-x*4.2)*exp(-sq(p.y*(2.2+3.*(1.-x))))*(.6+.7*n) + exp(-(x*x*2600.+p.y*p.y*9.))*3.; gl_FragColor = vec4(mix(vec3(1.5,.42,.08), vec3(1.6,1.3,.9), exp(-x*9.))*a*power*smoothstep(0.,.02,x),1.); }` })));
   tail.renderOrder = 3;
   const sun = always(new THREE.Mesh(quad, new THREE.ShaderMaterial({ ...additive, uniforms: u(), vertexShader: BILLBOARD,
     fragmentShader: `varying vec2 p; uniform float power, time; ${NOISE}

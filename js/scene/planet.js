@@ -36,7 +36,7 @@ function surface({ colors, style }, light, seed, ringed, ringN) {
         if (ringed > .5) {
           float k = dot(L, ringN); float s = -dot(vW-center, ringN)/k; if (s > 0.) { float r = length(vW-center + L*s)/size; float m = smoothstep(${RING.in},${RING.in + 0.04},r)*(1.-smoothstep(${RING.out - 0.04},${RING.out},r)); d *= 1.-.82*m; }
         }
-        float fres = pow(1.-max(dot(N0,V),0.), 3.); vec3 air = mix(ramp(.45), vec3(.35,.6,1.), .55);
+        float fres = pow(1.-clamp(dot(N0,V),0.,1.), 3.); vec3 air = mix(ramp(.45), vec3(.35,.6,1.), .55);
         vec3 H = normalize(L+V); float spec = pow(max(dot(N,H),0.), 38.)*.22*(1.-bands);
         vec3 lit = c*d*1.75 + spec*d + c*.012;
         lit += vec3(1.,.42,.2)*c*smoothstep(.2,0.,abs(d0-.02))*.1;
