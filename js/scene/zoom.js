@@ -1,0 +1,53 @@
+export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+
+export function worldTransform({ depth, star, planet, k0, k1, k2, k3 }) {
+  const t0 = clamp(depth + 1), t1 = clamp(depth), t2 = clamp(depth - 1), t3 = clamp(depth - 2);
+  const s0 = k0 ** (t0 - 1), s1 = k1 ** t1, s2 = k2 ** t2, s3 = k3 ** t3;
+  const g1 = (1 - t1) ** 2 * s0, g2 = (1 - t2) ** 2;
+  const inner = s2 * s3;
+  const systemPos = star.map((c, i) => c * g1 + (t2 > 0 ? planet[i] * (g2 - inner) : 0));
+  const galaxy = s0 * s1 * inner;
+  return {
+    universe: k0 ** t0,
+    galaxy: { scale: galaxy, pos: systemPos.map((c, i) => c - star[i] * galaxy) },
+    system: { scale: (s0 * s1 * inner) / k1, pos: systemPos },
+  };
+}
+
+export function smoothDamp(value, target, vel, time, dt) {
+  const w = 2 / time, x = value - target, e = Math.exp(-w * dt);
+  const c = (vel + w * x) * dt;
+  return { value: target + (x + c) * e, vel: (vel - w * c) * e };
+}
+
+export function snapDepth(from, value, max = 3) {
+  const d = value - from, need = 0.22;
+  if (Math.abs(d) < need) return from;
+  const base = d > 0 ? Math.floor(value) : Math.ceil(value);
+  return clamp(Math.abs(value - base) > (base === from ? need : 0.45) ? base + Math.sign(d) : base, -1, max);
+}
+
+export function planetPosition(i, total, angle) {
+  const r = 1.9 + i * (total > 5 ? 0.72 : 1.05);
+  const a = 0.55 + i * 2.39996 + angle;
+  return [Math.cos(a) * r, 0, Math.sin(a) * r];
+}
+export const orbitRadius = (i, total) => Math.hypot(...planetPosition(i, total, 0));
+
+const EXPONENTS = { projects: [25, 21, 12.5, 7.3, 0], about: [25, 21, 11.2, 8, 4], contact: [25, 21, 9.6, 7, 3], unknown: [25, 21, 7.3, 3, 0] };
+export function scaleExponent(depth, section = 'projects') {
+  const e = EXPONENTS[section] || EXPONENTS.projects, x = clamp(depth + 1, 0, 4), i = Math.min(3, Math.floor(x));
+  return e[i] + (e[i + 1] - e[i]) * (x - i);
+}
+
+const LY = 9.461e15, AU = 1.496e11;
+const UNITS = { zh: { ly: '光年', au: '天文單位', km: '公里', m: '公尺' }, en: { ly: 'light-years', au: 'AU', km: 'km', m: 'm' } };
+export function formatScale(exponent, lang) {
+  const m = 10 ** exponent;
+  const [v, unit] = m >= LY ? [m / LY, 'ly'] : m >= AU / 10 ? [m / AU, 'au'] : m >= 1000 ? [m / 1000, 'km'] : [m, 'm'];
+  const n = Number(v.toPrecision(2));
+  const steps = lang === 'zh' ? [[1e8, ' 億'], [1e4, ' 萬']] : [[1e9, ' billion '], [1e6, ' million ']];
+  const step = steps.find(([s]) => n >= s);
+  const num = (step ? n / step[0] : n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  return num + (step ? step[1] : ' ') + UNITS[lang][unit];
+}

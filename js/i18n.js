@@ -1,0 +1,61 @@
+export const STRINGS = {
+  zh: {
+    universe: '宇宙', galaxy: '銀河', about: '關於我', projects: '專案', contact: '聯絡', unknown: '???',
+    tagline: '點一顆亮星，飛進去看看。',
+    hintMouse: '滾輪可以一直放大，也可以退到整個宇宙。拖曳能轉動視角。',
+    hintTouch: '兩指張開一直放大，捏合退到整個宇宙，單指拖曳轉動。',
+    universeText: '每一個光點都是一個星系，中間那個是我們的。',
+    aboutNote: '這是銀河系中心的黑洞，人馬座 A*。',
+    diveHole: '繼續放大，掉進黑洞', divePlanet: '繼續放大，穿過行星', diveStar: '繼續放大，穿過恆星',
+    seeFilm: '看電影介紹', again: '再看一次', skip: '跳過', ask: '確定要進來嗎？', askWarn: '包含一些\n《復仇者聯盟：末日崛起》的內容。', askPlay: '進去', askLater: '離開',
+    original: '原圖', compareLabel: '拖曳比較原圖與轉換後', styleLabel: '選擇風格', loading: '載入中',
+    planet: '1 顆行星', planets: '{n} 顆行星', planetsHint: '點一顆行星，看那個專案。',
+    building: '建造中', open: '在新分頁開啟',
+    contactText: '在這些地方找得到我。', addMe: '加我', visit: '前往',
+    list: '列表', map: '星圖', langButton: 'EN', langLabel: 'Switch to English',
+    path: '目前位置', back: '回到{to}',
+    noWebgl: '這個瀏覽器無法顯示 3D 星圖，已改用列表。',
+    mapLost: '3D 星圖一直被手機中斷，先用列表看。按「星圖」可以再試一次。',
+    loadFailed: '內容讀取失敗，請重新整理頁面。',
+    edit: '編輯', done: '完成', untitled: '未命名',
+    editorFailed: '編輯功能沒有載入成功，請重新整理再試。',
+    signIn: '用 GitHub 登入', signInFailed: '登入沒有完成，請再按一次「用 GitHub 登入」。', notOwner: '這個 GitHub 帳號不能編輯這個網站。',
+    signInSetup: '登入服務暫時不能用。', githubFailed: '暫時讀不到 GitHub 上的內容，所以還不能編輯。請重新整理再試。',
+  },
+  en: {
+    universe: 'Universe', galaxy: 'Galaxy', about: 'About', projects: 'Projects', contact: 'Contact', unknown: '???',
+    tagline: 'Pick a bright star and fly in.',
+    hintMouse: 'Scroll to keep zooming in, or back out to the whole universe. Drag to look around.',
+    hintTouch: 'Spread two fingers to zoom in, pinch to reach the whole universe, drag to look around.',
+    universeText: 'Every smudge of light is a galaxy. The one in the middle is ours.',
+    aboutNote: 'This is Sagittarius A*, the black hole at the centre of the Milky Way.',
+    diveHole: 'Keep zooming to fall into the black hole', divePlanet: 'Keep zooming to pass through the planet', diveStar: 'Keep zooming to pass through the star',
+    seeFilm: 'See the film page', again: 'Watch it again', skip: 'Skip', ask: 'Are you sure you want to come in?', askWarn: 'Contains some content from\nAvengers: Doomsday.', askPlay: 'Enter', askLater: 'Leave',
+    original: 'Original', compareLabel: 'Drag to compare the original with the result', styleLabel: 'Choose a style', loading: 'Loading',
+    planet: '1 planet', planets: '{n} planets', planetsHint: 'Pick a planet to see the project.',
+    building: 'Under construction', open: 'Open in a new tab',
+    contactText: 'You can find me here.', addMe: 'Add me', visit: 'Visit',
+    list: 'List', map: 'Star map', langButton: '中', langLabel: '切換成中文',
+    path: 'Current location', back: 'Back to {to}',
+    noWebgl: "This browser can't show the 3D star map, so here is the list instead.",
+    mapLost: 'Your phone keeps stopping the 3D map, so here is the list. Press Star map to try again.',
+    loadFailed: "The content didn't load. Refresh the page to try again.",
+    edit: 'Edit', done: 'Done', untitled: 'Untitled',
+    editorFailed: "The editor didn't load. Refresh the page to try again.",
+    signIn: 'Sign in with GitHub', signInFailed: "Sign-in didn't finish. Press Sign in with GitHub to try again.", notOwner: "This GitHub account can't edit this site.",
+    signInSetup: 'Sign-in is unavailable right now.', githubFailed: "The content on GitHub can't be reached right now, so editing is off. Refresh to try again.",
+  },
+};
+
+export function chooseLang(stored, navLangs) {
+  if (stored === 'zh' || stored === 'en') return stored;
+  const first = navLangs?.[0];
+  return !first || /^zh\b/i.test(first) ? 'zh' : 'en';
+}
+
+export const t = (lang, key, vars = {}) => (STRINGS[lang][key] ?? key).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+
+export function pick(field, lang) {
+  if (typeof field === 'string') return field;
+  return field?.[lang] || field?.[lang === 'zh' ? 'en' : 'zh'] || '';
+}

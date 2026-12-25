@@ -1,0 +1,240 @@
+import { loadFiles, parseContent, sectionsOf } from './content.js';
+import { chooseLang, t } from './i18n.js';
+import { startOpening } from './opening.js';
+import { UNIVERSE, depthOf, parentPath, parseHash, samePath, toHash } from './router.js';
+import { createUI, markForCanvas, wordmark } from './ui.js';
+
+const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+const save = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const body = document.body, loader = document.getElementById('loader');
+
+let lang = chooseLang(read('lang'), navigator.languages);
+loader.setAttribute('aria-label', t(lang, 'loading'));
+
+let login = null, signedIn = false;
+try { signedIn = !!sessionStorage.getItem('github'); } catch {}
+if (signedIn || /[?&](edit|code|error)\b/.test(location.search)) {
+  try { login = (await import('./login.js')).createLogin(); } catch (e) { console.warn('登入功能沒有載入', e); }
+}
+const back = login?.callback();
+
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const quality = new URLSearchParams(location.search).get('quality');
+let seen = false;
+try { seen = !!sessionStorage.getItem('seen'); sessionStorage.setItem('seen', '1'); } catch {}
+const opening = reduced ? null : startOpening(document.getElementById('genesis'), { quick: seen || location.hash.length > 2 || quality === 'low' });
+if (opening) loader.classList.add('has-genesis');
+
+const loadScene = import('./scene/scene.js');
+loadScene.catch(() => {});
+const reading = loadFiles();
+let problem = '';
+const [store, files] = await Promise.all([login ? login.open(back, reading).catch((e) => { console.warn('登入', e); problem = e.code ?? 'signInFailed'; return null; }) : null, reading]);
+let raw = store?.raw ?? files.raw;
+const failed = !store?.raw && files.failed;
+let content = parseContent(raw);
+[...(store?.raw ? [] : files.problems), ...content.problems].forEach((p) => console.warn(`內容檔：${p}`));
+let sections = sectionsOf(content.site);
+const known = { sections, projectIds: content.projects.map((p) => p.id) };
+document.getElementById('loader-mark').append(wordmark(content.site.name));
+if (!failed) opening?.write(markForCanvas(content.site.name));
+
+let path = parseHash(location.hash, known).path;
+let canvas = document.getElementById('sky'), canMap = true, view = 'map', scene = null, stale = false, moving = false, byKeyboard = false, leaving = null;
+
+const go = (next) => { if (!samePath(next, path)) location.hash = toHash(next); };
+const ui = createUI({ content, sections, go, hover: (key) => scene?.setHover(key), replay: reduced ? null : () => scene?.replay() });
+const render = () => { ui.render({ path, lang, view, hasMap: canMap }); ui.el.edit.classList.toggle('is-signin', canSignIn); ui.el.edit.textContent = t(lang, canSignIn ? 'signIn' : editor?.on ? 'done' : 'edit'); ui.el.edit.hidden = !(canSignIn || store?.canEdit) || !scene || view === 'list' || failed; widths.clear(); };
+const canSignIn = !!login?.ready && !store;
+let editor = null;
+const widths = new Map();
+
+addEventListener('hashchange', () => {
+  const { path: next, exact } = parseHash(location.hash, known);
+  if (!exact) history.replaceState(null, '', toHash(next));
+  if (samePath(next, path)) return;
+  leaving = path;
+  path = next;
+  if (view === 'list') { render(); ui.scrollList(path); return; }
+  if (!scene) return;
+  if (!reduced) { scene.goTo(path); return; }
+  body.classList.add('is-fading');
+  setTimeout(() => { scene?.jumpTo(path); body.classList.remove('is-fading'); }, 240);
+});
+
+function onState(s) {
+  const was = moving;
+  moving = s.moving;
+  body.classList.toggle('is-flying', moving);
+  body.dataset.state = moving ? 'flying' : 'idle';
+  if (moving) { if (leaving) ui.renderCrumbs(path); return; }
+  if (!samePath(s.path, path)) {
+    leaving = path;
+    path = s.path;
+    history.pushState(null, '', toHash(path));
+  }
+  body.dataset.layer = depthOf(path);
+  body.dataset.at = toHash(path);
+  if (stale) sync();
+  ui.renderPlace(path);
+  if ((was || reduced) && byKeyboard && leaving) {
+    const key = leaving.slice(0, path.length + 1).join('/');
+    if (depthOf(leaving) > depthOf(path) && depthOf(path) >= 0 && ui.marks.has(key)) requestAnimationFrame(() => requestAnimationFrame(() => ui.marks.get(key).focus({ preventScroll: true })));
+    else ui.focusPlace(path);
+  }
+  leaving = null;
+}
+
+function onFrame(where, { depth, section }) {
+  ui.showScale(depth, section);
+  const here = depthOf(path);
+  for (const [key, el] of ui.marks) {
+    const at = key === 'galaxy' ? -1 : key.split('/').length - 1;
+    const on = !moving && at === here && (at < 1 || path[0] === 'projects');
+    if (el.classList.contains('is-on') !== on) el.classList.toggle('is-on', on);
+    const p = on && where(key);
+    if (!p) continue;
+    el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`;
+    const r = Math.round(Math.max(24, p.r));
+    if (el.dataset.r !== String(r)) { el.dataset.r = r; el.style.setProperty('--r', `${r}px`); el.style.setProperty('--drop', `${p.ring ? Math.round(r * 0.62) : 6}px`); }
+    if (at === 1) {
+      if (!widths.has(key)) widths.set(key, el.firstElementChild.offsetWidth / 2 + 10);
+      const half = widths.get(key), n = Math.round(Math.max(half - p.x, 0) + Math.min(innerWidth - half - p.x, 0));
+      if (el.dataset.n !== String(n)) { el.dataset.n = n; el.style.setProperty('--nudge', `${n}px`); }
+    } else el.classList.toggle('is-flipped', p.x > innerWidth * 0.64);
+  }
+}
+
+const onPanel = (e) => [ui.panel, ui.el.caption].some((p) => p?.contains(e.target) && p.scrollHeight > p.clientHeight + 2);
+addEventListener('wheel', (e) => {
+  if (view !== 'map' || !scene) return;
+  if (!e.ctrlKey && onPanel(e)) return;
+  e.preventDefault();
+  if (reduced) return;
+  const d = -e.deltaY * (e.deltaMode === 1 ? 18 : 1) * (e.ctrlKey ? 0.01 : 0.0014);
+  scene.zoomBy(Math.max(-0.2, Math.min(0.2, d)), e.clientX, e.clientY);
+}, { passive: false });
+
+let pinch = 0;
+const spread = (a) => Math.hypot(a[0].clientX - a[1].clientX, a[0].clientY - a[1].clientY);
+addEventListener('touchstart', (e) => { pinch = e.touches.length === 2 && view === 'map' && scene ? spread(e.touches) : 0; }, { passive: true });
+addEventListener('touchmove', (e) => {
+  if (!pinch || e.touches.length !== 2) return;
+  if (e.cancelable) e.preventDefault();
+  const now = spread(e.touches);
+  if (reduced || Math.abs(now - pinch) < 1) return;
+  scene.zoomBy(Math.log(now / pinch) * 1.15, (e.touches[0].clientX + e.touches[1].clientX) / 2, (e.touches[0].clientY + e.touches[1].clientY) / 2);
+  pinch = now;
+}, { passive: false });
+
+const typing = (e) => e.target instanceof Element && !!e.target.closest('input:not([type="range"]), fieldset, [contenteditable]');
+addEventListener('keydown', (e) => {
+  if (typing(e)) return;
+  byKeyboard = true;
+  if (view !== 'map' || !scene || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'Escape' && path.length && path[0] !== UNIVERSE[0]) go(parentPath(path));
+  if (e.key === '-') go(parentPath(path));
+  if (e.key === '+' || e.key === '=') { if (path[0] === UNIVERSE[0]) go([]); else if (!ui.el.dive.hidden) ui.el.dive.click(); }
+});
+addEventListener('pointerdown', () => { byKeyboard = false; }, true);
+
+for (const n of ['gesturestart', 'gesturechange']) document.addEventListener(n, (e) => { if (view === 'map') e.preventDefault(); }, { passive: false });
+addEventListener('focusout', () => { if (view === 'map') setTimeout(() => { if (!typing({ target: document.activeElement })) scrollTo(0, 0); }, 60); });
+
+ui.el.lang.addEventListener('click', () => { lang = lang === 'zh' ? 'en' : 'zh'; save('lang', lang); render(); });
+ui.el.skip.addEventListener('click', () => scene?.skip());
+ui.el.ask.querySelector('.open').addEventListener('click', () => scene?.begin());
+ui.el.ask.querySelector('.is-later').addEventListener('click', () => go([]));
+ui.el.dive.addEventListener('click', () => { if (reduced) go(UNIVERSE); else scene?.dive(); });
+function setView(next) {
+  view = next;
+  if (view === 'list') { scene?.pause(); render(); ui.scrollList(path); } else if (!scene) { ui.notify(''); lost.length = 0; rebuild(); } else { render(); scrollTo(0, 0); ui.notify(''); scene.jumpTo(path); scene.start(); }
+}
+ui.el.view.addEventListener('click', () => setView(view === 'list' ? 'map' : 'list'));
+
+const sync = () => { stale = false; scene?.update(sections, content.projects); };
+function show(next, redraw) {
+  raw = next;
+  content = parseContent(raw, { draft: true });
+  sections = sectionsOf(content.site);
+  Object.assign(known, { sections, projectIds: content.projects.map((p) => p.id) });
+  const { path: here } = parseHash(toHash(path), known), gone = !samePath(here, path);
+  ui.update(content, sections, path);
+  if (redraw) render(); else widths.clear();
+  if (gone) { stale = true; go(here); } else if (moving) stale = true; else sync();
+}
+async function openEditor() {
+  if (editor) return editor;
+  const { createEditor } = await import('./edit/editor.js');
+  editor ??= createEditor({ store, raw, ui, show, go, render, wide: (on) => scene?.setWide(on), app: { get path() { return path; }, get lang() { return lang; }, get content() { return content; } } });
+  await editor.styled;
+  return editor;
+}
+ui.el.edit.addEventListener('click', () => (canSignIn ? login.start().catch(() => ui.notify('signInFailed')) : openEditor().then((e) => e.toggle(), (e) => { console.warn(e); ui.notify('editorFailed'); })));
+
+function useList(notice, retry = false) {
+  onPlay();
+  scene?.dispose(); scene = null; view = 'list'; canMap = retry;
+  render(); ui.notify(notice); ui.scrollList(path);
+  opening?.close();
+  body.classList.remove('is-loading', 'is-flying');
+  body.dataset.state = 'idle';
+}
+function onPlay(state) {
+  body.classList.toggle('is-playing', !!state); body.classList.toggle('is-void', state === 'void' || state === 'ask'); ui.el.skip.hidden = state !== 'play'; ui.el.ask.hidden = state !== 'ask';
+  if (state === 'ask') ui.el.ask.querySelector('.open').focus({ preventScroll: true });
+}
+const options = () => ({ sections, projects: content.projects, reduced, onFrame, onState, onPlay, quality, onLost, labels: ui.el.marks });
+const lost = [];
+let build = 0;
+function onLost() {
+  scene?.dispose(); scene = null; build++;
+  const now = performance.now();
+  while (lost.length && now - lost[0] > 60000) lost.shift();
+  lost.push(now);
+  if (lost.length > 2) useList('mapLost', true); else if (view === 'map') rebuild();
+}
+async function rebuild() {
+  const mine = ++build;
+  opening?.close(); loader.classList.remove('has-genesis'); loader.style.setProperty('--p', 0);
+  view = 'map'; moving = false; leaving = null; stale = false; onPlay();
+  body.classList.add('is-loading'); body.classList.remove('is-flying'); render(); scrollTo(0, 0);
+  if (document.hidden) await new Promise((r) => { document.addEventListener('visibilitychange', r, { once: true }); });
+  if (mine !== build) return;
+  try {
+    const next = canvas.cloneNode(); canvas.replaceWith(next); canvas = next;
+    scene = (await loadScene).createScene(canvas, options());
+    const made = scene; render();
+    await made.prepare((p) => loader.style.setProperty('--p', p));
+    if (path[0] === 'unknown') await made.warm();
+    if (mine !== build) return;
+    made.setWide(!!editor?.on); made.update(sections, content.projects); made.jumpTo(path); made.start();
+    body.classList.remove('is-loading');
+  } catch (e) { if (mine === build) { console.info('3D 沒有接回來，改用列表。', e); useList('mapLost', true); } }
+}
+if (failed) useList('loadFailed');
+else {
+  const mine = build;
+  try {
+    await opening?.ready;
+    const { createScene } = await loadScene;
+    opening?.progress(0.15);
+    scene = createScene(canvas, options());
+    render();
+    await scene.prepare((p) => { loader.style.setProperty('--p', p); opening?.progress(0.15 + 0.85 * p); });
+    if (path[0] === 'unknown') await scene?.warm();
+    if (mine === build) await opening?.finish();
+    if (mine === build) {
+      scene.jumpTo(path);
+      if (!reduced) scene.intro();
+      scene.start();
+      body.classList.remove('is-loading');
+      opening?.close();
+      setTimeout(() => scene?.warm(), 5000);
+    }
+    if (problem) ui.notify(problem); else if (store?.stale) ui.notify('githubFailed');
+    if (store?.canEdit && read('draft')) openEditor().then((e) => e.offerDraft(), console.warn);
+  } catch (e) {
+    if (mine === build) { console.info('3D 無法啟動，改用列表。', e); useList('noWebgl'); }
+  }
+}

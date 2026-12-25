@@ -1,0 +1,171 @@
+{
+  "name": "Who am I?",
+  "about": {
+    "zh": "",
+    "en": ""
+  },
+  "sections": [
+    {
+      "title": {
+        "zh": "我是誰",
+        "en": "Who I am"
+      },
+      "text": {
+        "zh": "嗨，我是 Menko。今年19歲，是個學生。",
+        "en": "Hi, I'm Menko. I'm 19 and a student."
+      }
+    },
+    {
+      "title": {
+        "zh": "學歷",
+        "en": "Education"
+      },
+      "text": {
+        "zh": "目前就讀雲林科技大學 數位媒體設計系",
+        "en": "Currently studying at National Yunlin University of Science and Technology (YunTech), Department of Digital Media Design."
+      }
+    },
+    {
+      "title": {
+        "zh": "會的語言",
+        "en": "Languages I know"
+      },
+      "text": {
+        "zh": "C++、Python",
+        "en": "C++ and Python"
+      }
+    },
+    {
+      "title": {
+        "zh": "興趣",
+        "en": "Interests"
+      },
+      "text": {
+        "zh": "攝影、聽音樂、看動漫。\n打電動：Brawl Stars、Valorant、Apex、Minecraft、崩壞：星穹鐵道，還有各種音遊以及賽車。\n運動：羽球(夢想加入校隊，結果校隊被解散了)",
+        "en": "Photography, music, anime and manga.\nGames: Brawl Stars, Valorant, Apex, Minecraft, Honkai: Star Rail, plus all kinds of rhythm and racing games.\nSports: badminton (I dreamed of joining the school team, but it got disbanded)."
+      }
+    },
+    {
+      "title": {
+        "zh": "個性",
+        "en": "Personality"
+      },
+      "text": {
+        "zh": "擁有天馬行空的想法，並且號稱手作大師，抽象是我的代名詞。",
+        "en": "I'm full of wild ideas and known as a master of handmade things. Absurd is my middle name."
+      }
+    },
+    {
+      "title": {
+        "zh": "經歷",
+        "en": "Experience"
+      },
+      "text": {
+        "zh": "",
+        "en": ""
+      }
+    },
+    {
+      "title": {
+        "zh": "我推的音樂、動漫",
+        "en": "Music and anime I recommend"
+      },
+      "text": {
+        "zh": "大推：TUYU〈あの世行きのバスに乗ってさらば。〉\n一樣大推：《學生會也有洞！》",
+        "en": "Highly recommended: TUYU, \"I'm getting on the bus to the other world, see ya!\"\nJust as highly recommended: Even the Student Council Has Its Holes!"
+      }
+    },
+    {
+      "title": {
+        "zh": "接下來",
+        "en": "What's next"
+      },
+      "text": {
+        "zh": "繼續利用 AI 實現我的想法，探索機器學習是如何運作的，並且打好開發的基礎。",
+        "en": "Keep using AI to bring my ideas to life, explore how machine learning works, and strengthen my fundamentals in software development."
+      }
+    },
+    {
+      "title": {
+        "zh": "喜歡的一句話",
+        "en": "A line I like"
+      },
+      "text": {
+        "zh": "import machine\nmachine.learn()",
+        "en": "import machine\nmachine.learn()"
+      }
+    }
+  ],
+  "contacts": [
+    {
+      "url": "https://www.instagram.com/menko.rar/",
+      "label": {
+        "zh": "Instagram",
+        "en": "Instagram"
+      }
+    },
+    {
+      "url": "https://discord.com/users/1063055221175111741",
+      "label": {
+        "zh": "Discord",
+        "en": "Discord"
+      }
+    },
+    {
+      "url": "https://github.com/uwuNoi",
+      "label": {
+        "zh": "GitHub",
+        "en": "github"
+      }
+    }
+  ],
+  "unknown": {
+    "lead": {
+      "zh": "這顆星球不在任何一張星圖上。",
+      "en": "This planet isn't on any star chart."
+    },
+    "sections": [
+      {
+        "title": {
+          "zh": "發現紀錄",
+          "en": "How it was found"
+        },
+        "text": {
+          "zh": "它不是慢慢長成的。最後兩個世界撞在一起，碎片停了一下，又被一道綠光拉回來，一塊一塊拼成現在的樣子。",
+          "en": "It didn't form slowly. The last two worlds collided, the pieces hung still for a moment, then a green light pulled them back and fitted them together into this."
+        }
+      },
+      {
+        "title": {
+          "zh": "地表",
+          "en": "Surface"
+        },
+        "text": {
+          "zh": "整顆星球由 41 塊領地拼成，每一塊都是某個毀滅的宇宙留下來的，顏色不同，中間隔著一道黑色的邊界。南邊有一道巨牆，把喪屍和奧創擋在外面。這裡連太陽都很小，是太陽繞著星球轉。",
+          "en": "The whole planet is stitched together from 41 domains. Each one is what was left of a destroyed universe, with its own colour and a black border around it. In the south, a giant wall keeps out the zombies and the Ultrons. Even the sun is small here, and it orbits the planet."
+        }
+      },
+      {
+        "title": {
+          "zh": "統治者",
+          "en": "Ruler"
+        },
+        "text": {
+          "zh": "訊號裡只有一個名字，一直重複：末日博士。他坐鎮正中央的末日城，每塊領地由一位男爵替他管理。",
+          "en": "The signal repeats a single name: Doctor Doom. He rules from Doomstadt, right in the centre, and a baron runs each domain for him."
+        }
+      },
+      {
+        "title": {
+          "zh": "線索在電影裡",
+          "en": "The clue is in a film"
+        },
+        "text": {
+          "zh": "《復仇者聯盟：末日崛起》裡，三個宇宙的英雄被捲進同一場災難，末日博士也在這部登場。拜託去電影院看，夯的。",
+          "en": "In Avengers: Doomsday, heroes from three universes are pulled into the same disaster, and Doctor Doom makes his entrance. Please go see it in a cinema. It's fire."
+        }
+      }
+    ],
+    "link": "https://www.marvel.com/movies/avengers-doomsday"
+  }
+}

@@ -1,0 +1,129 @@
+[
+  {
+    "id": "old-photo-style",
+    "status": "live",
+    "title": {
+      "zh": "60年代照片",
+      "en": "1960s Photos"
+    },
+    "summary": {
+      "zh": "把照片和影片調成舊影像的樣子，有 12 種風格，還能加外框和老鏡頭特效。可以一次處理多張、當場拍照或錄影、轉換現成的影片，或把照片做成短片；影片都沒有聲音，最長 60 秒。照片和影片都在你的裝置上處理，不會上傳。",
+      "en": "Makes photos and videos look like old pictures, in 12 styles, with frames and old-lens effects. It can process several photos at once, take photos, record, convert existing videos, and turn a photo into a short clip. Videos are silent and up to 60 seconds. Everything is processed on your device and nothing is uploaded."
+    },
+    "note": {
+      "zh": "成品是模擬效果，不是史料。",
+      "en": "The results are simulated, not historical records. The tool itself is in Chinese."
+    },
+    "tags": [
+      "JavaScript",
+      "Canvas",
+      "Web Worker"
+    ],
+    "compare": {
+      "before": "images/old-photo-style/original.webp",
+      "after": [
+        {
+          "label": {
+            "zh": "灰綠褪色",
+            "en": "Grey-green"
+          },
+          "src": "images/old-photo-style/grey-green.webp"
+        },
+        {
+          "label": {
+            "zh": "中性反差",
+            "en": "Neutral"
+          },
+          "src": "images/old-photo-style/neutral.webp"
+        },
+        {
+          "label": {
+            "zh": "暖黃舊片",
+            "en": "Warm yellow"
+          },
+          "src": "images/old-photo-style/warm.webp"
+        },
+        {
+          "label": {
+            "zh": "紫紅褪色",
+            "en": "Magenta fade"
+          },
+          "src": "images/old-photo-style/magenta.webp"
+        },
+        {
+          "label": {
+            "zh": "黑白新聞片",
+            "en": "Newsreel"
+          },
+          "src": "images/old-photo-style/newsreel.webp"
+        },
+        {
+          "label": {
+            "zh": "家用攝影機",
+            "en": "Camcorder"
+          },
+          "src": "images/old-photo-style/camcorder.webp"
+        },
+        {
+          "label": {
+            "zh": "濃彩正片",
+            "en": "Vivid slide"
+          },
+          "src": "images/old-photo-style/slide.webp"
+        },
+        {
+          "label": {
+            "zh": "即顯相片",
+            "en": "Instant print"
+          },
+          "src": "images/old-photo-style/instant.webp"
+        },
+        {
+          "label": {
+            "zh": "夜街燈火",
+            "en": "Night street"
+          },
+          "src": "images/old-photo-style/night.webp"
+        },
+        {
+          "label": {
+            "zh": "深褐相紙",
+            "en": "Sepia"
+          },
+          "src": "images/old-photo-style/sepia.webp"
+        },
+        {
+          "label": {
+            "zh": "手工上色",
+            "en": "Hand-tinted"
+          },
+          "src": "images/old-photo-style/tinted.webp"
+        },
+        {
+          "label": {
+            "zh": "濕版玻璃",
+            "en": "Wet plate"
+          },
+          "src": "images/old-photo-style/wet-plate.webp"
+        }
+      ]
+    },
+    "credit": {
+      "zh": "原圖：Stefan van der Walt（CC0），由本工具轉換",
+      "en": "Original photo: Stefan van der Walt (CC0), converted with this tool"
+    },
+    "open": "apps/old-photo-style/",
+    "planet": {
+      "style": "bands",
+      "colors": [
+        "#7d8a78",
+        "#b9b4a8",
+        "#c98f4e",
+        "#8d5a78",
+        "#5c5c5e"
+      ],
+      "ring": "film",
+      "film": "images/old-photo-style/film.webp"
+    }
+  }
+]

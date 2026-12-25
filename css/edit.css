@@ -1,0 +1,110 @@
+#savebar { --tall: 64px; position: fixed; z-index: 6; inset: auto 0 0; min-height: calc(var(--tall) + env(safe-area-inset-bottom)); padding: 8px var(--edge) calc(8px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: 8px 24px; background: rgb(4 6 12 / .94); border-top: 1px solid var(--hair); font-size: .9375rem; line-height: 1.5; }
+#savebar p { color: var(--dim); }
+#savebar.is-dirty p { color: var(--star); }
+#savebar.is-bad p { color: var(--gold); }
+.bar-buttons { display: flex; flex: none; gap: 6px; }
+.bar-buttons button { min-height: 44px; padding: 0 16px; border-radius: 22px; transition: color .2s, background .2s, opacity .2s; }
+.bar-buttons button:hover { color: var(--gold); }
+.bar-buttons button:disabled { opacity: .38; cursor: default; color: inherit; }
+.bar-buttons .is-main { padding: 0 26px; background: var(--star); color: #0a0c12; font-weight: 500; }
+.bar-buttons .is-main:hover { background: var(--gold); color: #0a0c12; }
+.bar-buttons .is-main:disabled { background: none; color: inherit; font-weight: 400; }
+
+#edit { color: var(--star); }
+.is-editing #edit { color: var(--gold); }
+.is-editing #dive { display: none; }
+.is-editing.has-panel #scale { opacity: 0; }
+.is-editing:not(.has-panel, .is-flying) #shade { opacity: 1; background: radial-gradient(ellipse 46rem 34rem at 0 100%, rgb(0 0 0 / .84) 30%, transparent 100%); }
+.has-savebar #scale { bottom: calc(82px + env(safe-area-inset-bottom)); }
+.has-savebar #caption { bottom: calc(92px + env(safe-area-inset-bottom)); }
+.is-editing .panel { top: calc(50% + 4px); max-height: calc(100dvh - var(--bar) - 64px - 24px); padding-bottom: 40px; overflow-x: hidden; }
+.is-editing .panel .entry > * { animation: none; }
+
+.typed { min-height: 1.4em; padding-bottom: 5px; white-space: pre-wrap; overflow-wrap: anywhere; box-shadow: 0 1px 0 var(--hair); cursor: text; outline: none; transition: box-shadow .2s; }
+.typed:hover { box-shadow: 0 1px 0 var(--dim); }
+.typed:focus, .typed:focus-visible { outline: none; box-shadow: 0 1px 0 var(--gold), 0 2px 0 var(--gold); }
+.typed:empty::before { content: attr(data-hint); color: rgb(214 220 236 / .5); }
+
+.twin { display: flex; align-items: baseline; gap: 12px; margin-top: 6px; font-size: .9375rem; line-height: 1.75; color: var(--dim); }
+.twin > span { flex: none; font-size: .8125rem; }
+.twin .typed { flex: 1; min-width: 0; }
+.twin .typed:focus { color: var(--star); }
+
+.links li, .parts li { padding: 14px 0 18px; border-top: 1px solid var(--hair); }
+.parts { margin-top: 30px !important; }
+.parts h2 { font-size: 1.125rem; line-height: 1.6; font-weight: 400; color: var(--gold); }
+.parts .both + .both { margin-top: 14px; }
+.link-top .is-sure { padding: 0 14px; border-radius: 22px; background: #ff9d8a; color: #0a0c12; }
+.link-top { display: flex; align-items: center; gap: 14px; }
+.link-top .who { flex: 1; min-width: 0; line-height: 1.45; }
+.link-top small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .875rem; color: var(--dim); }
+.link-top button, .adder button { flex: none; min-height: 44px; font-size: .9375rem; transition: color .2s; }
+.link-top button:hover, .adder button:hover { color: var(--gold); }
+.link-top button:disabled { opacity: .3; color: inherit; cursor: default; }
+.links .names { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 20px; margin-top: 8px; }
+.adder { display: flex; align-items: flex-end; gap: 16px; }
+.adder .field { flex: 1; min-width: 0; }
+.adder button { min-height: 40px; }
+
+.is-editing input[type="text"] { width: 100%; min-height: 40px; padding: 0; border: 0; border-radius: 0; background: none; font: inherit; font-size: 1rem; color: var(--star); box-shadow: 0 1px 0 var(--hair); outline: none; }
+.is-editing input[type="text"]:focus { box-shadow: 0 1px 0 var(--gold), 0 2px 0 var(--gold); }
+.is-editing input::placeholder { color: rgb(214 220 236 / .5); opacity: 1; }
+.field { display: block; }
+.field > span, .choice legend { display: block; padding: 0; font-size: .8125rem; line-height: 1.7; color: var(--dim); }
+.choice { display: flex; flex-wrap: wrap; gap: 0 20px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.choice legend { float: left; margin-right: 20px; line-height: 40px; }
+.choice label { position: relative; cursor: pointer; }
+.choice input, .pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.choice label span { display: block; line-height: 39px; font-size: .9375rem; color: var(--dim); border-bottom: 1px solid transparent; transition: color .2s; }
+.choice label:hover span { color: var(--star); }
+.choice input:checked + span { color: var(--gold); border-color: var(--gold); }
+.choice input:focus-visible + span, .pick input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 2px; }
+
+.tray { padding-top: 14px; border-top: 1px solid var(--hair); }
+.entry > .tray { margin-top: 34px; }
+.tray h2 { font-size: 1rem; line-height: 2; font-weight: 400; color: var(--gold); }
+.tray > * + * { margin-top: 8px; }
+.swatches { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 14px; padding-top: 4px; }
+.swatch { display: grid; justify-items: center; }
+.swatch input { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; appearance: none; -webkit-appearance: none; }
+.swatch input::-webkit-color-swatch-wrapper { padding: 0; }
+.swatch input::-webkit-color-swatch { border: 1px solid rgb(255 255 255 / .45); border-radius: 50%; }
+.swatch input::-moz-color-swatch { border: 1px solid rgb(255 255 255 / .45); border-radius: 50%; }
+.swatch button { width: 44px; height: 32px; color: var(--dim); font-size: 1.125rem; line-height: 1; }
+.swatches .add { width: 44px; height: 44px; border: 1px dashed var(--dim); border-radius: 50%; color: var(--dim); font-size: 1.25rem; line-height: 1; }
+.swatch button:hover, .swatches .add:hover { color: var(--gold); border-color: var(--gold); }
+
+.shot { display: flex; align-items: center; gap: 14px; min-height: 52px; font-size: .9375rem; }
+.shot > :nth-child(2) { flex: 1; min-width: 0; }
+.thumb { flex: none; width: 64px; height: 44px; object-fit: cover; background: rgb(214 224 255 / .1); }
+.pick { position: relative; overflow: hidden; }
+.pick span { display: block; }
+.shot button, .pick span { min-height: 44px; line-height: 44px; font-size: .9375rem; color: var(--star); white-space: nowrap; transition: color .2s; }
+.shot button:hover, .pick:hover span { color: var(--gold); }
+.shot .pick:nth-child(2) { flex: none; }
+.erase { min-height: 44px; margin-top: 28px !important; color: #ff9d8a; }
+.erase.is-sure { color: #0a0c12; background: #ff9d8a; padding: 0 18px; border-radius: 22px; }
+
+.is-editing #caption { width: min(26rem, 100vw - var(--edge) * 2); max-height: calc(100dvh - var(--bar) - 110px); overflow: auto; scrollbar-width: none; }
+.is-editing:not(.is-flying) #caption { pointer-events: auto; }
+.is-editing #caption p + p { font-size: inherit; }
+.fields { display: grid; gap: 14px; margin-top: 22px; }
+.orbits li { display: flex; align-items: center; gap: 16px; box-shadow: 0 1px 0 var(--hair); }
+.orbits span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.orbits button { min-height: 44px; font-size: .9375rem; color: var(--star); transition: color .2s; }
+.orbits button:hover { color: var(--gold); }
+.orbits button:disabled { opacity: .3; color: inherit; cursor: default; }
+.plus { min-height: 48px; margin-top: 18px; padding: 0 24px; border: 1px solid var(--star); border-radius: 24px; transition: color .2s, border-color .2s; }
+.plus:hover { color: var(--gold); border-color: var(--gold); }
+
+@media (hover: none) { .is-editing :is(.typed, .twin, .twin .typed, .note .typed, input[type="text"]) { font-size: max(1rem, 16px); } .is-editing h1.typed { font-size: clamp(2rem, 3.5vw, 3.125rem); } .is-editing :is(.lead, h2).typed { font-size: 1.125rem; } }
+@media (max-width: 760px) {
+  #savebar { flex-wrap: wrap; }
+  #savebar p { flex: 1 1 auto; }
+  .bar-buttons { margin-left: auto; margin-right: -10px; }
+  .is-editing .panel { top: auto; bottom: calc(64px + env(safe-area-inset-bottom)); max-height: 50dvh; padding: 36px var(--edge) 30px; }
+  .has-savebar #scale { opacity: 0; }
+  .has-savebar:not(.is-editing) .panel { padding-bottom: 88px; }
+  .is-editing #caption { max-height: 46dvh; }
+  .is-editing[data-layer="1"] #caption h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
