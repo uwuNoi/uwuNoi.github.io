@@ -1,0 +1,25 @@
+import { come, createBlows, FIRE, GOLD, horde, OPEN, poses, span, STAND, step, TIDE } from './kit.js';
+
+const { sin, cos, PI } = Math;
+const A = [0, 0.36, -46], still = { ...STAND, gR: OPEN, gL: OPEN, R: [-0.2, -0.86, 0.3], L: [0.2, -0.86, 0.3] };
+const aglaea = { at: (() => { const pose = poses([[0, still], [2.5, still], [2.95, { ...still, R: [0.12, 0.05, 0.6], L: [-0.12, 0.12, 0.62], eR: [-0.8, -0.7, 0], eL: [0.8, -0.7, 0], bend: [0, 0.14, 0], head: [0, 0.12, 0] }], [3.4, { ...still, R: [-0.34, 0.66, 0.5], L: [0.34, 0.66, 0.5], eR: [-1, -0.2, 0], eL: [1, -0.2, 0], bend: [0, -0.12, 0], head: [0, -0.08, 0] }, 'out'], [3.64, { ...still, R: [-0.3, 0.6, 0.6], L: [0.3, 0.6, 0.6], eR: [-1, -0.2, 0], eL: [1, -0.2, 0], bend: [0, -0.1, 0], head: [0, 0, 0] }], [3.76, { ...still, R: [-0.9, 0.12, 0.1], L: [0.9, 0.12, 0.1], eR: [-0.4, -1, -0.4], eL: [0.4, -1, -0.4], bend: [0, -0.2, 0], fR: [-0.16, 0, 0.22, -0.2, 0], fL: [0.14, 0, -0.2, 0.3, 0.2] }, 'snap']]); return (t) => ({ p: [A[0], A[1] + 0.12 * step(3, 3.4, t) * (1 - step(3.8, 4.1, t)), A[2]], yaw: PI, pose: pose(t), wind: 0.05, heat: [...GOLD, 0.12 * step(3, 3.4, t)] }); })() };
+export default {
+  map: 'okhema', time: 4.95, lead: 'aglaea', room: 2.6, actors: { aglaea }, air: { glow: 0.95, sunny: [1.0, 0.94, 0.86] }, blasts: [{ t: 1.55, at: [4.2, 0, -23], r: 5.5, all: 1 }, { t: 2.35, at: [-4.8, 0, -33], r: 6 }, { t: 3.7, at: A, r: 40 }],
+  crowd: [
+    { kind: 'soldier', list: horde(46, 5, (R) => come(span(R, -7.4, 7.4), span(R, -13, -25), PI + span(R, -0.3, 0.3), span(R, 2, 5), span(R, 0.6, 1.6))) },
+    { kind: 'beast', core: TIDE, list: [...horde(120, 9, (R) => { const z = -23 - 44 * R() ** 1.3, x = span(R, -7.6, 7.6); return Math.hypot(x, z + 46) < 3.4 ? null : come(x, z, span(R, -0.25, 0.25), span(R, 5, 8), span(R, 0.9, 3.4), span(R, 0.95, 1.35)); }), ...horde(26, 13, (R, i) => { const g = (i / 26) * PI * 2 + 0.2 * R(), r = span(R, 2.7, 4.6); return come(sin(g) * r, -46 + cos(g) * r, g + PI, 6, span(R, 2.9, 3.3), span(R, 1, 1.25)); }), ...horde(9, 17, (R) => come(span(R, -6, 6), span(R, -34, -64), span(R, -0.2, 0.2), 4, span(R, 1.5, 3), span(R, 2, 2.7)))] },
+  ],
+  slow: [[3.4, 3.66, 0.16]], beats: [{ t: 1.55, shake: 0.3, flash: 0.15 }, { t: 2.35, shake: 0.3, flash: 0.15 }, { t: 3.7, at: [0, 1.7, -46], shake: 0.4, flash: 0.45, warp: 0.14, shock: 0.9 }], who: [['aglaea', 3.2, 3.75]],
+  cam: [
+    [0, [-20, 25, 30], [6, 30, -170], 58], [0.95, [-12, 14, 9], [0, 5, -64], 60], [1.7, [-2.6, 2.7, -11], [0, 1.5, -33], 66], [2.25, [1.7, 1.75, -23], [0, 1.6, -46], 66], [2.85, [3.1, 1.7, -36.5], [0, 1.8, -46], 60], [3.25, [2.6, 1.65, -43.4], [0, 1.75, -46.2], 50],
+    [3.46, [1.9, 1.7, -47.7], (q) => q.face('aglaea', 3.46), 42], [3.62, [0.15, 1.7, -48.4], (q) => q.face('aglaea', 3.62), 40], [3.92, [-1.9, 2.0, -49.8], [-0.9, 2, -57], 62], [4.4, [-0.6, 2.7, -62], [0, 2.8, -80], 66],
+  ],
+  make(q) {
+    const b = createBlows(31, 0), { out, R } = b; for (const [t, x, y, z, k] of [[0.25, -36, 2, -52, 3.4], [0.8, 30, -4, -38, 3], [1.25, -30, 2, -84, 4], [2.2, 34, 2, -70, 3.4], [3.9, 26, -2, -96, 4]]) { b.boom(t, [x, y, z], k); out.particles.push({ kind: 'smoke', n: 60, t: t + 0.3, over: 3, at: [x, y + 3, z], box: [5, 2, 5], dir: [0.3, 1, 0], wide: 0.15, speed: [4, 9], life: [2.5, 4], size: [2.5, 5], grow: 2.2, drag: 0.4, c: [0.13, 0.1, 0.14] }); }
+    b.volley(0.1, [6, 60, -150], [0, 4, -60], 26, [70, 20, 40], [4.6, 1.2, 0.8], 2.2); b.volley(1.0, [0, 1.5, -16], [0, 0, -62], 40, [14, 0.5, 6, 0], GOLD, 1.3);
+    b.boom(1.55, [4.2, 0.3, -23], 1.1); b.quake(1.55, [4.2, 0, -23], 0.5, FIRE); b.boom(2.35, [-4.8, 0.3, -33], 1.3); b.quake(2.35, [-4.8, 0, -33], 0.6, FIRE); out.particles.push({ kind: 'ember', n: 260, t: 0.8, over: 3.6, at: [0, 2, -42], box: [16, 4, 64], dir: [0.2, 1, 0], wide: 0.5, speed: [0.5, 2], life: [0.8, 2], size: [0.012, 0.04], c: [3.4, 1.2, 0.4], grav: -0.6 });
+    const hR = q.spot('aglaea', 'handR', 3.42), hL = q.spot('aglaea', 'handL', 3.42); for (let i = 0; i < 46; i++) { const g = (i / 46) * PI * 2 + 0.1 * R(), up = span(R, -0.12, 0.3), h = i % 2 ? hR : hL; out.beams.push({ t: 3.05 + 0.3 * R(), at: h, r: 0.03 + 0.025 * R(), h: span(R, 9, 26), dir: [sin(g) * cos(up), sin(up) - 0.03, cos(g) * cos(up)], c: [6, 2.9, 0.6], life: 1.15 }); }
+    for (const [y, r, t] of [[1.1, 22, 3.7], [1.7, 30, 3.73], [0.5, 40, 3.76]]) out.decals.push({ t, at: [0, y, A[2]], r, c: [4.2, 2, 0.5], kind: 'wave', life: 0.6, w: 0.07 }); b.splash(3.7, [0, 1.6, A[2]], [0, 0.4, 0], 320, [5.4, 2.7, 0.7], 1.8); out.lights.push({ t: 3.7, at: [0, 2, A[2]], r: 16, c: [2.6, 1.3, 0.4], life: 0.5 }, { t: 3.1, at: [0, 2, A[2] - 0.8], r: 3, c: [0.4, 0.2, 0.07], life: 2 });
+    out.particles.push({ kind: 'petal', n: 160, t: 3.7, over: 0.5, at: [0, 1.6, A[2]], box: [16, 2, 26], dir: [0, 1, 0], wide: 0.8, speed: [1, 5], life: [1, 2], size: [0.03, 0.09], c: [2.6, 1.4, 0.4], drag: 1, grav: 1 }, { kind: 'spark', n: 300, t: 3.72, over: 0.4, at: [0, 1.1, A[2]], box: [15, 1.6, 40], dir: [0, 0.5, 0], wide: 1, speed: [2, 9], life: [0.3, 0.9], size: [0.015, 0.035], c: [3, 0.6, 2], grav: 5 }); return out;
+  },
+};
