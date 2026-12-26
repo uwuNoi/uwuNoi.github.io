@@ -27,6 +27,8 @@ export const toHash = (path) => '#/' + path.map(encodeURIComponent).join('/');
 export const parentPath = (path) => (path.length && !isUniverse(path) ? path.slice(0, -1) : UNIVERSE);
 export const samePath = (a, b) => a.length === b.length && a.every((p, i) => p === b[i]);
 
+export const onward = (path) => (path[0] !== INSIDE[0] ? null : path.length < 2 ? INSIDE : ((next) => next && [...INSIDE, next])(PLACES[PLACES.indexOf(path[2]) + 1]));
+
 export function commonDepth(a, b) {
   let i = 0;
   while (i < a.length && i < b.length && a[i] === b[i]) i++;

@@ -1,7 +1,7 @@
 import { loadFiles, parseContent, sectionsOf } from './content.js';
 import { chooseLang, t } from './i18n.js';
 import { startOpening } from './opening.js';
-import { INSIDE, UNIVERSE, depthOf, parentPath, parseHash, samePath, toHash } from './router.js';
+import { INSIDE, UNIVERSE, depthOf, onward, parentPath, parseHash, samePath, toHash } from './router.js';
 import { createUI, markForCanvas, wordmark } from './ui.js';
 
 const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -145,7 +145,7 @@ ui.el.lang.addEventListener('click', () => { lang = lang === 'zh' ? 'en' : 'zh';
 ui.el.skip.addEventListener('click', () => scene?.skip());
 ui.el.ask.querySelector('.open').addEventListener('click', () => scene?.begin());
 ui.el.ask.querySelector('.is-later').addEventListener('click', () => go([]));
-ui.el.dive.addEventListener('click', () => { if (path[0] === INSIDE[0] && path.length === 1) go(INSIDE); else if (reduced) go(UNIVERSE); else scene?.dive(); });
+ui.el.dive.addEventListener('click', () => { const next = onward(path); if (next) go(next); else if (reduced) go(UNIVERSE); else scene?.dive(); });
 function setView(next) {
   view = next;
   if (view === 'list') { scene?.pause(); render(); ui.scrollList(path); } else if (!scene) { ui.notify(''); lost.length = 0; rebuild(); } else { render(); scrollTo(0, 0); ui.notify(''); scene.jumpTo(path); scene.start(); }

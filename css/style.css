@@ -71,7 +71,7 @@ body:not(.is-loading) #loader { opacity: 0; pointer-events: none; visibility: hi
 .mark[data-key="about"] .mark-text { left: calc(50% + 84px); bottom: calc(50% + 72px); border-color: rgb(255 244 225 / .7); text-shadow: 0 0 22px #000, 0 0 10px #000, 0 0 3px #000; }
 .mark[data-key="about"] .mark-text::after { width: 74px; transform: rotate(139deg); background: linear-gradient(90deg, rgb(255 244 225 / .7), rgb(255 244 225 / .2)); }
 .mark-gate::before, .mark-gate .mark-text { display: none; }
-.mark-titan .mark-text { top: calc(50% + 16px); left: 50%; transform: translateX(-50%); text-align: center; padding: 2px 6px; }
+.mark-titan .mark-text { top: calc(50% + var(--r) * .86); left: 50%; transform: translateX(-50%); text-align: center; padding: 2px 6px; }
 .mark-titan .mark-name { font-size: .9375rem; letter-spacing: .04em; opacity: .86; }
 .mark-titan .mark-note { opacity: 0; transition: opacity .25s; }
 .mark-titan:is([aria-pressed="true"], :focus-visible) .mark-note, .mark-titan[aria-pressed="true"] .mark-name { opacity: 1; }
@@ -158,6 +158,17 @@ body:not(.is-loading) #loader { opacity: 0; pointer-events: none; visibility: hi
 #scale span { display: block; transform: translateY(-5px); }
 #dive { position: fixed; z-index: 3; left: calc((100vw - var(--panel) - var(--edge)) / 2); bottom: max(28px, env(safe-area-inset-bottom)); transform: translateX(-50%); min-height: 44px; padding: 0 12px 14px; font-size: .875rem; color: var(--dim); text-shadow: 0 0 12px #000, 0 0 4px #000; transition: color .2s, opacity .6s; }
 #dive:hover { color: var(--gold); }
+body[data-at^="#/amphoreus/inside"] { --dim: rgb(244 241 234 / .84); --night: 7 12 44; }
+.bar::before { content: ""; position: absolute; z-index: -1; inset: 0 0 auto; height: 116px; pointer-events: none; opacity: 0; transition: opacity .8s; background: linear-gradient(180deg, rgb(7 12 44 / .74), transparent); }
+[data-at^="#/amphoreus/inside"][data-view="map"] .bar::before { opacity: 1; }
+[data-at^="#/amphoreus/inside"] #shade { background: linear-gradient(270deg, rgb(var(--night) / .9) 0, rgb(var(--night) / .74) 28%, transparent 58%); }
+[data-at^="#/amphoreus/inside"] :is(.mark-text, #dive, #scale, .bar) { text-shadow: 0 0 2px rgb(var(--night) / .9), 0 0 6px rgb(var(--night) / .9), 0 0 16px rgb(var(--night)); }
+[data-at^="#/amphoreus/inside"] #dive { color: var(--star); }
+[data-at^="#/amphoreus/inside"] #dive:hover { color: var(--gold); }
+[data-at="#/amphoreus/inside"] #caption { padding-bottom: 48px; }
+[data-at="#/amphoreus/inside"] #caption::before { content: ""; position: absolute; z-index: -1; inset: -90px -120px -90px -140px; background: radial-gradient(closest-side, rgb(var(--night) / .8), rgb(var(--night) / .5) 55%, transparent); }
+[data-at="#/amphoreus/inside"] #dive { left: var(--edge); bottom: calc(max(var(--edge), env(safe-area-inset-bottom)) - 14px); padding-left: 0; padding-right: 0; transform: none; }
+[data-at="#/amphoreus/inside"] #dive::after { left: 7px; }
 #dive::after { content: ""; position: absolute; left: 50%; bottom: 8px; width: 7px; height: 7px; margin-left: -4px; border: solid currentColor; border-width: 0 1px 1px 0; transform: rotate(45deg); }
 .is-flying #dive { opacity: 0; pointer-events: none; transition-duration: .15s; }
 .mark[data-key="unknown"] .mark-text { color: rgb(190 236 205 / .62); border-color: rgb(150 230 180 / .22); }
@@ -222,6 +233,11 @@ body:not(.is-loading) #loader { opacity: 0; pointer-events: none; visibility: hi
   #scale { right: auto; left: var(--edge); bottom: max(18px, env(safe-area-inset-bottom)); }
   .has-panel #scale { opacity: 0; }
   #dive { left: 50%; bottom: calc(min(var(--panel-h, 56dvh), 56dvh) - 8px); color: var(--star); text-shadow: 0 0 3px #000, 0 0 8px #000, 0 0 20px #000; }
+  [data-at^="#/amphoreus/inside"] #shade { background: linear-gradient(0deg, rgb(var(--night) / .96) 0, rgb(var(--night) / .84) 42%, transparent 64%); }
+  [data-at="#/amphoreus/inside"] #dive { bottom: max(64px, calc(env(safe-area-inset-bottom) + 48px)); }
+  [data-at="#/amphoreus/inside"] #caption::before { inset: -70px -80px -110px -60px; background: linear-gradient(0deg, rgb(var(--night) / .86) 30%, transparent); }
+  [data-at$="/titans"] .panel { max-height: 52dvh; }
+  .titans button { min-height: 46px; }
   #list > section { grid-template-columns: 1fr; margin-top: 80px; }
   #list > h1 { height: 72vh; }
   #list .orb { position: static; display: block; width: 150px; height: 150px; margin: 0 0 12px -14px; }
@@ -230,12 +246,14 @@ body:not(.is-loading) #loader { opacity: 0; pointer-events: none; visibility: hi
 }
 @media (max-width: 760px) and (max-height: 650px) {
   #caption { bottom: 58px; }
+  [data-at="#/amphoreus/inside"] #dive { bottom: 44px; }
   #caption h1 { margin-bottom: 4px; }
   #caption .wordmark { width: calc(170px * var(--span)); }
   #caption p + p { display: none; }
 }
 @media (max-height: 560px) and (min-width: 761px) {
   #caption { bottom: 14px; }
+  [data-at="#/amphoreus/inside"] #dive { bottom: 2px; }
   #caption h1 { font-size: 2rem; margin-bottom: 2px; }
   #caption .wordmark { width: calc(150px * var(--span)); }
   #caption p + p { display: none; }

@@ -3,7 +3,7 @@ import { TITAN_GROUPS } from './content.js';
 import { t, pick } from './i18n.js';
 import { layout } from './letters.js';
 import { drawOrb } from './orb.js';
-import { INSIDE, PLACES } from './router.js';
+import { INSIDE, onward, PLACES } from './router.js';
 import { formatScale, scaleExponent } from './scene/zoom.js';
 
 export function h(tag, props = {}, ...kids) {
@@ -180,8 +180,9 @@ export function createUI({ content, sections, go, hover, replay, pickTitan }) {
     for (const p of panels.values()) if (p !== entry) { p.classList.remove('is-open'); p.scrollTop = 0; }
     entry?.classList.add('is-open');
     document.body.classList.toggle('has-panel', !!entry);
-    el.dive.hidden = !entry;
-    el.dive.textContent = t(lang, path[0] === 'about' ? 'diveHole' : path[0] === 'amphoreus' ? (path[1] ? 'diveOut' : 'diveRing') : path[1] || path[0] === 'unknown' ? 'divePlanet' : 'diveStar');
+    const next = onward(path);
+    el.dive.hidden = !entry && !(next && path[1]);
+    el.dive.textContent = t(lang, path[0] === 'about' ? 'diveHole' : path[0] === INSIDE[0] ? (!path[1] ? 'diveRing' : next ? 'diveNext' : 'diveOut') : path[1] || path[0] === 'unknown' ? 'divePlanet' : 'diveStar', { to: next?.[2] && nameOf(next) });
   }
   function label(path) {
     renderCrumbs(path);

@@ -48,3 +48,5 @@ export const smooth = (a, b, v) => { const x = Math.min(1, Math.max(0, (v - a) /
 
 export const film = (hex) => [16, 8, 0].map((shift) => { const y = (((hex >> shift) & 255) / 255) ** 2.2, a = 2.51 - 2.43 * y, b = 0.03 - 0.59 * y; return (Math.sqrt(b * b + 0.56 * a * y) - b) / (2 * a) / 0.66; });
 export const ink = (hex) => `vec3(${film(hex).map((v) => v.toFixed(5))})`;
+export const PAINT = 'vec3 paint(vec3 s){ vec3 y = pow(clamp(s,0.,.965), vec3(2.2)), a = 2.51-2.43*y, b = .03-.59*y; return (sqrt(b*b+.56*a*y)-b)/(2.*a)/.66; }';
+export const hue = (hex) => `vec3(${[16, 8, 0].map((k) => (((hex >> k) & 255) / 255).toFixed(4))})`;
