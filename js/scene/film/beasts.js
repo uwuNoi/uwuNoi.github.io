@@ -46,6 +46,6 @@ export function createExpress(e, air, look, shape, floor, { more }) {
 
 export function createIca(e, air, look, shape, floor) {
   const flesh = createPlush(shape.geometry, shape.joints.length, air, look, { floor }), u = flesh.uniforms;
-  return wrapUp(e, flesh, (t) => { const s = e.act?.(t) ?? {}, p = e.at(t), joy = s.joy ?? 0, b = t * 2.6, w = sin(t * 15), wink = (t + 0.9) % 3.1; u.joy.value = joy; u.shutEye.value = wink < 0.13 ? 1 : 0;
+  return wrapUp(e, flesh, (t) => { const s = e.act?.(t) ?? {}, p = e.at(t), joy = s.joy ?? 0, b = t * 2.6, w = sin(t * 15), wink = (t + 0.9) % 3.1; u.shutEye.value = wink < 0.13 ? 1 : 0;
     solve(flesh.data, 0, rootOf([p[0], p[1] + 0.05 * sin(b), p[2]], s.yaw ?? 0, e.r ?? 1, s.spin ? [[1, 0, 0], s.spin, 0.45] : null), shape.joints, shape.parents, [[0.05 * sin(b), 0, 0.05 * sin(b * 0.7)], [(s.nod ?? 0) + 0.04 * sin(b - 0.6), s.look ?? 0, 0.09 * sin(b * 0.6)], [0, 0, 0], [0, 0, 0.1 * sin(t * 7)], [0, 0, -0.1 * sin(t * 7 + 0.5)], [-1.1 * joy - 0.12 * sin(b), 0, -0.3 * joy], [-1.1 * joy - 0.12 * sin(b + 1), 0, 0.3 * joy], [0.22 * sin(b + 0.4), 0, 0], [0.22 * sin(b + 2.2), 0, 0], [0, 0.3 * w, -0.4 * w], [0, -0.3 * w, 0.4 * w], [0, 0.12 * sin(t * 4), 0.16 * sin(t * 4 + 0.6)]]); flesh.gone(0, 0); flesh.send(1); });
 }
