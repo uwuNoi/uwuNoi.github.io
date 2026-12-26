@@ -1,0 +1,37 @@
+import * as THREE from '../../../vendor/three/three.min.js';
+import { BONES } from '../cast/rig.js';
+
+const { min, max, abs, sqrt, acos, cos, sin, hypot, PI } = Math, V = (p = [0, 0, 0]) => new THREE.Vector3(p[0], p[1], p[2]), Q = () => new THREE.Quaternion(), M = () => new THREE.Matrix4();
+export const STAND = { hip: [0, 0, 0], turn: [0, 0, 0], bend: [0, 0, 0], head: [0, 0, 0], R: [-0.14, -0.95, 0.1], L: [0.14, -0.95, 0.1], eR: [-0.5, -0.1, -1], eL: [0.5, -0.1, -1], wR: [0, 0, 0], wL: [0, 0, 0], gR: [0, 0], gL: [0, 0], fR: [-0.12, 0, 0, -0.2, 0], fL: [0.12, 0, 0, 0.2, 0], kR: [-0.12, 0, 1], kL: [0.12, 0, 1], prop: [0, 0.8, 0.4, 0, 1, 0], grip: [0, 0], use: [0, 0], halo: [0], big: [1] };
+export const blend = (a, b, t) => { const o = {}; for (const k in STAND) { const p = a[k] ?? STAND[k], q = b[k] ?? STAND[k]; o[k] = p === q || t <= 0 ? p : p.map((x, i) => x + ((q[i] ?? 0) - x) * t); } return o; };
+export const flip = (p) => { const m = (v) => v && [-v[0], ...v.slice(1)], e = (v) => v && [-v[0], v[1], -v[2]], f = (v) => v && [-v[0], v[1], v[2], -(v[3] ?? 0), v[4] ?? 0], o = { hip: m(p.hip), turn: e(p.turn), bend: e(p.bend), head: e(p.head), R: m(p.L), L: m(p.R), eR: m(p.eL), eL: m(p.eR), wR: e(p.wL), wL: e(p.wR), gR: p.gL, gL: p.gR, fR: f(p.fL), fL: f(p.fR), kR: m(p.kL), kL: m(p.kR) }; for (const k in o) if (!o[k]) delete o[k]; return o; };
+
+export function createPuppet(J, { arms = ['R', 'L'] } = {}) {
+  const n = BONES.length, mats = Array.from({ length: n }, M), id = Object.fromEntries(BONES.map((b, i) => [b, i])), e = new THREE.Euler(0, 0, 0, 'YXZ'), t0 = M(), scratch = M();
+  const rot = (a, q = Q()) => q.setFromEuler(e.set(a[1], a[0], a[2], 'YXZ')), about = (origin, q, rest) => t0.makeRotationFromQuaternion(q).setPosition(origin).multiply(scratch.makeTranslation(-rest[0], -rest[1], -rest[2]));
+  const frame = (dir, nor) => { const y = dir.clone().normalize(), x = nor.clone().addScaledVector(y, -nor.dot(y)).normalize(); return M().makeBasis(x, y, x.clone().cross(y)); };
+  const limb = (P, pole) => { const [S, E, W] = P.map(V), a = E.clone().sub(S), b = W.clone().sub(E), nor = W.clone().sub(S).cross(V(pole)).normalize(); return { S, E, W, a: a.length(), b: b.length(), up: frame(a, nor).transpose(), lo: frame(b, nor).transpose(), len: a.length() + b.length() }; };
+  const arm = { R: limb(J.armR, [-0.3, -0.1, -1]), L: limb(J.armL, [0.3, -0.1, -1]) }, leg = { R: limb(J.legR, [-0.1, 0, 1]), L: limb(J.legL, [0.1, 0, 1]) }, spot = { hip: V(J.hip), waist: V(J.waist), chest: V(J.chest), neck: V(J.neck) }, at = {};
+  function reach(l, S, T, pole, up, lo) {
+    const d = T.clone().sub(S), D = min(l.a + l.b - 1e-3 * l.len, max(abs(l.a - l.b) + 0.02 * l.len, d.length())); d.normalize(); const nor = d.clone().cross(pole); if (nor.lengthSq() < 1e-6) nor.set(1, 0, 0); nor.normalize(); const c = min(1, max(-1, (l.a * l.a + D * D - l.b * l.b) / (2 * l.a * D))), k = acos(c), side = nor.clone().cross(d).normalize(), bend = side.dot(pole) < 0 ? side.negate() : side;
+    const E = S.clone().addScaledVector(d, cos(k) * l.a).addScaledVector(bend, sin(k) * l.a), W = S.clone().addScaledVector(d, D), ru = frame(E.clone().sub(S), nor).multiply(l.up), rl = frame(W.clone().sub(E), nor).multiply(l.lo);
+    mats[up].copy(ru).setPosition(S).multiply(scratch.makeTranslation(-l.S.x, -l.S.y, -l.S.z)); mats[lo].copy(rl).setPosition(E).multiply(scratch.makeTranslation(-l.E.x, -l.E.y, -l.E.z)); return [E, W, Q().setFromRotationMatrix(ru), Q().setFromRotationMatrix(rl)];
+  }
+  return {
+    mats, id, at, leg: leg.R.len, arm: arm.R.len,
+    solve(p) {
+      const g = (k) => p[k] ?? STAND[k], L = leg.R.len, h = g('hip'), qh = rot(g('turn')), O = V([h[0] * L, h[1] * L, h[2] * L]).add(spot.hip), b = g('bend');
+      mats[id.hip].copy(about(O, qh, J.hip)); const w0 = spot.waist.clone().applyMatrix4(mats[id.hip]), qw = qh.clone().multiply(rot(b.map((x) => x * 0.45))); mats[id.waist].copy(about(w0, qw, J.waist)); const c0 = spot.chest.clone().applyMatrix4(mats[id.waist]), qc = qw.clone().multiply(rot(b.map((x) => x * 0.55))); mats[id.chest].copy(about(c0, qc, J.chest));
+      const pr = g('prop'), pd = V(pr.slice(3)).normalize(), po = V([pr[0] * L, pr[1] * L, pr[2] * L]), pq = Q().setFromUnitVectors(V([0, 1, 0]), pd); const bg = g('big')[0]; mats[id.prop].makeRotationFromQuaternion(pq).setPosition(po).multiply(scratch.makeScale(bg, bg, bg)); at.propS = bg; at.prop = po; at.propDir = pd; const hs = max(1e-4, g('halo')[0]); mats[id.halo].copy(mats[id.chest]).multiply(scratch.makeTranslation(0, J.chest[1], 0)).multiply(t0.makeScale(hs, hs, hs)).multiply(scratch.makeTranslation(0, -J.chest[1], 0));
+      const n0 = spot.neck.clone().applyMatrix4(mats[id.chest]), qn = qc.clone().multiply(rot(g('head'))); mats[id.head].copy(about(n0, qn, J.neck)); at.head = n0; at.headQ = qn; at.chest = c0; at.chestQ = qc; at.hip = O;
+      for (const s of ['R', 'L']) {
+        const l = arm[s], k = s === 'R' ? 0 : 1, use = g('use')[k], dir = V(g(s)), S = l.S.clone().add(V([0, max(0, dir.y + 0.2) * 0.07 * l.len, max(0, dir.z) * 0.05 * l.len])).applyMatrix4(mats[id.chest]), T = S.clone().add(dir.multiplyScalar(l.len).applyQuaternion(qc)), pole = V(g(`e${s}`)).normalize().applyQuaternion(qc); if (use > 0) T.lerp(po.clone().addScaledVector(pd, g('grip')[k]), use);
+        const [E, W, , ql] = reach(l, S, T, pole, id[`up${s}`], id[`lo${s}`]), qa = ql.clone().multiply(rot(g(`w${s}`))); if (use > 0.02 && J.palms?.[s]) { const H = J.palms[s], a0 = V(H.axis), d0 = V(H.dir), fd = W.clone().sub(E).normalize(), a1 = a0.clone().applyQuaternion(ql).dot(pd) < 0 ? pd.clone().negate() : pd.clone(), basis = (y, x) => { const f = x.clone().addScaledVector(y, -x.dot(y)).normalize(); return M().makeBasis(f, y, f.clone().cross(y)); }; qa.slerp(Q().setFromRotationMatrix(basis(a1, fd).multiply(basis(a0, d0).transpose())), use); W.addScaledVector(d0.clone().applyQuaternion(qa), -0.05 * H.size * use); } mats[id[`ha${s}`]].copy(about(W, qa, l.W.toArray())); at[`hand${s}`] = W; at[`elbow${s}`] = E; at[`hand${s}Q`] = qa;
+        const H = J.palms?.[s], fist = g(`g${s}`); if (H) { const ax = V(H.axis), k1 = l.W.clone().addScaledVector(V(H.dir), 0.066 * H.size), k2 = l.W.clone().addScaledVector(V(H.dir), 0.104 * H.size), a = mats[id[`ha${s}`]]; const q1 = M().makeRotationAxis(ax, fist[0]), m1 = M().makeTranslation(k1.x, k1.y, k1.z).multiply(q1).multiply(M().makeTranslation(-k1.x, -k1.y, -k1.z)), q2 = M().makeRotationAxis(ax, fist[1] ?? fist[0]), m2 = M().makeTranslation(k2.x, k2.y, k2.z).multiply(q2).multiply(M().makeTranslation(-k2.x, -k2.y, -k2.z)); mats[id[`fi${s}`]].copy(a).multiply(m1); mats[id[`ti${s}`]].copy(a).multiply(m1).multiply(m2); } else { mats[id[`fi${s}`]].copy(mats[id[`ha${s}`]]); mats[id[`ti${s}`]].copy(mats[id[`ha${s}`]]); }
+        const f = g(`f${s}`), F = leg[s], U = F.S.clone().applyMatrix4(mats[id.hip]), G = V([f[0] * L, f[1] * L + F.W.y, f[2] * L]), qf = rot([f[3] ?? 0, f[4] ?? 0, f[5] ?? 0]), q0 = V(g(`k${s}`)).applyQuaternion(rot([h.length ? g('turn')[0] * 0.5 + (f[3] ?? 0) * 0.5 : 0, 0, 0])).normalize(), [, A] = reach(F, U, G, q0, id[`th${s}`], id[`sh${s}`]); mats[id[`ft${s}`]].copy(about(A, qf, F.W.toArray())); at[`foot${s}`] = A;
+      }
+      return at;
+    },
+    write(rows) { for (let i = 0; i < n; i++) { const m = mats[i].elements; rows[i * 3].set(m[0], m[4], m[8], m[12]); rows[i * 3 + 1].set(m[1], m[5], m[9], m[13]); rows[i * 3 + 2].set(m[2], m[6], m[10], m[14]); } },
+  };
+}

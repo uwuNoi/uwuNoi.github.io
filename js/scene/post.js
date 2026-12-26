@@ -21,7 +21,7 @@ export function createPost(renderer, { samples }) {
     void main(){ vec3 c = s(-2.,0.)+s(2.,0.)+s(0.,2.)+s(0.,-2.) + 2.*(s(-1.,1.)+s(1.,1.)+s(-1.,-1.)+s(1.,-1.));
       gl_FragColor = vec4(texture2D(base, vUv).rgb + c/12.*spread, 1.); }`, { tex: { value: null }, base: { value: null }, px: { value: new THREE.Vector2() }, spread: { value: 0.9 } });
   const final = fullscreen(`varying vec2 vUv;
-    uniform sampler2D tex, bloom, wide; uniform vec2 center, res; uniform float warp, time, glow, veil, aspect, iris, flash; uniform vec3 rim; uniform vec2 shock; ${SQ} ${SOUND}
+    uniform sampler2D tex, bloom, wide; uniform vec2 center, res; uniform float warp, time, glow, veil, aspect, iris, flash, mono, bars; uniform vec3 rim; uniform vec2 shock; ${SQ} ${SOUND}
     float h(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
     vec3 aces(vec3 x){ x *= .66; return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14), 0., 1.); }
     void main(){
@@ -42,9 +42,10 @@ export function createPost(renderer, { samples }) {
       c *= 1. - smoothstep(.35, 1.25, r)*.42;
       if (iris < 4.) c = c*smoothstep(0., .006, edge) + rim*(exp(-edge*edge*90000.)*7. + exp(-abs(edge)*(edge > 0. ? 46. : mix(44., 17., smoothstep(.02, .3, iris))))*.8)*smoothstep(1.5, .7, iris);
       c = pow(aces(c * (1.-veil)), vec3(1./2.2));
+      if (mono != 0.) { float l = smoothstep(.3,.42,dot(c,vec3(.35,.5,.15))); c = mix(c, vec3(mono > 0. ? l : 1.-l), abs(mono)); }
       c += (n-.5)*(.018*(1.-dot(c,vec3(.33))) + 1./255.);
-      gl_FragColor = vec4(c, 1.);
-    }`, { tex: { value: null }, bloom: { value: null }, wide: { value: null }, center: { value: new THREE.Vector2(0.5, 0.5) }, res: { value: new THREE.Vector2() }, warp: { value: 0 }, time: { value: 0 }, glow: { value: 0.2 }, veil: { value: 0 }, aspect: { value: 1 }, iris: { value: 9 }, rim: { value: new THREE.Vector3(1, 1, 1) }, flash: { value: 0 }, shock: { value: new THREE.Vector2() } });
+      gl_FragColor = vec4(c*step(bars, min(vUv.y, 1.-vUv.y)), 1.);
+    }`, { tex: { value: null }, bloom: { value: null }, wide: { value: null }, center: { value: new THREE.Vector2(0.5, 0.5) }, res: { value: new THREE.Vector2() }, warp: { value: 0 }, time: { value: 0 }, glow: { value: 0.2 }, veil: { value: 0 }, aspect: { value: 1 }, iris: { value: 9 }, rim: { value: new THREE.Vector3(1, 1, 1) }, flash: { value: 0 }, mono: { value: 0 }, bars: { value: 0 }, shock: { value: new THREE.Vector2() } });
 
   return {
     main, lens, uniforms: final.uniforms, materials: [downMat, upMat, final],

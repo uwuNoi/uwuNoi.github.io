@@ -18,8 +18,8 @@ export function createDoll({ size = 2048, regions, quality = 1, shape }) {
   c.fillStyle = '#fff'; c.fillRect(0, 0, size, size);
   for (const [name, [x, y, w, h, paint, clear]] of Object.entries(regions)) { c.save(); c.setTransform(k, 0, 0, k, x * k, y * k); c.beginPath(); c.rect(0, 0, w, h); c.clip(); c.clearRect(0, 0, w, h); c.fillStyle = '#fff'; paint(c, w, h); c.restore(); rects[name] = [x / 2048, 1 - (y + h) / 2048, w / 2048, h / 2048, clear || name === 'wing' ? 0.012 : 0.003]; }
   rects.plain ??= [2040 / 2048, 1 / 2048, 4 / 2048, 4 / 2048];
-  const P = [], N = [], H = [], U = [], T = [], K = [], I = [];
-  const put = (p, n, h, uv, t, m) => { P.push(...(shape ? shape(p) : p)); N.push(...n); H.push(...h); U.push(...uv); T.push(...t); K.push(...m); return P.length / 3 - 1; };
+  const P = [], N = [], H = [], U = [], T = [], K = [], I = [], sheets = [], api = { tag: '', limbs: [], hands: {}, bone: null };
+  const put = (p, n, h, uv, t, m) => { if (api.bone) { p = api.bone(p); n = sub(api.bone(n), api.bone([0, 0, 0])); h = sub(api.bone(h), api.bone([0, 0, 0])); } P.push(...(shape ? shape(p) : p)); N.push(...n); H.push(...h); U.push(...uv); T.push(...t); K.push(...m); return P.length / 3 - 1; };
   const fine = (n) => (quality === 1 || n < 9 ? n : max(8, Math.round(n * quality)));
   function grid(nu, nv, f, { closed, flip } = {}) {
     nu = fine(nu); nv = fine(nv);
@@ -34,7 +34,7 @@ export function createDoll({ size = 2048, regions, quality = 1, shape }) {
   }
   const val = (t, u, v, p) => (typeof t === 'function' ? t(u, v, p) : t);
   function lay(g, { swell, line, uv = 'plain', tint = [1, 1, 1], kind = 0, gloss = 0, sway = 0, seed = Math.random(), hull, flip, map, soft, smooth = 0.82 }) {
-    const r = rects[uv], q0 = r[4] ?? 0.003, base = P.length / 3, { nu, nv } = g; if (typeof tint === 'string') tint = hex(tint);
+    const r = rects[uv], q0 = r[4] ?? 0.003, base = P.length / 3, { nu, nv } = g; if (typeof tint === 'string') tint = hex(tint); sheets.push([base, api.tag]);
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const q = j * (nu + 1) + i, u = i / nu, v = j / nv, [a, b] = map ? map(u, v, g.pts[q]) : [u, v]; put(g.pts[q], soft ? unit(lerp(g.nor[q], soft(g.pts[q], v), smooth)) : g.nor[q], hull ? hull[q] : swell ? mul(g.nor[q], max(0.4, swell(v))) : line === undefined ? g.nor[q] : mul(g.nor[q], line), [r[0] + clamp(a, q0, 1 - q0) * r[2], r[1] + clamp(b, q0, 1 - q0) * r[3]], val(tint, u, v, g.pts[q]), [val(kind, u, v), val(gloss, u, v), val(sway, u, v, g.pts[q]), seed]); }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = base + j * (nu + 1) + i, b = a + 1, d = a + nu + 1, e = d + 1; flip ? I.push(a, d, b, b, d, e) : I.push(a, b, d, b, e, d); }
     return base;
@@ -59,13 +59,14 @@ export function createDoll({ size = 2048, regions, quality = 1, shape }) {
     solid(nu, nv, (u, v) => { const p = c(v), t = unit(sub(c(min(1, v + 0.02)), c(max(0, v - 0.02)))), O = out(p, v), z = unit(sub(O, mul(t, dot(O, t)))), x = cross(t, z), a = u * TAU, R = r(v)[0], s = sin(a), q = cos(a); return add(add(p, x, R * s), z, R * (q > 0 ? th * pow(q, 0.8) : th * 0.45 * q) - R * 0.16 * s * s); }, { kind: KIND.hair, uv: 'hair', soft: out, swell: (v) => r(v)[0] / 0.0165, ...o });
   }
   function gem(o, [w, h, d], { spin = 0, tilt = 0, ...m } = {}) {
+    sheets.push([P.length / 3, api.tag]);
     const v = [[0, h, 0], [w, 0, 0], [0, 0, d], [-w, 0, 0], [0, 0, -d], [0, -(m.low ?? h), 0]].map((p) => add(o, turn(turn(p, spin, 2), tilt, 1)));
     for (const [a, b, e] of [[0, 2, 1], [0, 3, 2], [0, 4, 3], [0, 1, 4], [5, 1, 2], [5, 2, 3], [5, 3, 4], [5, 4, 1]]) { const n = unit(cross(sub(v[b], v[a]), sub(v[e], v[a]))), r = rects.plain, t = typeof m.tint === 'string' ? hex(m.tint) : m.tint ?? [1, 1, 1]; const q = [a, b, e].map((i) => put(v[i], n, unit(sub(v[i], o)), [r[0] + 0.001, r[1] + 0.001], t, [m.kind ?? KIND.glow, m.gloss ?? 0.8, 0, 0.5])); I.push(...q); }
   }
-  function facet(a, b, c, m = {}) { const n = unit(cross(sub(b, a), sub(c, a))), r = rects.plain, t = typeof m.tint === 'string' ? hex(m.tint) : m.tint ?? [1, 1, 1], mid = mul(add(add(a, b), c), 1 / 3); I.push(...[a, b, c].map((p) => put(p, n, unit(add(n, sub(p, mid), 8)), [r[0] + 0.001, r[1] + 0.001], t, [m.kind ?? 0, m.gloss ?? 0.5, 0, 0.5]))); }
+  function facet(a, b, c, m = {}) { sheets.push([P.length / 3, api.tag]); const n = unit(cross(sub(b, a), sub(c, a))), r = rects.plain, t = typeof m.tint === 'string' ? hex(m.tint) : m.tint ?? [1, 1, 1], mid = mul(add(add(a, b), c), 1 / 3); I.push(...[a, b, c].map((p) => put(p, n, unit(add(n, sub(p, mid), 8)), [r[0] + 0.001, r[1] + 0.001], t, [m.kind ?? 0, m.gloss ?? 0.5, 0, 0.5]))); }
   function finish() {
     const F = (a) => new Float32Array(a), big = P.length / 3 > 65535;
-    return { attrs: { position: [F(P), 3], normal: [F(N), 3], hull: [F(H), 3], uv: [F(U), 2], tint: [F(T), 3], kind: [F(K), 4] }, index: big ? new Uint32Array(I) : new Uint16Array(I), pixels: new Uint8Array(c.getImageData(0, 0, size, size).data.buffer), size, rects };
+    return { attrs: { position: [F(P), 3], normal: [F(N), 3], hull: [F(H), 3], uv: [F(U), 2], tint: [F(T), 3], kind: [F(K), 4] }, index: big ? new Uint32Array(I) : new Uint16Array(I), pixels: new Uint8Array(c.getImageData(0, 0, size, size).data.buffer), size, rects, sheets, hands: api.hands, limbs: api.limbs.map((l) => l.map((p) => (shape ? shape(p) : p))) };
   }
-  return { facet, grid, lay, solid, cloth, tube, lock, gem, finish, rects, canvas };
+  return Object.assign(api, { facet, grid, lay, solid, cloth, tube, lock, gem, finish, rects, canvas });
 }

@@ -2,7 +2,7 @@ import * as THREE from '../../../vendor/three/three.min.js';
 import { skinOf } from '../cast/skin.js';
 import { smooth } from '../glsl.js';
 import { createGlows, createMotes } from './fx.js';
-import { loads, make } from './make.js';
+import { hire, shapeOf } from './crew.js';
 import { MAPS, ORDER } from './maps.js';
 import { airOf, createAir, createDome } from './sky.js';
 import { createShade, stoneMaterial } from './stone.js';
@@ -36,20 +36,6 @@ function rail(keys, tallScreen) {
   for (const [i, j] of [[0, 1], [n - 1, n - 2]]) for (let c = 1; c < 7; c++) slope[i][c] = (rows[j][c] - rows[i][c]) / (rows[j][0] - rows[i][0]);
   return (t) => { let i = 0; while (i < n - 2 && t > rows[i + 1][0]) i++; const a = rows[i], b = rows[i + 1], h = b[0] - a[0], x = min(1, max(0, (t - a[0]) / h)), x2 = x * x, x3 = x2 * x; return a.map((_, c) => (2 * x3 - 3 * x2 + 1) * a[c] + (x3 - 2 * x2 + x) * h * slope[i][c] + (3 * x2 - 2 * x3) * b[c] + (x3 - x2) * h * slope[i + 1][c]); };
 }
-function hire() {
-  let worker = null, id = 0, alive = false; const jobs = new Map(), wait = [];
-  const local = async (job) => { await new Promise((r) => setTimeout(r)); return make(job); };
-  const fall = () => { if (!worker) return; worker.terminate(); worker = null; for (const [, j] of jobs) wait.push(j); jobs.clear(); flush(); };
-  const flush = () => { for (const j of wait.splice(0)) { if (worker) { jobs.set(++id, j); worker.postMessage([id, j.job]); } else local(j.job).then(j.ok, j.no); } };
-  try {
-    if (typeof OffscreenCanvas === 'undefined') throw new Error('不支援');
-    worker = new Worker(new URL('./make.worker.js', import.meta.url), { type: 'module' }); worker.onerror = fall;
-    worker.onmessage = ({ data: [n, made, err] }) => { if (n === 'ready') { alive = true; return flush(); } const j = jobs.get(n); jobs.delete(n); if (made) j?.ok(made); else if (j) local(j.job).then(j.ok, () => j.no(new Error(err))); };
-    setTimeout(() => { if (!alive) { fall(); flush(); } }, 8000);
-  } catch { worker = null; }
-  return { ask: (job) => new Promise((ok, no) => { wait.push({ job, ok, no }); if (alive || !worker) flush(); }), stop() { worker?.terminate(); worker = null; jobs.clear(); } };
-}
-const shapeOf = ({ attrs, index }) => { const g = new THREE.BufferGeometry(); for (const [k, [a, n]] of Object.entries(attrs)) g.setAttribute(k, new THREE.BufferAttribute(a, n)); g.setIndex(new THREE.BufferAttribute(index, 1)); return g; };
 
 export function createTour(renderer, tier, pause) {
   const { stages, keys, meets, end, last } = plan(), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FAR, 1, 0.08, 460), air = createAir(), dome = createDome(air), motes = createMotes(Math.round(120 + 420 * tier.ring)), shade = createShade(renderer, tier.ring > 0.8 ? 2048 : 1024);

@@ -4,7 +4,7 @@ export const lines = (c, col, w, list) => { c.strokeStyle = col; c.lineWidth = w
 export const fade = (c, w, h, stops) => { const g = c.createLinearGradient(0, 0, 0, h); stops.forEach(([t, k]) => g.addColorStop(t, k)); c.fillStyle = g; c.fillRect(0, 0, w, h); };
 export const blob = (c, col, d) => { c.fillStyle = col; c.fill(new Path2D(d)); };
 export function part(d, path, rad) {
-  const c = typeof path === 'function' ? path : curve(path), r = along(rad), f = { at: c, r, whole: (o = {}) => d.tube(c, Array.from({ length: 17 }, (_, i) => r(i / 16)), { nu: 20, nv: 40, kind: KIND.skin, ...o }),
+  const c = typeof path === 'function' ? path : curve(path), r = along(rad); d.limbs.push(Array.isArray(path) ? path : Array.from({ length: 5 }, (_, i) => c(i / 4))); const f = { at: c, r, whole: (o = {}) => d.tube(c, Array.from({ length: 17 }, (_, i) => r(i / 16)), { nu: 20, nv: 40, kind: KIND.skin, ...o }),
     wrap: (v0, v1, grow, o = {}) => d.tube((v) => c(mix(v0, v1, v)), Array.from({ length: 13 }, (_, i) => { const q = r(mix(v0, v1, i / 12)), g = typeof grow === 'function' ? grow(i / 12) : grow; return [q[0] + g, q[1] + g, q[2]]; }), { nu: 24, nv: 26, map: (u, v) => [u, 1 - v], ...o }),
     basis: (v, front = [0, 0, 1]) => { const p = c(v), t = unit(sub(c(min(1, v + 0.01)), c(max(0, v - 0.01)))), z = unit(sub(front, mul(t, front[0] * t[0] + front[1] * t[1] + front[2] * t[2]))); return { p, t, z, x: cross(t, z) }; },
     ring: (v, h, grow, o = {}) => f.wrap(v - h / 2, v + h / 2, (k) => grow + (o.bulge ?? 0.002) * sin(k * Math.PI), { nv: 8, ...o }),

@@ -76,6 +76,7 @@ export function createBody({ skin = '#f3ebe8', bust = 1, him = false, k = 1, lif
 }
 export function limb(d, path, radius, o = {}) { return d.tube(path, radius, { nu: 18, nv: 26, kind: KIND.skin, ...o }); }
 export function hand(d, wrist, dir, palm, o = {}) {
+  d.hands[(o.side ?? 1) < 0 ? 'R' : 'L'] ??= { wrist, dir, palm, size: o.size ?? 1 };
   const side = o.side ?? 1, F = frame(wrist, dir, mul(palm, -1)), s = o.size ?? 1, M = { kind: o.kind ?? KIND.skin, tint: o.tint ?? '#fff1ea', nu: 9, uv: o.uv }, q = (x, y, z) => F([x * s * side, y * s, z * s]), front = sub(F([0, 0, 1]), F([0, 0, 0])), curl = o.curl ?? [0.25, 0.3, 0.38, 0.5], spread = o.spread ?? 0.1, fl = side < 0;
   d.tube([q(0, 0.016, 0), q(0, -0.012, 0), q(0.002, -0.04, 0.002), q(0, -0.068, 0.001), q(-0.001, -0.082, -0.001)], [[0.019, 0.015], [0.021, 0.014], [0.0305, 0.0145], [0.031, 0.012], [0.024, 0.008]], { ...M, nu: 14, nv: 12, front });
   [[0.0225, 0.062, 0.0078], [0.0075, 0.07, 0.008], [-0.0075, 0.065, 0.0077], [-0.0215, 0.052, 0.0068]].forEach(([x, len, r], i) => { let a = curl[i] * 0.5, p = [x, -0.07 + abs(x) * 0.16, 0.001]; const pts = [q(...p)], tw = x * spread * 14; for (const [f, b] of [[0.46, 1], [0.3, 1.5], [0.24, 1.2]]) { a += curl[i] * b * 0.5; p = [p[0] + tw * len * f, p[1] - cos(a) * len * f, p[2] - sin(a) * len * f]; pts.push(q(...p)); } d.tube(pts, [r * 0.95, r, r * 0.92, r * 0.9, r * 0.78, r * 0.55, 0.0005], { ...M, nv: 14, front }); });
