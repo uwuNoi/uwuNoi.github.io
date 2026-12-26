@@ -12,11 +12,13 @@ export function rough(x, y, z = 0) {
 
 export function createMason(rnd, detail) {
   const out = { position: [], normal: [], info: [] }, index = [], round = Math.max(7, Math.round(16 * detail)), n1 = (v) => Math.max(1, Math.round(v * detail));
-  let at = { x: 0, y: 0, z: 0, c: 1, s: 0 }, wrap = 0, seed = 0;
-  const place = (x, y, z, turn = 0, r = 0) => { at = { x, y, z, c: Math.cos(turn), s: Math.sin(turn) }; wrap = r; seed = rnd(); };
+  let at = { x: 0, y: 0, z: 0, c: 1, s: 0, k: 1 }, wrap = 0, seed = 0;
+  const place = (x, y, z, turn = 0, r = 0, k = 1, tip = null) => { at = { x, y, z, c: Math.cos(turn), s: Math.sin(turn), k, tip: tip && [Math.cos(tip[0]), Math.sin(tip[0]), Math.cos(tip[1]), Math.sin(tip[1])] }; wrap = r; seed = rnd(); };
   const put = (p, n, kind, u = 0, v = 0) => {
     let [x, y, z] = p, [a, b, c] = n;
     if (wrap) { const t = x / wrap, r = wrap + z, k = Math.cos(t), s = Math.sin(t); x = s * r; z = k * r; [a, c] = [a * k + c * s, c * k - a * s]; }
+    if (at.tip) { const [e, f, g, h] = at.tip; [x, y] = [x * g - y * h, x * h + y * g]; [y, z] = [y * e - z * f, y * f + z * e]; [a, b] = [a * g - b * h, a * h + b * g]; [b, c] = [b * e - c * f, b * f + c * e]; }
+    if (at.k !== 1) { x *= at.k; y *= at.k; z *= at.k; }
     out.position.push(at.x + x * at.c + z * at.s, at.y + y, at.z - x * at.s + z * at.c); out.normal.push(a * at.c + c * at.s, b, c * at.c - a * at.s); out.info.push(kind, u, v, seed);
     return out.position.length / 3 - 1;
   };
@@ -97,5 +99,5 @@ export function createMason(rnd, detail) {
   };
   const stairs = (w, rise, run, n) => { for (let i = 0; i < n; i++) box(0, 0, run - ((i + 0.5) * run) / n, w, (rise * (i + 1)) / n, run / n + 0.01, KIND.stone); for (const s of [1, -1]) face([[s * (w / 2 + 0.05), 0.12, run], [s * (w / 2 - 0.02), 0.12, run], [s * (w / 2 - 0.02), rise + 0.12, 0], [s * (w / 2 + 0.05), rise + 0.12, 0]], [0, 0.8, 0.6], KIND.blue); };
   const build = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(out.position, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(out.normal, 3)); g.setAttribute('info', new THREE.Float32BufferAttribute(out.info, 4)); g.setIndex(index); return g; };
-  return { rnd, detail, round, n1, place, put, face, box, lathe, column, arch, gable, hip, temple, house, blob, tree, cypress, bush, cliff, sweep, blade, stairs, build, get count() { return index.length / 3; } };
+  return { rnd, detail, round, n1, place, put, face, box, lathe, column, arch, gable, hip, temple, house, blob, tree, cypress, bush, cliff, sweep, blade, stairs, build, index, get count() { return index.length / 3; } };
 }
