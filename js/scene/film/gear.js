@@ -1,6 +1,8 @@
 import * as THREE from '../../../vendor/three/three.min.js';
 import { AIR } from '../tour/sky.js';
 import { mold } from './crowd.js';
+import { forge, relicMesh } from './forge.js';
+import { sunblade } from './regalia.js';
 
 const { sin, cos, PI, max, abs } = Math, TAU = PI * 2, v = (value) => ({ value }), F = (a) => new Float32Array(a);
 export const LIGHT = `uniform vec4 glim; uniform vec3 key, glimC, dusk, shade3; vec3 lit3(vec3 a, float g, vec3 N, vec3 W){ vec3 V = normalize(cameraPosition-W); if (dot(N,V) < 0.) N = -N; float d = dot(N,key), rim = pow(1.-max(0.,dot(N,V)),3.); vec3 b = g > .5 ? vec3(0.) : a, c = b*mix(shade3, dusk, smoothstep(-.05,.2,d))+b*pow(max(0.,dot(reflect(-key,N),V)),18.)*1.1+dusk*rim*.25; vec3 q = glim.xyz-W; float l = length(q)/glim.w; c += (b+.06)*glimC*(max(0.,dot(N,normalize(q)))*.75+.25)/(1.+l*l*5.); return paint(haze(min(c,vec3(1.)),W,cameraPosition))+(g > .5 ? a : vec3(0.)); }`;
@@ -19,6 +21,7 @@ const SHAPE = {
   umbrella(b, c) { b([0, -0.55, 0], [0.012, 0.012], [0, 0.95, 0], [0.012, 0.012], INK); for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU, e = ((i + 1) / 10) * TAU, r = 0.62; b.tri([0, 0.93, 0], [cos(e) * r, 0.68, sin(e) * r], [cos(a) * r, 0.68, sin(a) * r], i % 2 ? INK : [0.42, 0.1, 0.2]); b([0, 0.93, 0], [0.004, 0.004], [cos(a) * r, 0.68, sin(a) * r], [0.006, 0.006], c, 1); } },
 };
 export function createGear(kind, air, look, c = [2.4, 1.4, 0.5]) {
+  if (kind === 'sunblade') { const f = forge(); sunblade(f); return relicMesh(f.done(), air, look, { bone: true }); }
   const o = mold(), b = (p, s, q, t, col, lit = 0) => o.block({ part: 0, bend: [0, 0, 0, 0], c: col, lit }, p, s, q, t); b.tri = (p, q, r, col, lit = 0) => o.tri(p, q, r, { part: 0, bend: [0, 0, 0, 0], c: col, lit }); SHAPE[kind](b, c);
   const m = new THREE.Mesh(pack(o), new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: wear(air, look), vertexShader: 'attribute vec4 tint; varying vec3 vN, vW; varying vec4 vC; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; vN = mat3(modelMatrix)*normal; vC = tint; gl_Position = projectionMatrix*viewMatrix*w; }', fragmentShader: `varying vec3 vN, vW; varying vec4 vC; ${AIR} ${LIGHT} void main(){ gl_FragColor = vec4(lit3(vC.rgb, vC.a, normalize(vN), vW), 1.); }` })); m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = 1; return m;
 }

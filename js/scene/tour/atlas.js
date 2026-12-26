@@ -8,15 +8,14 @@ import { drawFull, fullscreen, smooth, target } from '../glsl.js';
 import { createChart } from './chart.js';
 import { createGlows, createMotes } from './fx.js';
 import { hire, shapeOf } from './crew.js';
-import { MAPS as RAW, ORDER } from './maps.js';
-import { VISTA } from './vista.js';
 import { hourOf, spotOf } from './names.js';
 import { airOf, createAir, createDome } from './sky.js';
 import { createShade, stoneMaterial } from './stone.js';
+import { ORDER, WORLD as MAPS } from './world.js';
 
 const { PI, sin, cos, tan, min, max, exp, hypot, atan2, abs } = Math, mix = (a, b, t) => a + (b - a) * t, V = (p = [0, 0, 0]) => new THREE.Vector3(...p), WALK = 24, KEEP = 3;
 const BODY = { aglaea: [1.36, 1.66], tribbie: [0.93, 1.2], phainon: [1.555, 1.86], castorice: [1.32, 1.62], mydei: [1.555, 1.86], hyacine: [1.36, 1.66], anaxa: [1.555, 1.86], cipher: [1.36, 1.72], hysilens: [1.36, 1.66], cerydra: [1.25, 1.62], danheng: [1.555, 1.86], evernight: [1.36, 1.66], cyrene: [1.36, 1.66] }, PET = { cloudedge: [-0.86, 1.78, -39.05, 0.3] }, FIRST = {};
-const MAPS = Object.fromEntries(ORDER.map((n) => { const d = RAW[n], v = VISTA[n] ?? {}; return [n, { ...d, ...v, air: { ...d.air, ...v.air }, look: { ...d.look, ...v.look, pal: { ...d.look?.pal, ...v.look?.pal } } }]; })), paths = new Map(), spin = (a) => atan2(sin(a), cos(a));
+const paths = new Map(), spin = (a) => atan2(sin(a), cos(a));
 const wayOf = (name, tall) => {
   const key = name + tall; if (paths.has(key)) return paths.get(key); const d = MAPS[name], raw = (d.path ?? []).map(([, x, y, z, lx, ly, lz, fov = 56]) => [x, y, z, lx, ly, lz, fov]); if (d.path?.[0]?.[0] !== 0) raw.unshift([0, 2.6, -1.2, 0, raw[0]?.[4] ?? 3, -46, 58]); if (FIRST[name]) raw[0] = FIRST[name];
   let far = 0; const rows = raw.map((r, i) => { if (i) far += hypot(r[0] - raw[i - 1][0], r[1] - raw[i - 1][1], r[2] - raw[i - 1][2]); return [far, ...r.slice(0, 6), tall ? min(84, r[6] * 1.22) : r[6], 0]; }).map((r) => [(r[0] / far) * WALK, ...r.slice(1)]); paths.set(key, track(rows, WALK)); return paths.get(key);

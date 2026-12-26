@@ -12,8 +12,8 @@ export async function createTheater(renderer, tier, post, { onTitle, onLoad, map
     hurry() { haste = 1; },
     step(dt) { haste *= exp(-dt * 1.4); step = dt * (1 + 1.8 * haste); T = min(film.end, T + step); const now = titles.find((e) => T >= e.from && T <= e.to) ?? null; if (now !== shown) onTitle?.(shown = now); return T >= film.end; },
     draw(output, dt = step) {
-      const { width: w, height: h } = post.main, u = post.uniforms; cinema.resize(w, h); const g = film.update({ T, w, h, px: h / 2 }); renderer.setRenderTarget(cinema.main); renderer.clear(); renderer.render(film.scene, film.camera); const shot = cinema.render(film.camera, { focus: g.focus, dt, dim: g.dim ?? 1 });
-      u.glow.value = g.glow; u.flash.value = g.flash; u.mono.value = 0; u.warp.value = g.warp; u.center.value.set(...g.center); u.shock.value.set(...g.shock); u.time.value = T; u.veil.value = 0; u.iris.value = 9; u.bars.value = g.bars; u.film.value = 1; post.render(shot, output);
+      const { width: w, height: h } = post.main, u = post.uniforms; cinema.resize(w, h); const g = film.update({ T, w, h, px: h / 2 }); renderer.setRenderTarget(cinema.main); renderer.clear(); film.paint(); const shot = cinema.render(film.camera, { focus: g.focus, dt, dim: g.dim ?? 1, sun: g.sun, shine: g.shine });
+      u.glow.value = g.glow; u.flash.value = g.flash; u.mono.value = 0; u.warp.value = g.warp; u.center.value.set(...g.center); u.shock.value.set(...g.shock); u.time.value = T; u.veil.value = 0; u.iris.value = 9; u.bars.value = g.bars; u.film.value = 0.45; post.render(shot, output);
     },
     close() { if (shown) onTitle?.(shown = null); post.uniforms.film.value = post.uniforms.bars.value = 0; film.dispose(); cinema.dispose(); },
   };
