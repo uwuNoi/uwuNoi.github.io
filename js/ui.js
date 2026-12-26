@@ -1,3 +1,4 @@
+import { HEIRS, PLACE_NAMES } from './scene/tour/names.js';
 import { BRANDS } from './brands.js';
 import { TITAN_GROUPS } from './content.js';
 import { t, pick } from './i18n.js';
@@ -161,6 +162,12 @@ export function createUI({ content, sections, go, hover, replay, pickTitan }) {
     }));
   }
 
+  let shown = null;
+  function title(next) {
+    const p = $('title'); shown = next; p.classList.toggle('is-on', !!next); if (!next) return;
+    const en = lang === 'en' ? 1 : 0, [name, of] = next.who ? HEIRS[next.who].slice(en * 2, en * 2 + 2) : [PLACE_NAMES[next.place][en], ''];
+    p.classList.toggle('is-who', !!next.who); p.children[0].textContent = name; p.children[1].textContent = of;
+  }
   const tall = (entry) => document.body.style.setProperty('--panel-h', `${entry.offsetHeight}px`);
   const high = new ResizeObserver((all) => tall(all.at(-1).target));
   function renderPlace(path) {
@@ -173,7 +180,7 @@ export function createUI({ content, sections, go, hover, replay, pickTitan }) {
     const caption = build?.caption(path) ?? (path[0] === 'universe' ? [h('h1', { tabindex: '-1' }, t(lang, 'universe')), h('p', {}, t(lang, 'universeText'))] : path.length === 0
       ? [h('h1', { tabindex: '-1' }, wordmark(site.name)), h('p', {}, t(lang, 'tagline')), h('p', {}, t(lang, touch ? 'hintTouch' : 'hintMouse'))]
       : path.length === 1 && path[0] === 'projects' ? [h('h1', { tabindex: '-1' }, t(lang, 'projects')), h('p', {}, t(lang, 'planetsHint'))]
-      : path.length === 2 && path[0] === INSIDE[0] ? [h('h1', { tabindex: '-1' }, t(lang, 'inside')), h('p', {}, t(lang, 'insideText')), h('p', {}, t(lang, 'insideHint'))] : []);
+      : path.length === 2 && path[0] === INSIDE[0] ? [h('h1', { tabindex: '-1' }, t(lang, 'inside')), h('p', {}, t(lang, 'insideText')), h('p', {}, t(lang, 'insideHint')), replay && h('button', { type: 'button', class: 'again', onclick: replay }, t(lang, 'againFilm'))].filter(Boolean) : []);
     el.caption.replaceChildren(...caption);
     el.caption.hidden = caption.length === 0;
 
@@ -209,9 +216,9 @@ export function createUI({ content, sections, go, hover, replay, pickTitan }) {
       renderMarks();
       renderPanels();
       if (view === 'list') renderList(); else el.list.replaceChildren();
-      renderPlace(path);
+      renderPlace(path); if (shown) title(shown);
     },
-    renderPlace, renderCrumbs,
+    renderPlace, renderCrumbs, title,
     showScale(depth, section) {
       const text = formatScale(scaleExponent(depth, section), lang);
       if (text !== el.scale.textContent) el.scale.textContent = text;

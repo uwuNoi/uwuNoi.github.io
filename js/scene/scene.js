@@ -30,7 +30,7 @@ const mix = (a, b, t) => a + (b - a) * t;
 const show = { t: 0, end: END, ok: false, seen: false };
 const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
 
-export function createScene(canvas, { sections, projects, reduced, quality, onFrame, onState, onPlay, onLost, labels }) {
+export function createScene(canvas, { sections, projects, reduced, quality, told = true, onFrame, onState, onPlay, onTold, onTitle, onLost, labels }) {
   const small = Math.min(innerWidth, innerHeight) < 700 || matchMedia('(pointer: coarse)').matches;
   const tier = TIERS[quality] || (small ? TIERS.phone : TIERS.high);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
@@ -113,6 +113,11 @@ export function createScene(canvas, { sections, projects, reduced, quality, onFr
       made.reset(); inside = made;
     } finally { small.dispose(); }
   })().catch((e) => { console.warn('翁法羅斯裡面沒有準備好', e); shut = true; }));
+  let theater = null, staging = null, telling = false, encore = false, rich = 1;
+  const stageFilm = () => (staging ??= import('./film/theater.js').then(({ createTheater }) => createTheater(renderer, tier, post, onTitle)).then((made) => { if (off.signal.aborted) return made.close(); theater = made; }).catch((e) => { console.warn('進場動畫沒有準備好', e); told = true; staging = null; }));
+  const mustTell = () => !told && !reduced && !wide && !queue && !shut && focus.length === 2 && focus[0] === INSIDE[0] && aim > 1.5;
+  const curtain = () => { telling = told = true; encore = false; rich = budget; settled = -9; train.stop(); onTold(); };
+  function endFilm(d = 1.5) { telling = false; theater?.close(); theater = staging = null; depth = d; vel = 0; settled = -9; spin.yaw = spin.pitch = spin.vx = spin.vy = 0; inside?.reset(); if (budget !== rich) { budget = rich; resize(); } count = slow = 0; }
   const framing = () => { const narrow = w <= 760; return { w, h, px: (px * Math.tan(((FOV / 2) * Math.PI) / 180)) / Math.tan((26 * Math.PI) / 180), offset: [0, 0], wide: { wide: (w / h) * 0.94, high: narrow ? 0.54 : 0.96 }, frame: { wide: ((w - panel[0] * 2) / h) * 0.94, high: narrow ? 0.44 : 0.9 } }; };
   const busy = () => !!inside && focus.length === 3 && focus[0] === INSIDE[0] && depth > 2.6 && inside.at !== '' && (inside.gliding || inside.at !== focus[2]);
   let playing = false;
@@ -123,15 +128,15 @@ export function createScene(canvas, { sections, projects, reduced, quality, onFr
   const mustPlay = () => focus[0] === 'unknown' && aim === 1 && !queue && !show.seen && !reduced && !wide;
   function tellPlay(on) { const state = on && (show.ok ? 'play' : hush.dark > 2.3 ? 'ask' : 'void'); if (state !== playing) { playing = state; onPlay(state); } }
   function begin() { show.ok = true; }
-  function skip() { if (playing === 'play') { show.t = END; show.seen = true; } }
-  function replay() { if (focus[0] !== 'unknown' || reduced || moving) return; show.t = 0; show.seen = false; settled = -9; }
+  function skip() { if (telling) { pace = 0.7; return endFilm(); } if (playing === 'play') { show.t = END; show.seen = true; } }
+  function replay() { if (focus[0] === INSIDE[0] && focus.length === 2 && !reduced && !moving) { told = false; encore = true; settled = -9; stageFilm(); return; } if (focus[0] !== 'unknown' || reduced || moving) return; show.t = 0; show.seen = false; settled = -9; }
   const leaf = () => focus.length && focus.length === (FULL[focus[0]] ?? 1);
   const deepest = () => (leaf() ? focus.length + (onward(focus) ? 0 : 1) : focus.length);
   const pathNow = () => (aim < 0 ? UNIVERSE : focus.slice(0, Math.round(aim)));
 
   function goTo(path) {
     const to = depthOf(path), next = to < 0 ? [] : path, c = commonDepth(focus, next);
-    later = null;
+    later = null; if (telling && !(to === 2 && path[0] === INSIDE[0])) endFilm(to > 2 ? 2 : 1.5);
     if (busy()) { if (next[2] === focus[2]) return; settled = -9; if (next[2] === inside.from) focus = next; else { later = path; inside.hurry(); } return; }
     queue = null; wheelAt = -1e9;
     if (inside && c === 2 && next.length === 3 && focus.length === 3 && depth > 2.9) { focus = next; aim = 3; settled = -9; return; }
@@ -145,15 +150,17 @@ export function createScene(canvas, { sections, projects, reduced, quality, onFr
   }
   function hurry() { if (train.flying) { train.hurry(); pace = Math.min(pace, 0.45); } }
   function jumpTo(path) {
-    ride = null; later = null; inside?.reset(); train.stop();
+    ride = null; later = null; if (telling) endFilm(); inside?.reset(); train.stop();
     depth = aim = settled = depthOf(path); vel = 0; queue = null; wheelAt = -1e9; born = 1; gain = 1; gate = null; spin.yaw = spin.pitch = spin.vx = spin.vy = 0;
     focus = depth < 0 ? [] : path;
-    moving = mustPlay();
+    if (mustTell()) depth = 1.3;
+    moving = mustPlay() || mustTell();
     if (moving) settled = -9;
     onState({ moving, path: pathNow() });
   }
   function zoomBy(d, x, y) {
     const now = performance.now();
+    if (telling) { if (d > 0) theater?.hurry(); return; }
     if (hold && now - wheelAt < 260) { wheelAt = now; return; }
     hold = false;
     if (now - wheelAt > 260) origin = busy() ? 9 : Math.round(settled === -9 ? aim : settled);
@@ -181,7 +188,10 @@ export function createScene(canvas, { sections, projects, reduced, quality, onFr
     if (!wheeling && wheelAt > 0) { if (origin !== 9) aim = snapDepth(origin, aim, deepest()); else if (!busy()) aim = Math.round(aim); pace = 0.42; wheelAt = -1e9; }
     if (later && !busy()) { const p = later; later = null; goTo(p); }
     if (ride && !queue) depart();
-    const deep = focus[0] === INSIDE[0] && aim > 1.001 && !inside;
+    if (!moving && !told && !staging && !reduced && !wide && inside && focus[0] === INSIDE[0] && depth > 0.9 && depth < 1.4) stageFilm();
+    const tale = !telling && mustTell() && (depth < 1.6 || encore); if (tale) { stageFilm(); if (theater && inside && depth > 1.46) curtain(); } else if (theater && !telling && focus[0] !== INSIDE[0]) { theater.close(); theater = staging = null; }
+    if (telling) { if (playing !== 'play') { playing = 'play'; onPlay('play', true); } if (!moving) { moving = true; onState({ moving, path: pathNow() }); } if (theater.step(dt)) { pace = 1.1; endFilm(); } return; }
+    const deep = focus[0] === INSIDE[0] && aim > 1.001 && (!inside || tale && !theater && depth < 1.4);
     if (deep) { if (shut) { focus = focus.slice(0, 1); aim = 1; } else open(); }
     ({ value: depth, vel } = smoothDamp(depth, deep ? Math.min(aim, 1.3) : aim, vel, pace * (focus[0] === INSIDE[0] && Math.max(depth, aim) > 1.02 ? (focus.length === 3 && focus[2] !== STOPS[0] && depth > 1.9 ? 2.3 : 1.7) : 1), dt));
     if (queue && depth < aim + 0.03) { const p = queue; queue = null; focus = depthOf(p) < 0 ? [] : p; aim = depthOf(p); pace = 0.5 + 0.17 * Math.abs(aim - depth); }
@@ -196,7 +206,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, onFr
     if (play && !show.ok) { hush.out = 0; if (depth > 0.92 && systems.unknown && (hush.dark < 1.6 || systems.unknown.doom.ready)) hush.dark += dt; }
     else if (hush.out < 1) { hush.out = Math.min(1, hush.out + dt / 1.3); if (hush.out === 1) hush.dark = 0; }
     tellPlay(play && !show.seen && (!show.ok || depth > 0.6));
-    if (!wheeling && !queue && Math.abs(depth - aim) < 0.025 && (!gate || born > 0.62) && !mustPlay() && !busy() && !later) settled = aim;
+    if (!wheeling && !queue && Math.abs(depth - aim) < 0.025 && (!gate || born > 0.62) && !mustPlay() && !busy() && !later && !tale) settled = aim;
     const now2 = Math.abs(depth - settled) > 0.06 || Math.abs(aim - settled) > 0.06;
     if (now2 !== moving) { moving = now2; onState({ moving, path: pathNow() }); }
   }
@@ -216,6 +226,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, onFr
   }
 
   function draw(dt, output = null) {
+    if (telling) { time += dt; theater.draw(output); return; }
     if (!reduced) time += dt;
     gain = Math.min(1, gain + dt / 1.2); born = Math.min(1, born + dt / 1.7); wave.age += dt;
     look.x += (look.tx - look.x) * (1 - Math.exp(-dt * 2.6)); look.y += (look.ty - look.y) * (1 - Math.exp(-dt * 2.6));
@@ -385,7 +396,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, onFr
     spin.yaw += dx; spin.pitch += dy; spin.vx = mix(spin.vx, dx / dt, 0.4); spin.vy = mix(spin.vy, dy / dt, 0.4);
     grab = { x: e.clientX, y: e.clientY, t: now, from };
   };
-  const letGo = (e) => { if (!grab) return; if (playing && !dragged && e.type === 'pointerup' && e.currentTarget === canvas) skip();
+  const letGo = (e) => { if (!grab) return; if (playing && !telling && !dragged && e.type === 'pointerup' && e.currentTarget === canvas) skip();
     if (reduced || performance.now() - grab.t > 90) spin.vx = spin.vy = 0; grab = null; spin.held = false; };
   addEventListener('pointerdown', hurry, on);
   for (const el of [canvas, labels]) {
@@ -424,6 +435,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, onFr
       resize();
     },
     setWide(on) { wide = on; },
+    get film() { return telling ? { T: theater.T, end: theater.end } : null; }, seek(t) { if (telling) theater.T = t; },
     get ringClock() { return systems.amphoreus?.clock; },
     get riding() { return train.flying; },
     get memory() { return { ...renderer.info.memory, programs: renderer.info.programs.length }; },
@@ -465,7 +477,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, onFr
     dive() { if (leaf() && !busy()) { queue = null; aim = focus.length + 1; pace = 0.85; } },
     start: () => { paused = false; start(); },
     pause: () => { paused = true; running = false; },
-    dispose() { paused = true; running = false; off.abort(); sized.disconnect(); inside?.dispose(); renderer.dispose(); },
+    dispose() { paused = true; running = false; off.abort(); sized.disconnect(); theater?.close(); inside?.dispose(); renderer.dispose(); },
     setHover: (key) => { hovered = key; },
   };
 }

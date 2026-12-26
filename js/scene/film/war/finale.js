@@ -9,7 +9,7 @@ const LIST = [['mydei', -1.8, 1.2, 3.72, [-1.7, -61], 3.2, HANG, P.punch, FIRE],
 const lane = (x, off, t) => [x, 0, -18 - 8 * (t - 1) + off], aimed = (p, q) => { const a = atan2(q[0] - p[0], q[2] - p[2]); return a < 0 ? a + TAU : a; };
 const ARC = Object.fromEntries(LIST.map(([who], i) => { const s = i % 2 ? 1 : -1, k = i >> 1; return [who, [s * (1.5 + k * 1.15), 54.2 + 0.9 * sin(k * 1.9 + s) - k * 0.12, -126.4 + k * 0.7]]; }));
 const float = (p, t, i) => [p[0], p[1] + 0.18 * sin(t * 1.7 + i * 1.9), p[2]];
-const hero = ([who, x, off, at, to, hop, a, b, c, arm], i) => [who, { ...(arm ? { arm, edge: c.map((v) => v * 1.1) } : {}), at(t) {
+const hero = ([who, x, off, at, to, hop, a, b, c, arm], i) => [who, { lite: true, ...(arm ? { arm, edge: c.map((v) => v * 1.1) } : {}), at(t) {
   if (t > 6.4) return { p: float(ARC[who], t, i), yaw: PI - ARC[who][0] * 0.05, pose: { ...(arm ? HOLD : W.wide), ...AIR }, wind: 0.12, heat: [...c, 0.3], show: t > 7.1 && t < HIT };
   const t0 = at - 0.42, run = arm ? carry(dash(i * 1.7, lane(x, off, t)[2])) : dash(i * 1.7, lane(x, off, t)[2]), yaw = aimed([to[0], 0, to[1]], TWIN), pose = poses([[t0, run], [t0 + 0.16, a], [at - 0.05, a], [at + 0.05, b, 'snap'], [at + 0.4, b], [at + 0.7, arm ? W.ready : P.guard]])(t); if (t < t0) return { p: lane(x, off, t), yaw: PI, pose, wind: 0.1, heat: [...c, 0.12] };
   const s = lane(x, off, t0), k = clamp((t - t0) / (at - t0)), l = max(0, t - at), back = 1.2 * step(0, 0.3, l); return { p: [mix(s[0], to[0], k), t < at ? hop * sin(k * PI * 0.5) : max(0, hop - 11 * l * l), mix(s[2], to[1], k) + back], yaw: mix(PI, yaw, k), pose, wind: 0.08, heat: [...c, 0.12 + 0.3 * step(at - 0.2, at, t) * (1 - step(at + 0.1, at + 0.5, t))] };

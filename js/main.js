@@ -180,11 +180,12 @@ function useList(notice, retry = false) {
   body.classList.remove('is-loading', 'is-flying');
   body.dataset.state = 'idle';
 }
-function onPlay(state) {
+function onPlay(state, film) {
+  body.classList.toggle('is-film', !!film);
   body.classList.toggle('is-playing', !!state); body.classList.toggle('is-void', state === 'void' || state === 'ask'); ui.el.skip.hidden = state !== 'play'; ui.el.ask.hidden = state !== 'ask';
   if (state === 'ask') ui.el.ask.querySelector('.open').focus({ preventScroll: true });
 }
-const options = () => ({ sections, projects: content.projects, reduced, onFrame, onState, onPlay, quality, onLost, labels: ui.el.marks });
+const options = () => ({ sections, projects: content.projects, reduced, onFrame, onState, onPlay, quality, told: !!read('film'), onTold: () => save('film', '1'), onTitle: ui.title, onLost, labels: ui.el.marks });
 const lost = [];
 let build = 0;
 function onLost() {
