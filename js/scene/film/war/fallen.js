@@ -1,3 +1,28 @@
-import { through } from './through.js';
+import { come, createBlows, horde, keys, P, poses, run, span, step, TIDE, W } from './kit.js';
 
-export default through('fallen');
+const { sin, PI, abs, atan2 } = Math;
+const COIN = [3.4, 2.1, 0.45], END = 4.14;
+const PTS = [[0, [1.4, 0, -6.5]], [0.36, [-3, 0, -13]], [0.72, [3, 0, -19]], [1.08, [-3, 0, -25]], [1.44, [3.6, 0, -31]], [1.8, [-3.6, 0, -35.5]], [2.2, [2.0, 0, -39.6]], [2.42, [0.7, 0.7, -40.4]], [2.72, [-0.7, 0.55, -40.9]], [3.0, [-2.8, 0, -44]], [3.34, [3.8, 0, -51]], [3.7, [-3.6, 0, -58]], [4.05, [0.4, 0, -63.5]]];
+const way = keys(PTS.map(([t, p], i) => [t, p, i === 7 ? 'out' : i === 8 ? 'line' : i === 9 ? 'in' : 'io']));
+const look = { ...W.ready, turn: [0.45, -0.05, 0], bend: [0.1, -0.05, 0], head: [-0.25, 0, 0.15], fR: [-0.14, 0.2, -0.35, -0.2, 0.7], fL: [0.12, 0.42, 0.22, 0, 0.5], prop: [-0.45, 1.1, 0.3, -0.7, 0.4, 0.55], L: [0.6, 0.2, 0.5], gL: [-0.15, 0.05] };
+const cipher = { arm: 'dagger', edge: [3, 2, 0.6], at: (() => { const gait = (t) => { const r = run(t * 27, 1.25); return { ...r, prop: [-0.55, 0.8, -0.2, -0.6, -0.1, -0.8], use: [1, 0], bend: [0, 0.42, 0] }; }, pose = poses([[0, gait], [2.12, gait], [2.36, look, 'out'], [2.78, look], [2.96, gait], [4.0, gait], [4.18, { ...P.kneel, prop: [-0.55, 0.7, 0.1, -0.8, -0.3, -0.5], use: [1, 0] }, 'out'], [END + 0.1, { ...P.kneel, head: [0, 0.2, 0], prop: [-0.55, 0.7, 0.1, -0.8, -0.3, -0.5], use: [1, 0] }], [4.55, W.rest], [6, W.rest]]); return (t) => { const p = way(t), a = way(t - 0.03), b = way(t + 0.03), run_ = atan2(b[0] - a[0], b[2] - a[2]), m = step(2.12, 2.36, t) * (1 - step(2.8, 2.98, t)), stop = step(4.0, 4.3, t); let y = run_ < 0 ? run_ + PI * 2 : run_; y += (PI * 2 - 0.15 - y) * m; if (stop) y += (PI * 2 - 0.5 - y) * stop; return { p, yaw: y, pose: pose(t), wind: 0.08, heat: [...COIN, 0.14] }; }; })() };
+export default {
+  map: 'fallen', time: 5.4, lead: 'cipher', room: 2.8, actors: { cipher }, air: { glow: 1.1 },
+  blasts: [{ t: 0.55, at: [0, 0, -16], r: 3.5 }, { t: 0.92, at: [0, 0, -22], r: 3.5 }, { t: 1.28, at: [0, 0, -28], r: 3.8 }, { t: 1.64, at: [0, 0, -33], r: 3.8 }, { t: 3.18, at: [0, 0, -48], r: 3.8 }, { t: END, at: [0, 0, -63], r: 34 }],
+  crowd: [
+    { kind: 'soldier', list: horde(22, 131, (R) => come((R() < 0.5 ? -1 : 1) * span(R, 3.8, 5), span(R, -2, -9), PI + span(R, -0.3, 0.3), span(R, 2, 4), span(R, 0.4, 1.2))) },
+    { kind: 'beast', core: TIDE, list: [...horde(36, 133, (R) => come(span(R, -3.2, 3.2), span(R, -12, -27), span(R, -0.2, 0.2), span(R, 3, 5), span(R, 0.3, 1), span(R, 0.95, 1.3))), ...horde(150, 137, (R) => come(span(R, -6.6, 6.6), span(R, -30, -73), span(R, -0.35, 0.35), span(R, 3, 6), span(R, 0.5, 2.6), span(R, 0.95, 1.35))), ...horde(9, 139, (R, i) => come((i % 2 ? 1 : -1) * span(R, 3, 6), span(R, -34, -70), 0, 3, 2, span(R, 2, 2.7)))] },
+  ],
+  slow: [[2.38, 2.72, 0.34]], beats: [...[0.55, 0.92, 1.28, 1.64, 3.18].map((t) => ({ t, shake: 0.25, flash: 0.1 })), { t: END, at: [0, 1.4, -62], shake: 0.7, hold: 0.45, flash: 0.45, warp: 0.2, shock: 1 }], who: [['cipher', 2.38, 2.82]],
+  cam: [[0.1, [0, 2.7, -2], [0, 3, -24], 64], [0.65, [0.8, 2.3, -9.5], [0, 1.0, -22], 70], [1.3, [-0.9, 2.1, -18.5], [0.2, 1.0, -31], 70], [1.9, [0.8, 1.9, -29], [-0.4, 1.2, -39], 66], [2.34, [1.7, 1.65, -37.2], (q) => q.face('cipher', 2.36), 50], [2.58, [1.3, 1.9, -38.4], (q) => q.face('cipher', 2.56), 44], [2.82, [1.7, 1.9, -40.6], (q) => q.face('cipher', 2.76), 50], [3.25, [1.6, 2.4, -45], [0, 1.2, -55], 68], [3.85, [-1.2, 2.2, -52.5], [0, 1.2, -63], 66], [4.25, [-1.9, 1.7, -59.5], [0.3, 1.1, -64.2], 56], [4.6, [-2.0, 2.1, -63.8], [0, 1.6, -74], 64], [5.05, [0, 2.8, -69], [0, 3, -88], 64]],
+  make(q) {
+    const b = createBlows(141, 0), { out, R } = b, line = (t) => { const p = way(t); return [[p[0], p[1] + 0.85, p[2]], [p[0], p[1] + 1.15, p[2]]]; };
+    out.trails.push({ t0: 0, t1: 2.2, at: line, c: COIN, life: 0.55, steps: 160 }, { t0: 2.85, t1: 4.1, at: line, c: COIN, life: 0.55, steps: 100 }, { t0: 0, t1: 4.2, at: (t) => [q.spot('cipher', 'handR', t), q.lance('cipher', 0.8, t)], c: [4.6, 3.2, 1.1], life: 0.16, steps: 240 });
+    for (const [i, t] of [0.18, 0.54, 0.9, 1.26, 1.62, 2.0, 3.17, 3.52, 3.88].entries()) { const p = way(t), at = [p[0] * 0.5, 1.1, p[2]]; b.splash(t, at, [i % 2 ? 1 : -1, 0.4, 0], 90, COIN, 0.7); out.decals.push({ t, at: [at[0], 1.1, at[2]], x: [1, i % 2 ? 0.45 : -0.45, 0], y: [0, 0.06, 0.02], r: 3.6, c: [5, 3.6, 1.4], kind: 'wave', life: 0.3, w: 0.3 }); out.particles.push({ kind: 'petal', n: 26, t, at, dir: [0, 1, 0], wide: 0.75, speed: [2, 6], life: [0.7, 1.5], size: [0.03, 0.06], c: COIN, drag: 0.8, grav: 5 }); out.lights.push({ t, at, r: 6, c: [2, 1.3, 0.35], life: 0.25 }); }
+    out.particles.push({ kind: 'petal', n: 90, t: 2.3, over: 0.5, path: (t) => { const p = way(t); return [p[0], p[1] + 1.1, p[2]]; }, box: [0.6, 0.6, 0.4], dir: [0.6, 0.6, 0], wide: 0.7, speed: [1, 3.5], life: [0.6, 1.2], size: [0.025, 0.055], c: COIN, drag: 1, grav: 3 });
+    for (let i = 0; i < 16; i++) { const z = -14 - i * 3.6, x = (i % 2 ? 1 : -1) * span(R, 1.5, 4.5), t = END + (i % 5) * 0.025; b.splash(t, [x, span(R, 0.8, 1.6), z], [0, 1, 0], 34, COIN, 0.75); out.beams.push({ t, at: [x, 0.2, z], r: 0.12, h: span(R, 3, 7), dir: [0, 1, 0], c: [4.4, 2.6, 0.7], life: 0.5 }); }
+    for (const [x, z, k] of [[-6, -72, 0.8], [6, -74, 0.8]]) b.boom(END + 0.05, [x, 0.3, z], k, [2.8, 1.5, 0.3]); out.lights.push({ t: END, at: [0, 2, -60], r: 22, c: [3, 1.9, 0.6], life: 0.55 });
+    out.particles.push({ kind: 'petal', n: 340, t: END, over: 0.3, at: [0, 1.6, -58], box: [11, 1.5, 24], dir: [0, 1, 0], wide: 0.7, speed: [2, 8], life: [0.9, 2], size: [0.035, 0.08], c: COIN, drag: 0.8, grav: 4 }, { kind: 'ember', n: 220, t: 0, over: 4.5, at: [0, 2, -42], box: [14, 4, 64], dir: [0.2, 1, 0], wide: 0.5, speed: [0.4, 1.6], life: [0.8, 2], size: [0.012, 0.04], c: [3.4, 1.2, 0.4], grav: -0.6 });
+    for (const [t, x, z] of [[0.6, -30, -40], [2.0, 32, -62], [3.4, -34, -80]]) b.boom(t, [x, -2, z], 3.6); return out;
+  },
+};

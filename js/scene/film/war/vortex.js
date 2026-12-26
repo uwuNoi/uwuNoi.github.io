@@ -1,3 +1,19 @@
-import { through } from './through.js';
+import { come, createBlows, horde, keys, poses, span, step, TIDE, W } from './kit.js';
 
-export default through('vortex');
+const { sin, cos, PI } = Math;
+const C = [0, 0.02, -42], PINK = [3, 1.4, 2.2], PALE = [2.6, 1.7, 2.3], RINGS = [3.0, 3.35, 3.7, 4.05];
+const cyrene = { at: (() => { const still = { ...W.cast, R: [-0.15, -0.5, 0.7], L: [0.15, -0.5, 0.7], head: [0, 0.12, 0] }, pose = poses([[0, still], [2.3, still], [2.75, W.cast, 'out'], [2.95, W.cast], [3.5, W.wide, 'out'], [5.2, W.wide], [5.9, still]]); return (t) => ({ p: [0, C[1] + 0.25 * step(3, 3.8, t) * (1 - step(5, 5.8, t)), C[2]], yaw: -1.5 * step(4.2, 5.3, t), pose: pose(t), wind: 0.08, heat: [...PINK, 0.06 * step(2.8, 3.3, t) * (1 - step(5, 6, t))] }); })() };
+export default {
+  map: 'vortex', time: 7.6, lead: 'cyrene', room: 3, actors: { cyrene }, air: { glow: 1.5 }, blasts: [{ t: 0.9, at: [4, 0, -19], r: 5 }, { t: 3.05, at: C, r: 16 }, { t: 3.4, at: C, r: 30 }, { t: 3.75, at: C, r: 48 }],
+  crowd: [{ kind: 'beast', core: TIDE, list: [...horde(46, 181, (R) => come(span(R, -5.5, 5.5), span(R, -9, -30), span(R, -0.3, 0.3), span(R, 4, 6), span(R, 0.7, 2.6), span(R, 0.9, 1.6))), ...horde(120, 183, (R, i) => { const g = (i / 120) * PI * 2 + 0.3 * R(), r = span(R, 3.4, 13), x = Math.max(-6, Math.min(6, sin(g) * r)); return come(x, -42 + cos(g) * r, Math.atan2(-x, -cos(g) * r), span(R, 3, 6), span(R, 2.6, 3.2), span(R, 0.9, 1.8)); }), ...horde(50, 187, (R) => come(span(R, -6, 6), span(R, -55, -67), span(R, -0.2, 0.2), span(R, 2, 4), span(R, 2, 3.4), span(R, 1.2, 2.8)))] }],
+  slow: [[2.9, 4.3, 0.55]], beats: [{ t: 0.9, shake: 0.25, flash: 0.1 }, { t: 3.0, at: [0, 1.3, -42], shake: 0.25, flash: 0.45, warp: 0.1, shock: 0.9 }, { t: 3.7, at: [0, 1.3, -42], flash: 0.2, shock: 0.6 }], who: [['cyrene', 3.15, 4.1]],
+  cam: [[0.1, [0, 2.7, -2], [0, 3, -24], 64], [0.9, [-1.2, 2.4, -14], [0, 2, -34], 66], [1.8, [0.9, 2.3, -28], [0, 1.5, -42], 64], [2.6, [1.3, 1.6, -37.4], (q) => q.face('cyrene', 2.6), 54], [3.2, [0.6, 1.6, -38.6], (q) => q.face('cyrene', 3.2), 52], [3.9, [-0.7, 1.55, -39.7], (q) => q.face('cyrene', 3.9), 54], [4.6, [-1.3, 1.5, -40.7], (q) => q.face('cyrene', 4.6), 44], [5.15, [-1.8, 2.0, -43.6], (q) => q.face('cyrene', 5.15), 50], [5.8, [-1.8, 2.8, -52], [0, 6.6, -90], 60], [6.6, [0, 6.6, -72], [0, 10.4, -92], 60], [7.5, [0, 10.2, -90], [0, 10.6, -100], 66]],
+  make(q) {
+    const b = createBlows(181, 0), { out, R } = b; b.boom(0.9, [4, 0.4, -19], 1.1); b.quake(0.9, [4, 0, -19], 0.5, PINK);
+    RINGS.forEach((t, i) => { for (const [y, r] of [[0.1, 14 + i * 7], [1.2, 9 + i * 5]]) out.decals.push({ t: t + (y > 1 ? 0.08 : 0), at: [0, y, -42], r, c: PINK, kind: 'wave', life: 1.1, w: y > 1 ? 0.04 : 0.08 }); out.lights.push({ t, at: [0, 2.5, -42], r: 14 + i * 5, c: [1.6, 0.8, 1.2], life: 0.4 }); });
+    out.decals.push({ t: 2.6, at: [0, 0.08, -42], r: 5, c: PINK, kind: 'sigil', life: 3 }); b.splash(3.0, q.spot('cyrene', 'chest', 3.0), [0, 1, 0], 180, PALE, 0.8);
+    for (let i = 0; i < 40; i++) { const g = (i / 40) * PI * 2 + 0.2 * R(), d = span(R, 3.4, 12), x = Math.max(-6, Math.min(6, sin(g) * d)), z = -42 + cos(g) * d; out.particles.push({ kind: 'petal', n: 16, t: 3.15 + d / 30, at: [x, 1.1, z], box: [0.8, 1.6, 0.8], dir: [0, 1, 0], wide: 0.7, speed: [0.3, 2.4], life: [1.6, 3], size: [0.05, 0.12], c: i % 3 ? PALE : PINK, drag: 0.9, grav: -0.25 }); }
+    out.particles.push({ kind: 'petal', n: 500, t: 3.5, over: 1.4, at: [0, 3, -52], box: [13, 6, 34], dir: [0, 0.3, -0.4], wide: 0.7, speed: [0.3, 1.6], life: [2, 3.8], size: [0.04, 0.11], c: PALE, drag: 0.6, grav: -0.1 }, { kind: 'glow', n: 240, t: 3.1, over: 3, at: [0, 2.4, -50], box: [12, 4, 30], dir: [0, 1, 0], wide: 0.4, speed: [0.2, 1], life: [1, 2.4], size: [0.03, 0.08], c: PINK }, { kind: 'petal', n: 260, t: 5.5, over: 1.6, at: [0, 7, -80], box: [8, 7, 22], dir: [0, 0.2, -1], wide: 0.3, speed: [2, 7], life: [1, 2], size: [0.04, 0.1], c: PALE, drag: 0.3 });
+    for (let i = 0; i < 14; i++) out.beams.push({ t: 6.3 + i * 0.05, at: [0, 10.6, -99], r: 0.08, h: span(R, 8, 18), dir: [cos(i * 2.4), sin(i * 2.4), 0.25], c: [3.4, 2.6, 3.6], life: 1.2 }); out.particles.push({ kind: 'glow', t: 6.7, at: [0, 10.6, -100], speed: [0, 0], life: [1.6, 1.6], size: [6, 6], grow: 2.4, c: [3, 2.4, 3.2] }); return out;
+  },
+};

@@ -1,3 +1,24 @@
-import { through } from './through.js';
+import { come, createBlows, FIRE, horde, keys, poses, span, step, TIDE, W } from './kit.js';
+import { spline } from '../time.js';
 
-export default through('radiant');
+const { sin, cos, PI } = Math;
+const ROCK = [2.4, 1.4, 0.4], JADE = [0.5, 2.8, 1.9], C = [0, 0.32, -43];
+const fly = spline([[0.8, 3, -16, -66], [1.6, 2, -9, -57], [2.25, 0, -3, -49.5], [2.75, -4.5, 2.5, -50], [3.2, -5.5, 6, -49.5], [3.6, 0, 7.5, -51], [4.0, 6, 4.5, -50], [4.45, 4.5, 6.2, -56], [4.95, -3.2, 7, -65], [5.55, 0, 6, -77], [6.2, 0, 7, -92], [7, 0, 8, -112]]), head = (t) => fly(Math.min(7, Math.max(0.8, t))).slice(1);
+const danheng = { arm: 'spear', edge: [0.6, 3, 2.2], at: (() => { const up = { ...W.raise, head: [0, -0.1, 0] }, pose = poses([[0, W.dive], [2.04, W.dive], [2.2, W.plant, 'snap'], [2.5, W.plant], [2.85, W.ready], [3.15, up, 'out'], [3.55, up], [3.75, W.side1, 'snap'], [4.2, W.ready]]), at = keys([[0, [2.6, 15, -32]], [1.2, [1.3, 7.4, -37.5], 'line'], [1.75, [0.35, 3.5, -40.8], 'line'], [2.2, C, 'in']]); return (t) => ({ p: at(t), yaw: 0, pose: pose(t), wind: 0.06, heat: [...JADE, 0.1 * step(2.2, 2.4, t)] }); })() };
+export default {
+  map: 'radiant', time: 6, lead: 'danheng', room: 2.8, actors: { danheng }, blasts: [{ t: 0.55, at: [4.5, 0, -19], r: 5 }, { t: 1.15, at: [-4.5, 0, -28], r: 5.5 }, { t: 2.2, at: C, r: 11 }, { t: 3.25, at: [-6, 0, -43], r: 9 }, { t: 3.65, at: [1, 0, -33], r: 9 }, { t: 4.15, at: [5, 0, -48], r: 9 }, { t: 4.7, at: [-1, 0, -60], r: 12 }],
+  crowd: [{ kind: 'beast', core: TIDE, list: [...horde(70, 141, (R) => come(span(R, -8.5, 8.5), span(R, -10, -34), span(R, -0.3, 0.3), span(R, 4, 7), span(R, 0.6, 2), span(R, 0.9, 1.5))), ...horde(70, 143, (R, i) => { const g = (i / 70) * PI * 2 + 0.3 * R(), r = span(R, 3.2, 9); return come(sin(g) * r, -43 + cos(g) * r, g + PI, span(R, 3, 5), span(R, 1.6, 2.2), span(R, 0.9, 1.6)); }), ...horde(44, 147, (R) => come(span(R, -8, 8), span(R, -48, -68), span(R, -0.3, 0.3), span(R, 2, 4), span(R, 2, 4), span(R, 1, 2.4)))] }],
+  slow: [[1.6, 1.86, 0.24], [2.28, 2.7, 0.35]], beats: [{ t: 0.55, shake: 0.25, flash: 0.1 }, { t: 1.15, shake: 0.25, flash: 0.1 }, { t: 2.2, at: [0, 1, -43], shake: 0.6, flash: 0.45, warp: 0.14, shock: 0.9 }, { t: 3.65, shake: 0.35, flash: 0.1 }, { t: 4.7, shake: 0.3, flash: 0.15 }], who: [['danheng', 2.3, 2.95]],
+  cam: [[0.1, [0, 2.7, -2], [0, 3, -24], 64], [0.7, [-1.2, 2.3, -13], [0.3, 4, -36], 66], [1.25, [0.4, 2.1, -27], [0.9, 6.5, -39], 66], [1.6, [2.0, 2.8, -37.6], (q) => q.face('danheng', 1.6), 54], [1.86, [1.7, 2.3, -38.9], (q) => q.face('danheng', 1.86), 50], [2.25, [2.2, 1.5, -39.4], (q) => q.face('danheng', 2.25), 54], [2.72, [-1.2, 1.55, -40.4], (q) => q.face('danheng', 2.72), 48], [3.2, [-2.4, 2.2, -38], [-2, 4.2, -50], 72], [3.85, [-1.6, 3.6, -43], head(3.8), 72], [4.55, [1.8, 3.8, -55], head(4.9), 68], [5.15, [0.6, 3.1, -63], [0, 4.4, -80], 66], [5.65, [0, 2.8, -69], [0, 3, -90], 64]],
+  make(q) {
+    const b = createBlows(141, 0.34), { out, R } = b; for (const [t, x, z] of [[0.55, 4.5, -19], [1.15, -4.5, -28]]) { b.boom(t, [x, 0.4, z], 1.1); b.spikes(t, [x, 0, z], 16, 2.2, 2.2, 6, 0.6, ROCK); }
+    b.quake(2.2, [0, 0, -43], 1, JADE); b.splash(2.2, [0, 0.8, -43], [0, 1, 0], 260, [1.6, 3.4, 2], 1.4);
+    for (const [d, n, l] of [[2.6, 14, 1], [4.8, 24, 1.9], [7.4, 32, 2.8]]) for (let i = 0; i < n; i++) { const g = (i / n) * PI * 2 + 0.15 * R(); if (d < 5 && cos(g) > 0.3) continue; out.crystals.push({ t: 2.2 + d * 0.028, out: 5.6 + R() * 0.3, at: [sin(g) * d, 0, -43 + cos(g) * d], dir: [sin(g) * 0.55, 1, cos(g) * 0.55], len: l * (0.7 + 0.6 * R()), r: l * 0.14, c: i % 3 ? ROCK : JADE, seed: R(), rise: 0.14 }); }
+    out.trails.push({ t0: 1.9, t1: 2.2, at: (t) => [q.lance('danheng', 0.2, t), q.lance('danheng', 1.7, t)], c: JADE, life: 0.18, steps: 30 }, { t0: 3.55, t1: 3.85, at: (t) => [q.lance('danheng', 0.4, t), q.lance('danheng', 1.7, t)], c: JADE, life: 0.3, steps: 30 });
+    out.things.push({ kind: 'dragon', skin: 'jade', r: 1.25, len: 26, wing: 0, lag: 1.4, t: 2.3, end: 5.3, gone: (t) => step(4.55, 5.25, t), at: head });
+    for (const [t, x, z] of [[3.25, -6, -43], [3.65, 1, -33], [4.15, 5, -48], [4.7, -1, -60]]) { b.quake(t, [x, 0, z], 0.65, JADE); b.splash(t, [x, 1.2, z], [0, 1, 0], 110, [1.2, 3.2, 2.2], 1.1); out.lights.push({ t, at: [x, 2, z], r: 10, c: [0.5, 2, 1.3], life: 0.4 }); }
+    for (let i = 0; i < 30; i++) { const t = 2.5 + i * 0.11; out.particles.push({ kind: 'glow', n: 5, t, at: head(t - 0.25), box: [1.6, 1.2, 1.6], speed: [0.2, 1], life: [0.5, 1.1], size: [0.08, 0.2], c: JADE }); }
+    b.boom(5.0, [6, 0.5, -70], 1.4, FIRE); b.boom(5.2, [-6, 0.5, -73], 1.4, FIRE);
+    out.particles.push({ kind: 'petal', n: 260, t: 0, over: 5, at: [0, 4, -38], box: [16, 6, 66], dir: [0.3, -0.2, 0.6], wide: 0.5, speed: [0.6, 2], life: [1.6, 3], size: [0.04, 0.1], c: [2.2, 1.3, 0.3], drag: 0.4, grav: 0.3 }); return out;
+  },
+};

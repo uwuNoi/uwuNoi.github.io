@@ -1,3 +1,25 @@
-import { through } from './through.js';
+import { come, createBlows, FIRE, horde, keys, poses, run, span, step, TIDE, W } from './kit.js';
 
-export default through('lightless');
+const { sin, PI, abs } = Math;
+const S1 = 1.12, S2 = 2.16, FLAME = [3.2, 0.75, 0.12];
+const way = keys([[0, [-1.5, 0, 2.5]], [0.45, [-1.5, 0, -7], 'line'], [0.98, [-0.5, 0, -18.5], 'line'], [1.45, [0.3, 0, -23], 'out'], [1.95, [0.4, 0, -35.5], 'in'], [2.45, [-0.3, 0, -41], 'out'], [3.0, [-0.6, 0, -55], 'in'], [3.6, [-0.4, 0, -72], 'line']]);
+const reaver = { who: 'anaxa', arm: 'great', edge: [4, 1.4, 0.3], dusk: [0.05, 0.04, 0.07], at: (() => { const gait = (t) => ({ ...W.side0, hip: run(-way(t)[2] * 1.1).hip, fR: run(-way(t)[2] * 1.1, 1.1).fR, fL: run(-way(t)[2] * 1.1, 1.1).fL, bend: [-0.2, 0.3, 0], head: [0.4, -0.3, 0] }), pose = poses([[0, gait], [0.92, gait], [S1 - 0.06, W.side0], [S1 + 0.08, W.side1, 'snap'], [1.5, W.side1], [1.72, gait], [1.98, W.side1], [S2 + 0.1, { ...W.side0, turn: [-0.95, 0.05, 0] }, 'snap'], [2.5, W.side0], [2.72, gait], [4, gait]]); return (t) => ({ p: way(t), yaw: PI, pose: pose(t), wind: 0.09, heat: [2.6, 0.9, 0.2, 0.5] }); })() };
+export default {
+  map: 'lightless', time: 3.6, lead: 'reaver', room: 2, actors: { reaver }, air: { glow: 1.15, sunny: [0.95, 0.62, 0.55] },
+  blasts: [{ t: 0.55, at: [-1.5, 0, -11], r: 4.5, all: 1 }, { t: S1 + 0.02, at: [0, 0, -23], r: 9, all: 1 }, { t: S2 + 0.02, at: [0, 0, -42], r: 10, all: 1 }, { t: 2.95, at: [-0.5, 0, -56], r: 8, all: 1 }],
+  crowd: [
+    { kind: 'soldier', list: horde(60, 121, (R) => { const x = span(R, -6, 6), z = span(R, -13, -52); return abs(x) < 1.2 ? null : come(x, z, PI + span(R, -0.3, 0.3), span(R, 3, 6), span(R, 0.3, 1.2)); }) },
+    { kind: 'beast', core: TIDE, list: [...horde(160, 123, (R) => { const x = span(R, -6.4, 6.4), z = span(R, -15, -60); return abs(x) < 0.9 ? null : come(x, z, span(R, -0.3, 0.3), span(R, 4, 7), span(R, 0.4, 1.4), span(R, 0.95, 1.35)); }), ...horde(8, 127, (R, i) => come((i % 2 ? 1 : -1) * span(R, 3, 5.6), span(R, -24, -56), 0, 3, 1.2, span(R, 2, 2.8)))] },
+  ],
+  slow: [[1.1, 1.26, 0.3], [2.14, 2.3, 0.3]], beats: [{ t: 0.45, shake: 0.35, warp: 0.12 }, { t: S1 + 0.02, at: [0.3, 1.3, -23], shake: 0.6, hold: 0.35, flash: 0.14, warp: 0.14, shock: 0.8 }, { t: S2 + 0.02, at: [0, 1.3, -42], shake: 0.7, hold: 0.4, flash: 0.18, warp: 0.16, shock: 0.95 }],
+  cam: [[0.1, [0, 2.7, -2], [0, 3, -24], 64], [0.5, [0.7, 2.0, -7.4], [-0.9, 1.3, -18], 68], [0.95, [1.9, 1.5, -15.8], (q) => { const p = q.pos('reaver', 1.0); return [p[0], 1.35, p[2] - 0.8]; }, 62], [1.2, [2.2, 1.35, -21], (q) => { const p = q.pos('reaver', 1.2); return [p[0], 1.3, p[2]]; }, 56], [1.55, [-0.6, 2.2, -26.5], [0, 1.4, -40], 68], [2.0, [-2.3, 1.7, -35], (q) => { const p = q.pos('reaver', 2.05); return [p[0], 1.35, p[2] - 0.8]; }, 62], [2.3, [-2.2, 1.45, -40], (q) => { const p = q.pos('reaver', 2.3); return [p[0], 1.3, p[2] - 0.4]; }, 58], [2.7, [0.8, 2.0, -46], [-0.4, 2, -62], 68], [3.25, [0, 2.8, -55], [0, 3, -75], 64]],
+  make(q) {
+    const b = createBlows(129, 0), { out, R } = b, blade = (a) => (t) => q.lance('reaver', a, t);
+    for (const [t0, t1] of [[S1 - 0.07, S1 + 0.14], [S2 - 0.16, S2 + 0.14]]) out.trails.push({ t0, t1, at: (t) => [blade(0.7)(t), blade(1.75)(t)], c: FLAME, life: 0.17, steps: 40 });
+    out.trails.push({ t0: 0.05, t1: 3.3, at: (t) => [blade(1.1)(t), blade(1.6)(t)], c: [2.4, 0.6, 0.12], life: 0.22, steps: 140 });
+    for (const [t, z] of [[S1, -23.5], [S2, -42]]) { for (const [y, r, k] of [[1.15, 7, 0], [1.3, 10, 0.05]]) out.decals.push({ t: t + k, at: [0, y, z], r, c: FLAME, kind: 'wave', life: 0.5, w: 0.1 }); b.splash(t + 0.02, [0, 1.3, z - 1.2], [0, 0.2, -1], 130, [4.4, 1.6, 0.4], 0.7); for (const s of [-1, 1]) { b.boom(t + 0.1, [s * 6, 0.3, z - 9], 0.6, [2.4, 0.6, 0.12]); b.quake(t + 0.06, [s * 3.4, 0, z - 4], 0.35, FIRE); } out.particles.push({ kind: 'fire', n: 14, t, at: [0, 0.6, z - 1], box: [8, 0.4, 1], dir: [0, 1, 0], wide: 0.5, speed: [1, 4], life: [0.4, 0.9], size: [0.2, 0.5], grow: 1.5, drag: 2, grav: -1.4, c: [2.8, 0.85, 0.18] }); out.lights.push({ t, at: [0, 1.8, z], r: 9, c: [2, 0.6, 0.18], life: 0.25 }); }
+    for (let i = 0; i < 44; i++) { const t = i * 0.075, p = way(t); out.particles.push({ kind: 'smoke', n: 5, t, at: [p[0], 1, p[2] + 0.3], box: [0.5, 1.2, 0.5], dir: [0, 0.5, 1], wide: 0.6, speed: [0.3, 1.4], life: [0.3, 0.7], size: [0.18, 0.4], grow: 2, drag: 2, c: [0.04, 0.03, 0.05] }); if (!(i % 3)) out.particles.push({ kind: 'ember', n: 8, t, at: [p[0], 1.2, p[2]], box: [0.6, 1, 0.6], dir: [0, 0.6, 1], wide: 0.6, speed: [0.5, 2.5], life: [0.3, 0.8], size: [0.012, 0.03], c: [4, 1.2, 0.3] }); }
+    out.particles.push({ kind: 'ember', n: 420, t: 0, over: 3.2, at: [0, 2, -34], box: [14, 4, 60], dir: [0, 1, 0], wide: 0.5, speed: [0.4, 1.8], life: [0.8, 2], size: [0.012, 0.04], c: [3.6, 0.8, 0.25], grav: -0.6 }, { kind: 'smoke', n: 50, t: 0, over: 3, at: [0, 0.4, -34], box: [14, 0.4, 56], dir: [0, 0.5, 0], wide: 0.5, speed: [0.4, 1.4], life: [1.2, 2.4], size: [0.8, 1.6], grow: 1.8, drag: 0.6, c: [0.2, 0.09, 0.1] });
+    b.volley(0.1, [0, 4, -60], [0, 0.5, -18], 36, [12, 2, 6], [4.6, 1.2, 0.3], 1.3); return out;
+  },
+};
