@@ -1,11 +1,12 @@
 import { K } from './stone.js';
 import { MORE } from './maps-far.js';
 import { DEEP } from './maps-deep.js';
+import { LAST } from './maps-last.js';
 import { kephale } from './shapes.js';
 
 const { PI, sin, cos, abs } = Math, TURN = PI * 2;
 export const MAPS = {
-  ...MORE, ...DEEP,
+  ...MORE, ...DEEP, ...LAST,
   okhema: {
     len: 78, time: 8.4, giant: true, seed: 3,
     air: { sun: [0.55, 0.62, 0.5], halo: 0xffe2b0, cloud: 0.72, puff: 1, fog: 0.0062, mist: 0.35, sunny: [1.1, 1.04, 0.95], doll: [1.02, 1.0, 1.0], glow: 1.1 }, look: { moss: 0.12, wet: 0.2 },

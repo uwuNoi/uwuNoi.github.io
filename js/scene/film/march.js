@@ -8,12 +8,13 @@ import { airOf, createAir, createDome } from '../tour/sky.js';
 import { createShade, stoneMaterial } from '../tour/stone.js';
 import { shift } from './blows.js';
 import { createCrowd } from './crowd.js';
-import { MADE, createGear } from './gear.js';
+import { createDragon, createEye, createGear } from './gear.js';
 import { createBeams, createBeast, createCrystals, createDecals, createLens, createParticles, createRocks, createTrails } from './fx.js';
 import { createPuppet } from './pose.js';
 import { clamp, clock, spline, step } from './time.js';
+import { createColossus, createTwin } from './titan.js';
 
-const { PI, sin, min, max, abs, exp, hypot, atan2, tan } = Math, V = (p = [0, 0, 0]) => new THREE.Vector3(p[0], p[1], p[2]), mix = (a, b, t) => a + (b - a) * t, GATE = 13, INK = 17, Y = V([0, 1, 0]);
+const { PI, sin, min, max, abs, exp, hypot, atan2, tan } = Math, V = (p = [0, 0, 0]) => new THREE.Vector3(p[0], p[1], p[2]), mix = (a, b, t) => a + (b - a) * t, MADE = { dragon: createDragon, eye: createEye, colossus: createColossus, twin: createTwin }, GATE = 13, INK = 17, Y = V([0, 1, 0]);
 
 export function createMarch(renderer, tier, reel) {
   const fine = tier.ring >= 1 ? 1 : tier.ring > 0.3 ? 0.6 : 0.3, job = { size: fine === 1 ? 2048 : 1024, quality: [0.46, 0.62, 1][fine === 1 ? 2 : fine > 0.4 ? 1 : 0], detail: [0.4, 0.7, 1][fine === 1 ? 2 : fine > 0.4 ? 1 : 0] }, time = clock(reel.end, reel.slow);
