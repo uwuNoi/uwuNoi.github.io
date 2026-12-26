@@ -1,5 +1,6 @@
 import * as THREE from '../../../vendor/three/three.min.js';
 import { createFlesh, rootOf, solve } from '../clay/flesh.js';
+import { createPlush } from '../clay/plush.js';
 import { createTrain } from '../train.js';
 import { clamp, step } from './time.js';
 
@@ -44,7 +45,7 @@ export function createExpress(e, air, look, shape, floor, { more }) {
 }
 
 export function createIca(e, air, look, shape, floor) {
-  const flesh = createFlesh(shape.geometry, shape.joints.length, 1, air, look, { floor, glowing: 1.35, lift: 1.1 });
-  return wrapUp(e, flesh, (t) => { const s = e.act?.(t) ?? {}, p = e.at(t), joy = s.joy ?? 0, w = sin(t * 17), b = t * 2.6;
-    solve(flesh.data, 0, rootOf([p[0], p[1] + 0.05 * sin(b), p[2]], s.yaw ?? 0, e.r ?? 1, s.spin ? [[1, 0, 0], s.spin, 0.45] : null), shape.joints, shape.parents, [[0.04 * sin(b), 0, 0.05 * sin(b * 0.7)], [(s.nod ?? 0) + 0.05 * sin(b - 0.6), s.look ?? 0, 0.1 * sin(b * 0.6)], [0, 0, 0], [0, 0, 0.12 * sin(t * 7)], [0, 0, -0.12 * sin(t * 7 + 0.5)], [-0.9 * joy - 0.1 * sin(b), 0, -0.4 * joy], [-0.9 * joy - 0.1 * sin(b + 1), 0, 0.4 * joy], [0.2 * sin(b + 0.4), 0, 0], [0.2 * sin(b + 2.2), 0, 0], [0, 0.35 * w, -0.35 * w], [0, -0.35 * w, 0.35 * w], [0, 0.35 * sin(t * 6), 0]]); flesh.gone(0, 0); flesh.send(1); });
+  const flesh = createPlush(shape.geometry, shape.joints.length, air, look, { floor }), u = flesh.uniforms;
+  return wrapUp(e, flesh, (t) => { const s = e.act?.(t) ?? {}, p = e.at(t), joy = s.joy ?? 0, b = t * 2.6, w = sin(t * 15), wink = (t + 0.9) % 3.1; u.joy.value = joy; u.shutEye.value = wink < 0.13 ? 1 : 0;
+    solve(flesh.data, 0, rootOf([p[0], p[1] + 0.05 * sin(b), p[2]], s.yaw ?? 0, e.r ?? 1, s.spin ? [[1, 0, 0], s.spin, 0.45] : null), shape.joints, shape.parents, [[0.05 * sin(b), 0, 0.05 * sin(b * 0.7)], [(s.nod ?? 0) + 0.04 * sin(b - 0.6), s.look ?? 0, 0.09 * sin(b * 0.6)], [0, 0, 0], [0, 0, 0.1 * sin(t * 7)], [0, 0, -0.1 * sin(t * 7 + 0.5)], [-1.1 * joy - 0.12 * sin(b), 0, -0.3 * joy], [-1.1 * joy - 0.12 * sin(b + 1), 0, 0.3 * joy], [0.22 * sin(b + 0.4), 0, 0], [0.22 * sin(b + 2.2), 0, 0], [0, 0.3 * w, -0.4 * w], [0, -0.3 * w, 0.4 * w], [0, 0.12 * sin(t * 4), 0.16 * sin(t * 4 + 0.6)]]); flesh.gone(0, 0); flesh.send(1); });
 }
