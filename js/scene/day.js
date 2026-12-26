@@ -66,7 +66,7 @@ export async function createDay(renderer, detail, pause) {
   const orb = add(new THREE.PlaneGeometry(2, 2), { size: value(ORB_R * BIG * 0.92) }, BILL, `varying vec2 p; ${AIR} void main(){ float r = length(p); if (r > 1.) discard; float a = atan(p.x,p.y), core = smoothstep(.3,.2,r), ray = noise(vec2(a*6.+time*.05,r*3.-time*.2)); gl_FragColor = vec4(vec3(1.,.8,.45)*(exp(-r*4.2)*2.6*(.75+.5*ray)) + vec3(6.,5.,3.4)*core*smoothstep(1.,.2,r), 1.)*smoothstep(1.,.6,r); }`, 3, light); orb.position.set(SUN[0] + 1.6, SUN[1] + 0.8, SUN[2] + 2);
   await pause();
 
-  const city = buildOkhema(detail); await pause();
+  const city = await buildOkhema(detail, pause); await pause();
   const size = detail > 0.8 ? 2048 : 1024, depth = new THREE.WebGLRenderTarget(size, size, { depthTexture: new THREE.DepthTexture(size, size, THREE.UnsignedIntType), minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), from = new THREE.OrthographicCamera(-8.2, 8.2, 8.2, -8.2, 1, 60);
   from.position.set(...LAMP).normalize().multiplyScalar(30); from.lookAt(0, 0.6, 0); from.updateMatrixWorld();
   const cast = new THREE.Mesh(city, new THREE.ShaderMaterial({ vertexShader: 'void main(){ gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'void main(){ gl_FragColor = vec4(1.); }', side: THREE.DoubleSide })), stage = new THREE.Scene(); cast.frustumCulled = false; stage.add(cast);

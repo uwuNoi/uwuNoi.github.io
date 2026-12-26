@@ -52,6 +52,7 @@ export async function createVault(detail, pause) {
   add(new THREE.PlaneGeometry(420, 260), {}, WORLD, `varying vec3 vP, vN; ${AIR} void main(){ vec2 p = vP.xy-HEART.xy; vec3 c = heaven(p, 1.), d = normalize(vP-cameraPosition); float el = asin(d.y), az = atan(d.x,-d.z), spike = pow(noise(vec2(az*17.,2.)),3.)*.3+pow(noise(vec2(az*41.,5.)),2.)*.07, roof = el-(.74+.04*sin(az*3.+1.)-spike*.8-.34*smoothstep(.35,1.05,abs(az))); vec3 rock = vec3(.006,.008,.03)*(1.+2.*noise(vec2(az*30.,el*18.)));
       gl_FragColor = vec4(mix(c, rock, smoothstep(-.006,.006,roof)) , 1.); }`, -20, { depthWrite: false, depthTest: false }).position.set(HEART[0], HEART[1], HEART[2] - 0.3);
 
+  await pause();
   const line = new THREE.BufferGeometry(), lp = [], ls = [], lh = [], li = [], seats = Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * TURN; return [HEART[0] + Math.sin(a) * RING, HEART[1] + Math.cos(a) * RING, HEART[2]]; });
   SIGNS.forEach((sign, i) => { const [cx, cy, cz] = seats[i], S = 1.12, tint = HUES[Math.floor(i / 3)].toArray(); let run = 0; const total = sign.reduce((t, l) => t + l.slice(1).reduce((u, p, k) => u + Math.hypot(p[0] - l[k][0], p[1] - l[k][1]), 0), 0), dots = new Set();
     for (const l of sign) { for (let k = 0; k < l.length - 1; k++) { const [a, b] = [l[k], l[k + 1]].map((p) => [p[0] * S, p[1] * S]), d = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / d, ny = (b[0] - a[0]) / d, o = lp.length / 3, W = 0.2; for (const [p, s, u] of [[a, -1, run], [b, -1, run + d / S], [b, 1, run + d / S], [a, 1, run]]) { lp.push(cx + p[0] + nx * s * W, cy + p[1] + ny * s * W, cz); ls.push(s, u / total, i, 0); lh.push(...tint); } li.push(o, o + 1, o + 2, o, o + 2, o + 3); run += d / S; }
@@ -68,7 +69,8 @@ export async function createVault(detail, pause) {
       vec3 hit = vP+r*((HEART.z-vP.z)/r.z); float fres = .12+.88*pow(1.-max(0.,dot(-v,n)),3.); vec3 c = min(heaven(hit.xy-HEART.xy, 0.), vec3(2.2))*fres*.55; c += paint(${hue(0x0b1448)})*.6; float rim = length(vP.xz)-5.6; c += vec3(.5,.8,1.5)*exp(-sq((rim-.12-.06*sin(time+vP.x*2.))*9.))*.4*step(0.,rim); gl_FragColor = vec4(c*smoothstep(120.,60.,dist), 1.); }`, -1).position.y = SHORE;
   await pause();
 
-  add(buildFloor(detail), {}, `attribute vec4 info; varying vec4 vI; ${WORLD.replace('vP = w.xyz;', 'vP = w.xyz; vI = info;')}`, `varying vec4 vI; varying vec3 vP, vN; ${AIR}
+  const floor = buildFloor(detail); await pause();
+  add(floor, {}, `attribute vec4 info; varying vec4 vI; ${WORLD.replace('vP = w.xyz;', 'vP = w.xyz; vI = info;')}`, `varying vec4 vI; varying vec3 vP, vN; ${AIR}
     void main(){ int kind = int(vI.x+.5); vec3 to = vP-cameraPosition, v = -normalize(to), n = normalize(vN), g = normalize(cross(dFdx(vP),dFdy(vP))); if (dot(g,v) < 0.) g = -g; if (kind == ${KIND.rock}) n = g; else if (dot(n,g) < 0.) n = -n; float r = length(vP.xz), a = atan(vP.x,vP.z), grain = .9+.2*noise(vP*6.); vec3 c = ${hue(0x8f9fd2)}, glow = vec3(0.); float gloss = .15;
       if (kind == ${KIND.stone}) c = mix(${hue(0x8c9cd0)}, ${hue(0xaab6de)}, fract(vI.w*5.3)*.4+.3); else if (kind == ${KIND.blue}) { c = ${hue(0x4e63ad)}; gloss = .6; } else if (kind == ${KIND.night}) c = ${hue(0x3a4378)}; else if (kind == ${KIND.rock}) c = ${hue(0x1c244f)};
       else if (kind == ${KIND.gold}) { c = ${hue(0xe0b25a)}; gloss = 1.2; glow = vec3(.5,.3,.08)*.5; }
