@@ -1,7 +1,11 @@
 import * as THREE from '../../../vendor/three/three.min.js';
 import { make } from './make.js';
 
-export function hire() {
+export function hire(n = 1) {
+  if (n < 2) return one(); const all = Array.from({ length: n }, () => ({ c: one(), busy: 0 }));
+  return { ask(job) { const w = all.reduce((a, b) => (b.busy < a.busy ? b : a)); w.busy++; return w.c.ask(job).finally(() => { w.busy--; }); }, stop() { all.forEach((w) => w.c.stop()); } };
+}
+function one() {
   let worker = null, id = 0, alive = false; const jobs = new Map(), wait = [];
   const local = async (job) => { await new Promise((r) => setTimeout(r)); return make(job); };
   const fall = () => { if (!worker) return; worker.terminate(); worker = null; for (const [, j] of jobs) wait.push(j); jobs.clear(); flush(); };

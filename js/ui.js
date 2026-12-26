@@ -164,7 +164,7 @@ export function createUI({ content, sections, go, hover, replay, pickTitan }) {
 
   let shown = null;
   function title(next) {
-    const p = $('title'); shown = next; p.classList.toggle('is-on', !!next); if (!next) return;
+    const p = $('title'); shown = next; p.classList.toggle('is-on', !!next); p.classList.toggle('is-load', next?.load !== undefined); if (!next) return; if (next.load !== undefined) { p.className = 'is-on is-load'; p.style.setProperty('--load', next.load.toFixed(3)); p.children[0].textContent = t(lang, 'boarding'); p.children[1].textContent = ''; return; }
     const en = lang === 'en' ? 1 : 0, [name, of] = next.who ? HEIRS[next.who].slice(en * 2, en * 2 + 2) : [PLACE_NAMES[next.place][en], ''];
     p.classList.toggle('is-who', !!next.who); p.children[0].textContent = name; p.children[1].textContent = of;
   }

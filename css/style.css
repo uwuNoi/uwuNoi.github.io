@@ -184,6 +184,7 @@ body[data-at^="#/amphoreus/inside"] { --dim: rgb(244 241 234 / .84); --night: 7 
 #title.is-who { left: 64%; right: var(--edge); bottom: 34vh; text-align: left; transform: translateX(22px); }
 #title.is-who b { font-size: clamp(1.75rem, 1.1rem + 3vw, 3.5rem); line-height: 1.3; }
 #title.is-on { opacity: 1; transform: none; }
+#title.is-load b { font-size: 1rem; } #title.is-load span { width: 180px; height: 1px; margin: 10px auto 0; background: linear-gradient(90deg, var(--gold) calc(var(--load) * 100%), rgb(255 255 255 / .22) 0); }
 #caption .again { min-height: 44px; font-size: .875rem; color: var(--gold); pointer-events: auto; transition: opacity .2s; }
 #caption .again:hover { opacity: .75; }
 @media (max-aspect-ratio: 1/1) { #title.is-who { left: var(--edge); bottom: 20vh; text-align: center; transform: translateY(14px); } #title.is-who.is-on { transform: none; } }

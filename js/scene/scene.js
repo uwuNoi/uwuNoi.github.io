@@ -113,10 +113,14 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
       made.reset(); inside = made;
     } finally { small.dispose(); }
   })().catch((e) => { console.warn('翁法羅斯裡面沒有準備好', e); shut = true; }));
-  let theater = null, staging = null, telling = false, encore = false, rich = 1;
-  const stageFilm = () => (staging ??= import('./film/theater.js').then(({ createTheater }) => createTheater(renderer, tier, post, onTitle)).then((made) => { if (off.signal.aborted) return made.close(); theater = made; }).catch((e) => { console.warn('進場動畫沒有準備好', e); told = true; staging = null; }));
+  let theater = null, staging = null, telling = false, encore = false, sent = false, waited = 0, share = 0, ease = 1, rich = 1;
+  async function gauge(made) {
+    ease = budget; if (quality) return; const gl = renderer.getContext(), one = new Uint8Array(4), small = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false }); let worst = 0;
+    for (const at of [0.045, 0.1, 0.4, 0.72, 0.9]) { await nextFrame(); if (off.signal.aborted) break; made.T = made.end * at; for (let i = 0; i < 2; i++) { const t = performance.now(); made.draw(small, 1 / 60); renderer.setRenderTarget(small); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one); renderer.setRenderTarget(null); if (i) worst = Math.max(worst, performance.now() - t); } } small.dispose(); post.uniforms.film.value = post.uniforms.bars.value = 0; made.T = 0; ease = clamp((budget * 12.5) / worst, 0.12, budget);
+  }
+  const stageFilm = () => (staging ??= import('./film/theater.js').then(({ createTheater }) => createTheater(renderer, tier, post, { onTitle, onLoad: (x) => { share = x; } })).then(async (made) => { if (off.signal.aborted) return made.close(); await gauge(made); if (off.signal.aborted || staging === null) return made.close(); theater = made; }).catch((e) => { console.warn('進場動畫沒有準備好', e); told = true; staging = null; onTitle(null); }));
   const mustTell = () => !told && !reduced && !wide && !queue && !shut && focus.length === 2 && focus[0] === INSIDE[0] && aim > 1.5;
-  const curtain = () => { telling = told = true; encore = false; rich = budget; settled = -9; train.stop(); onTold(); };
+  const curtain = () => { telling = told = true; encore = false; rich = budget; if (ease < budget) { budget = ease; resize(); count = slow = 0; } settled = -9; train.stop(); onTitle(null); onTold(); };
   function endFilm(d = 1.5) { telling = false; theater?.close(); theater = staging = null; depth = d; vel = 0; settled = -9; spin.yaw = spin.pitch = spin.vx = spin.vy = 0; inside?.reset(); if (budget !== rich) { budget = rich; resize(); } count = slow = 0; }
   const framing = () => { const narrow = w <= 760; return { w, h, px: (px * Math.tan(((FOV / 2) * Math.PI) / 180)) / Math.tan((26 * Math.PI) / 180), offset: [0, 0], wide: { wide: (w / h) * 0.94, high: narrow ? 0.54 : 0.96 }, frame: { wide: ((w - panel[0] * 2) / h) * 0.94, high: narrow ? 0.44 : 0.9 } }; };
   const busy = () => !!inside && focus.length === 3 && focus[0] === INSIDE[0] && depth > 2.6 && inside.at !== '' && (inside.gliding || inside.at !== focus[2]);
@@ -145,7 +149,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
     if (!reduced && !wide && to > 0 && (to > depth + 0.3 || queue) && !(path[0] === INSIDE[0] && focus[0] === INSIDE[0] && depth > 1.2)) ride = path; else { ride = null; train.hurry(); }
   }
   function depart() {
-    const key = ride[0] === INSIDE[0] ? (depth > 0.9 ? INSIDE.join('/') : ride[0]) : ride.join('/'), p = marks[key]; ride = null; rider = key; pace *= 1.45;
+    const key = ride[0] === INSIDE[0] ? (depth > 0.9 ? INSIDE.join('/') : ride[0]) : ride.join('/'), p = marks[key]; ride = null; rider = key; pace *= 1.45; if (key === INSIDE.join('/') || focus[0] === INSIDE[0] && focus.length === 2) sent = true;
     train.launch(p ? p.x - w / 2 : 1);
   }
   function hurry() { if (train.flying) { train.hurry(); pace = Math.min(pace, 0.45); } }
@@ -153,7 +157,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
     ride = null; later = null; if (telling) endFilm(); inside?.reset(); train.stop();
     depth = aim = settled = depthOf(path); vel = 0; queue = null; wheelAt = -1e9; born = 1; gain = 1; gate = null; spin.yaw = spin.pitch = spin.vx = spin.vy = 0;
     focus = depth < 0 ? [] : path;
-    if (mustTell()) depth = 1.3;
+    sent = false; if (mustTell()) depth = 1.2;
     moving = mustPlay() || mustTell();
     if (moving) settled = -9;
     onState({ moving, path: pathNow() });
@@ -189,11 +193,15 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
     if (later && !busy()) { const p = later; later = null; goTo(p); }
     if (ride && !queue) depart();
     if (!moving && !told && !staging && !reduced && !wide && inside && focus[0] === INSIDE[0] && depth > 0.9 && depth < 1.4) stageFilm();
-    const tale = !telling && mustTell() && (depth < 1.6 || encore); if (tale) { stageFilm(); if (theater && inside && depth > 1.46) curtain(); } else if (theater && !telling && focus[0] !== INSIDE[0]) { theater.close(); theater = staging = null; }
+    const tale = !telling && mustTell() && (depth < 1.6 || encore); if (tale) {
+      stageFilm(); if (!sent && !encore && !ride && depth > 0.9) { sent = true; rider = INSIDE.join('/'); train.launch(1); }
+      waited = theater || train.flying || !sent && !encore ? 0 : waited + dt; if (waited > 0.7) onTitle({ load: share });
+      if (theater && inside && !train.flying && (sent || encore) && depth > 1.46) curtain();
+    } else { sent = false; if (waited > 0.7) onTitle(null); waited = 0; if (theater && !telling && focus[0] !== INSIDE[0]) { theater.close(); theater = staging = null; } }
     if (telling) { if (playing !== 'play') { playing = 'play'; onPlay('play', true); } if (!moving) { moving = true; onState({ moving, path: pathNow() }); } if (theater.step(dt)) { pace = 1.1; endFilm(); } return; }
-    const deep = focus[0] === INSIDE[0] && aim > 1.001 && (!inside || tale && !theater && depth < 1.4);
+    const deep = focus[0] === INSIDE[0] && aim > 1.001 && (!inside || tale && (!theater || train.flying || !sent && !encore) && depth < 1.4);
     if (deep) { if (shut) { focus = focus.slice(0, 1); aim = 1; } else open(); }
-    ({ value: depth, vel } = smoothDamp(depth, deep ? Math.min(aim, 1.3) : aim, vel, pace * (focus[0] === INSIDE[0] && Math.max(depth, aim) > 1.02 ? (focus.length === 3 && focus[2] !== STOPS[0] && depth > 1.9 ? 2.3 : 1.7) : 1), dt));
+    ({ value: depth, vel } = smoothDamp(depth, deep ? Math.min(aim, tale ? 1.2 : 1.3) : aim, vel, pace * (focus[0] === INSIDE[0] && Math.max(depth, aim) > 1.02 ? (focus.length === 3 && focus[2] !== STOPS[0] && depth > 1.9 ? 2.3 : 1.7) : 1), dt));
     if (queue && depth < aim + 0.03) { const p = queue; queue = null; focus = depthOf(p) < 0 ? [] : p; aim = depthOf(p); pace = 0.5 + 0.17 * Math.abs(aim - depth); }
     while (!queue && focus.length && aim <= depth && aim < focus.length && depth <= focus.length - 1 + 0.004) focus = focus.slice(0, -1);
     if (leaf() && depth > focus.length + EXIT[focus[0]]) {

@@ -3,7 +3,7 @@ import { NOISE, SQ, seeded, smooth } from './glsl.js';
 import { CAR, ENGINE, buildCar, buildEngine } from './train-model.js';
 
 const CARS = 6, N = 48, AHEAD = 0.9, TRAIL = 25, TIME = 3.2, FAR = 80, ORDER = 92;
-const FRONT = 'vec4 front(vec4 mv){ vec4 c = projectionMatrix*mv; c.z = (-1.0201*mv.z - 1.0101)*.04 - .95*c.w; return c; }';
+const FRONT = '\n#ifdef WORLD\n vec4 front(vec4 mv){ return projectionMatrix*mv; }\n#else\n vec4 front(vec4 mv){ vec4 c = projectionMatrix*mv; c.z = (-1.0201*mv.z - 1.0101)*.04 - .95*c.w; return c; }\n#endif\n';
 const TRACK = `uniform vec3 path[${N}]; uniform vec2 range;
   vec3 along(float a, out vec3 dir){ float x = clamp(a,0.,1.)*${N - 1}.; int i = int(min(floor(x),${N - 2}.)); float t = x-float(i);
     vec3 p0 = path[max(i-1,0)], p1 = path[i], p2 = path[i+1], p3 = path[min(i+2,${N - 1})];
@@ -91,7 +91,7 @@ const glowMaterial = (shared, extra, fragmentShader) => new THREE.ShaderMaterial
   fragmentShader,
 });
 
-export function createTrain({ sparks = 700, detail = 1 } = {}) {
+export function createTrain({ sparks = 700, detail = 1, world = false } = {}) {
   const group = new THREE.Group(); group.matrixAutoUpdate = false; group.visible = false;
   const shared = {
     time: { value: 0 }, fade: { value: 1 }, tint: { value: new THREE.Vector3(1, 0.8, 0.5) }, aimAt: { value: new THREE.Vector3(0, 0, -1) }, px: { value: 1 }, aspect: { value: 1 },
@@ -126,7 +126,7 @@ export function createTrain({ sparks = 700, detail = 1 } = {}) {
   const bez = (u, o) => { const a = 1 - u, A = a * a * a, B = 3 * a * a * u, C = 3 * a * u * u, D = u * u * u; return o.set(A * P[0].x + B * P[1].x + C * P[2].x + D * P[3].x, A * P[0].y + B * P[1].y + C * P[2].y + D * P[3].y, A * P[0].z + B * P[1].z + C * P[2].z + D * P[3].z); };
   const slope = (u, o) => { const a = 1 - u, A = 3 * a * a, B = 6 * a * u, C = 3 * u * u; return o.set(A * (P[1].x - P[0].x) + B * (P[2].x - P[1].x) + C * (P[3].x - P[2].x), A * (P[1].y - P[0].y) + B * (P[2].y - P[1].y) + C * (P[3].y - P[2].y), A * (P[1].z - P[0].z) + B * (P[2].z - P[1].z) + C * (P[3].z - P[2].z)).normalize(); };
   function measure(end) { let far = 0; bez(0, eye); us[0] = run[0] = 0; for (let i = 1; i <= M; i++) { const u = (i / M) * end; bez(u, out); far += out.distanceTo(eye); eye.copy(out); us[i] = u; run[i] = far; } return far; }
-  function place(s, o, d) {
+  function along(s, o, d) {
     if (s <= 0) { slope(0, d); bez(0, o).addScaledVector(d, s); return; }
     if (s >= run[M]) { slope(us[M], d); bez(us[M], o).addScaledVector(d, s - run[M]); return; }
     let a = 0, b = M; while (b - a > 1) { const m = (a + b) >> 1; if (run[m] <= s) a = m; else b = m; }
@@ -135,8 +135,7 @@ export function createTrain({ sparks = 700, detail = 1 } = {}) {
 
   const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), basis = new THREE.Matrix4(), ahead = new THREE.Vector3(), behind = new THREE.Vector3();
   let t = 2, side = 1, rate = 1, burst = 0;
-  function set(end, bank) {
-    const head = measure(end);
+  function set(head, bank, place = along) {
     for (const [i, m] of units.entries()) {
       place(head - gaps[i] + 1.2, out, ahead); place(head - gaps[i] - 1.2, out, behind); place(head - gaps[i], out, Z);
       Z.copy(ahead).add(behind).normalize();
@@ -147,8 +146,11 @@ export function createTrain({ sparks = 700, detail = 1 } = {}) {
     for (let i = 0; i < N; i++) place(head + AHEAD - (i / (N - 1)) * (AHEAD + TRAIL), shared.path.value[i], dir);
   }
 
+  if (world) group.traverse((o) => { if (o.material) o.material.defines = { WORLD: 1 }; });
+
   return {
     group,
+    ride({ head, place, time, px, aspect, fade }) { shared.time.value = time; shared.px.value = px; shared.aspect.value = aspect; shared.fade.value = fade; shared.aimAt.value.set(0.2, 0.5, -0.8).normalize(); set(head, 0.5, place); spark.visible = false; flare.material.uniforms.power.value = 0.9; },
     get flying() { return t < 1; }, get close() { return t < 1 ? smooth(0.1, 0.26, t) : 0; },
     launch(x) { side = x < 0 ? -1 : 1; t = 0; rate = 1; burst = 0; },
     hurry() { if (t < 1) rate = Math.max(rate, 2.6); },
@@ -160,7 +162,7 @@ export function createTrain({ sparks = 700, detail = 1 } = {}) {
       shared.tint.value.set(...tint); shared.aimAt.value.copy(target).normalize();
       if (tall) { P[0].set(-side * 10.2, -0.2, -36.2); P[1].set(side * 1.4, -2.5, 8.1); P[2].set(side * 10.8, -11.2, -17.9); } else { P[0].set(-side * 14.2, 4.1, -14.5); P[1].set(side * 10.3, -5.2, 7.6); P[2].set(side * 7.4, -5.5, -15.7); }
       P[3].copy(target).normalize().multiplyScalar(FAR); 
-      set(0.02 + 0.98 * (0.86 * t + 0.14 * t * t), tall ? 0.3 : 0.55);
+      set(measure(0.02 + 0.98 * (0.86 * t + 0.14 * t * t)), tall ? 0.3 : 0.55);
       shared.fade.value = t < 1 ? smooth(0, 0.05, t) * (1 - smooth(0.93, 1, t)) : 0;
       Z.set(0, 0, 1).applyQuaternion(engine.quaternion); flare.material.uniforms.power.value = 0.25 + 1.5 * smooth(-0.1, 0.9, Z.dot(X.copy(engine.position).negate().normalize()));
       for (const m of units) m.visible = t < 1;

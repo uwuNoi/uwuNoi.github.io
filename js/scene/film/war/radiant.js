@@ -15,7 +15,7 @@ export default {
     b.quake(2.2, [0, 0, -43], 1, JADE); b.splash(2.2, [0, 0.8, -43], [0, 1, 0], 260, [1.6, 3.4, 2], 1.4);
     for (const [d, n, l] of [[2.6, 14, 1], [4.8, 24, 1.9], [7.4, 32, 2.8]]) for (let i = 0; i < n; i++) { const g = (i / n) * PI * 2 + 0.15 * R(); if (d < 5 && cos(g) > 0.3) continue; out.crystals.push({ t: 2.2 + d * 0.028, out: 5.6 + R() * 0.3, at: [sin(g) * d, 0, -43 + cos(g) * d], dir: [sin(g) * 0.55, 1, cos(g) * 0.55], len: l * (0.7 + 0.6 * R()), r: l * 0.14, c: i % 3 ? ROCK : JADE, seed: R(), rise: 0.14 }); }
     out.trails.push({ t0: 1.9, t1: 2.2, at: (t) => [q.lance('danheng', 0.2, t), q.lance('danheng', 1.7, t)], c: JADE, life: 0.18, steps: 30 }, { t0: 3.55, t1: 3.85, at: (t) => [q.lance('danheng', 0.4, t), q.lance('danheng', 1.7, t)], c: JADE, life: 0.3, steps: 30 });
-    out.things.push({ kind: 'dragon', skin: 'jade', r: 1.25, len: 26, wing: 0, lag: 1.4, t: 2.3, end: 5.3, gone: (t) => step(4.55, 5.25, t), at: head });
+    out.things.push({ kind: 'loong', r: 1.25, len: 26, wing: 0, lag: 1.4, t: 2.3, end: 5.3, gone: (t) => step(4.55, 5.25, t), at: head });
     for (const [t, x, z] of [[3.25, -6, -43], [3.65, 1, -33], [4.15, 5, -48], [4.7, -1, -60]]) { b.quake(t, [x, 0, z], 0.65, JADE); b.splash(t, [x, 1.2, z], [0, 1, 0], 110, [1.2, 3.2, 2.2], 1.1); out.lights.push({ t, at: [x, 2, z], r: 10, c: [0.5, 2, 1.3], life: 0.4 }); }
     for (let i = 0; i < 30; i++) { const t = 2.5 + i * 0.11; out.particles.push({ kind: 'glow', n: 5, t, at: head(t - 0.25), box: [1.6, 1.2, 1.6], speed: [0.2, 1], life: [0.5, 1.1], size: [0.08, 0.2], c: JADE }); }
     b.boom(5.0, [6, 0.5, -70], 1.4, FIRE); b.boom(5.2, [-6, 0.5, -73], 1.4, FIRE);

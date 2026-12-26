@@ -20,7 +20,7 @@ export function createParticles(list, { ground = 0.1, more = 1 } = {}) {
   const m = new THREE.ShaderMaterial({ ...OVER, uniforms: { now: v(0), lit: v(new THREE.Vector3(1, 1, 1)), eyeR: v(new THREE.Vector3(1, 0, 0)), eyeU: v(new THREE.Vector3(0, 1, 0)) },
     vertexShader: `attribute vec3 at, tint; attribute vec4 vel, when, look; uniform float now; varying vec2 p; varying vec3 vC; varying vec4 vS; void main(){ float a = now-when.x, k = a/when.y; p = position.xy; vC = tint; vS = vec4(when.w, k, look.y, 1.); if (a < 0. || k > 1.) { gl_Position = vec4(2.,2.,2.,1.); return; }
       float d = max(vel.w, .001), f = (1.-exp(-d*a))/d; vec3 w = at + vel.xyz*f - vec3(0.,when.z*a*a*.5,0.); vec3 sp = vel.xyz*exp(-d*a) - vec3(0.,when.z*a,0.); int t = int(when.w+.5); if (t < 2 && w.y < ${ground.toFixed(2)}) { w.y = ${ground.toFixed(2)}+abs(w.y-${ground.toFixed(2)})*.25; sp.y = abs(sp.y)*.3; } if (t == 3 || t == 4) w.y = max(w.y, ${ground.toFixed(2)}+look.x*.35);
-      vec4 c = viewMatrix*vec4(w,1.); float s = look.x*mix(1., look.z, 1.-pow(1.-k,2.5)); vS.w = t == 3 || t == 4 ? smoothstep(.9,2.7,-c.z/max(.7,s)) : smoothstep(.25,1.4,-c.z);
+      vec4 c = viewMatrix*vec4(w,1.); float s = look.x*mix(1., look.z, 1.-pow(1.-k,2.5)); vS.w = t == 3 || t == 4 ? smoothstep(.9,2.7,-c.z/max(.7,s)) : t == 7 ? smoothstep(1.2,3.2,-c.z) : smoothstep(.25,1.4,-c.z);
       if (t < 2) { vec3 e = (viewMatrix*vec4(sp,0.)).xyz; float l = length(e.xy); vec2 r = l > .001 ? e.xy/l : vec2(0.,1.); float len = s*(1.+(t == 0 ? min(l*.55*look.w, 26.) : l*.05)); c.xy += r*position.y*len + vec2(-r.y,r.x)*position.x*s*(1.-.6*k); }
       else if (t == 6) { c.xy += vec2(position.x*s*look.w, position.y*s*.05); }
       else { float q = look.y*6.28 + a*(look.y-.5)*(t == 3 || t == 4 ? .9 : 5.), cs = cos(q), sn = sin(q); vec2 o = vec2(position.x*cs-position.y*sn, position.x*sn+position.y*cs); if (t == 7) o.y *= .35+.65*abs(sin(a*4.+look.y*30.)); c.xy += o*s; }
@@ -31,10 +31,10 @@ export function createParticles(list, { ground = 0.1, more = 1 } = {}) {
       else if (t == 2) { if (r > 1.) discard; c = vC*(exp(-r*4.6)*1.2+exp(-r*r*40.)*2.)*smoothstep(1.,.5,r)*pow(1.-k,1.6); }
       else if (t == 5) { float x = abs(p.x*p.y); if (r > 1.) discard; c = vC*(exp(-x*160.)*.8*smoothstep(1.,.1,r)+exp(-r*9.)*2.)*(1.-k)*smoothstep(0.,.12,k); }
       else if (t == 6) { c = vC*exp(-abs(p.x)*3.)*exp(-p.y*p.y*5.)*(1.-k); }
-      else if (t == 7) { float l = length(vec2(p.x*1.7,p.y)); if (l > 1.) discard; a = 1.-smoothstep(.6,1.,k); c = vC*a; }
+      else if (t == 7) { float l = length(vec2(p.x*(1.9-.7*p.y),p.y)); if (l > 1.) discard; a = (1.-smoothstep(.6,1.,k))*smoothstep(1.,.86,l)*.92; vec3 q = vC/max(1.,max(vC.r,max(vC.g,vC.b))/1.15); c = mix(q*q*.5, q, smoothstep(-.9,.8,p.y+p.x*.5))*(.72+.28*smoothstep(.0,.16,abs(p.x)))*a; }
       else { vec2 q = p*1.1+vS.z*41.; float n = fb(q*1.5+vec2(0.,-k*1.6)), n2 = fb(q*3.3+vec2(0.,-k*2.4)+9.), e = r*1.05 - (n-.45)*.95 - (n2-.5)*.3;
-        if (t == 3) { a = smoothstep(.72,.2,e)*(1.-k)*smoothstep(0.,.1,k)*.62; float up = smoothstep(-.7,.8,p.y+(n-.5)*1.6); c = paint(min(vC*mix(.55,1.15,up)*lit, vec3(1.)))*a; }
-        else { float cut = .8 - k*k*.95; a = smoothstep(cut,cut-.06,e); float h = clamp((cut-e)*1.35 + .42 - k*.95, 0., 1.); vec3 f = mix(vec3(.1,.015,.012), vC*vec3(.45,.36,.36), smoothstep(.04,.3,h)); f = mix(f, vC*vec3(.95,.85,.8)+vec3(.2,.05,.0), smoothstep(.46,.54,h)); f = mix(f, vec3(4.2,2.1,.7), smoothstep(.82,.88,h)); c = f*a; } }
+        if (t == 3) { a = smoothstep(.72,.2,e)*(1.-k)*smoothstep(0.,.1,k)*.62; float up = smoothstep(-.7,.8,p.y+(n-.5)*1.6), sh = clamp(.5+(n-fb((q+vec2(.13,.2))*1.5+vec2(0.,-k*1.6)))*2.6, 0., 1.); c = paint(min(vC*mix(.4,1.15,up)*mix(.5,1.35,sh)*lit, vec3(1.)))*a; }
+        else { float cut = .82-k*k*.95, deep = cut-e, n3 = fb(q*7.+vec2(3.,-k*3.4)), sh = clamp(.5+(n-fb((q+vec2(.13,.2))*1.5+vec2(0.,-k*1.6)))*2.8+(n2-.5)*.8, 0., 1.); a = smoothstep(0.,.3,deep)*smoothstep(1.,.7,r); float h = clamp(deep*.95+.36-k*1.15+(n2-.5)*.75+(n3-.5)*.45, 0., 1.); vec3 hue = vC/max(vC.r,max(vC.g,vC.b)), f = mix(vec3(.035,.026,.03), vec3(.2,.15,.15), sh)*lit; f += hue*hue*1.1*smoothstep(.12,.42,h); f = mix(f, hue*2.1, smoothstep(.36,.66,h)); f = mix(f, mix(hue*3., vec3(3.6,2.5,1.5), .55), smoothstep(.66,.98,h)); c = f*a; } }
       gl_FragColor = vec4(c*vS.w, a*vS.w); }` });
   return mesh(cloudOf(n, QUAD, { at: [at, 3], vel: [vel, 4], when: [when, 4], look: [look, 4], tint: [tint, 3] }), m, 7);
 }
