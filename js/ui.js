@@ -3,6 +3,7 @@ import { BRANDS } from './brands.js';
 import { TITAN_GROUPS } from './content.js';
 import { t, pick } from './i18n.js';
 import { layout } from './letters.js';
+import { createMenu, halves, heirOf, LIVES, MAPS } from './menu.js';
 import { drawOrb } from './orb.js';
 import { INSIDE, onward, PLACES } from './router.js';
 import { formatScale, scaleExponent } from './scene/zoom.js';
@@ -32,11 +33,11 @@ export function wordmark(name) {
   return svg;
 }
 
-export function createUI({ content, sections, go, hover, replay, pickTitan }) {
+export function createUI({ content, sections, go, hover, replay, pickTitan, select, meet }) {
   const $ = (id) => document.getElementById(id);
   let { site, projects } = content;
   const el = { crumbs: $('crumbs'), path: $('path'), caption: $('caption'), marks: $('marks'), panels: $('panels'), list: $('list'), dive: $('dive'), skip: $('skip'), ask: $('ask'), map: $('map'), scale: $('scale').firstElementChild, view: $('view'), lang: $('lang'), edit: $('edit'), notice: $('notice') };
-  const marks = new Map(), panels = new Map();
+  const marks = new Map(), panels = new Map(), menu = createMenu($('atlas'), h, { select, meet, go, replay });
   let lang = 'zh', build = null, marked = '', titan = -1;
 
   const nameOf = (path) => {
@@ -103,6 +104,7 @@ export function createUI({ content, sections, go, hover, replay, pickTitan }) {
     return h('div', { class: 'entry', id: live ? undefined : `list-${place}` }, h(H, { tabindex: '-1' }, nameOf([...INSIDE, place])), pick(text, lang) && h('p', { class: live ? 'lead' : undefined }, pick(text, lang)),
       place === 'titans' && titanChart(live), ending.length > 0 && h('details', { class: 'spoiler' }, h('summary', {}, t(lang, 'spoiler')), h('div', {}, ending)));
   }
+  const mapsEntry = () => h('div', { class: 'entry', id: 'list-inside' }, h('h3', { tabindex: '-1' }, t(lang, 'inside')), h('ul', { class: 'maps' }, MAPS.map((m) => { const [name, of] = halves(m, lang); return h('li', {}, name, h('small', {}, [of, ...(LIVES[m] ?? []).map((who) => heirOf(who, lang)[0])].filter(Boolean).join(lang === 'en' ? ', ' : '、'))); })));
   const contactEntry = (H) => h('div', { class: 'entry' }, H && h(H, { tabindex: '-1' }, t(lang, 'contact')), h('p', { class: 'lead' }, t(lang, 'contactText')),
     h('ul', { class: 'contacts' }, site.contacts.map((c) => { const own = pick(c.label, lang), small = [own && c.name, c.handle].filter(Boolean).join('  ');
       return h('li', {}, h('a', { href: c.url, target: '_blank', rel: 'noopener' }, brand(c.site), h('span', { class: 'who' }, own || c.name, small && h('small', {}, small)), h('span', { class: 'go' }, t(lang, c.add ? 'addMe' : 'visit')))); })));
@@ -110,7 +112,7 @@ export function createUI({ content, sections, go, hover, replay, pickTitan }) {
   function renderMarks() {
     const focused = document.activeElement?.dataset?.key;
     const list = [[[], 'star'], ...sections.map((s) => [[s], 'star', s === 'projects' && t(lang, projects.length === 1 ? 'planet' : 'planets', { n: projects.length })]), ...projects.map((p) => [['projects', p.id], 'planet', p.status === 'building' && t(lang, 'building')]),
-      ...(sections.includes('amphoreus') ? [[INSIDE, 'gate'], ...PLACES.map((p) => [[...INSIDE, p], 'star']), ...site.amphoreus.inside.titans.list.map((s, i) => [[...INSIDE, 'titans', i], 'titan', pick(s.of, lang), s])] : [])];
+      ...(sections.includes('amphoreus') ? [[INSIDE, 'gate'], ...site.amphoreus.inside.titans.list.map((s, i) => [[...INSIDE, 'titans', i], 'titan', pick(s.of, lang), s])] : [])];
     const labelOf = (path, s) => (s ? pick(s.name, lang) : fromOutside(path));
     const now = JSON.stringify(list.map(([path, , note]) => [path, !!note]));
     if (now === marked) {
@@ -149,7 +151,7 @@ export function createUI({ content, sections, go, hover, replay, pickTitan }) {
     el.list.replaceChildren(h('h1', {}, wordmark(site.name)),
       part('about', aboutEntry()),
       part('projects', projects.map((p, i) => { const e = projectEntry(p, 'h3'); e.prepend(orbFor(p, i)); return e; })),
-      ...(site.amphoreus ? [part('amphoreus', amphoreusEntry(), PLACES.map((p) => placeEntry(p, 'h3')))] : []),
+      ...(site.amphoreus ? [part('amphoreus', amphoreusEntry(), PLACES.map((p) => placeEntry(p, 'h3')), mapsEntry())] : []),
       ...(site.contacts.length ? [part('contact', contactEntry())] : []));
   }
 
@@ -180,15 +182,15 @@ export function createUI({ content, sections, go, hover, replay, pickTitan }) {
     const caption = build?.caption(path) ?? (path[0] === 'universe' ? [h('h1', { tabindex: '-1' }, t(lang, 'universe')), h('p', {}, t(lang, 'universeText'))] : path.length === 0
       ? [h('h1', { tabindex: '-1' }, wordmark(site.name)), h('p', {}, t(lang, 'tagline')), h('p', {}, t(lang, touch ? 'hintTouch' : 'hintMouse'))]
       : path.length === 1 && path[0] === 'projects' ? [h('h1', { tabindex: '-1' }, t(lang, 'projects')), h('p', {}, t(lang, 'planetsHint'))]
-      : path.length === 2 && path[0] === INSIDE[0] ? [h('h1', { tabindex: '-1' }, t(lang, 'inside')), h('p', {}, t(lang, 'insideText')), h('p', {}, t(lang, 'insideHint')), replay && h('button', { type: 'button', class: 'again', onclick: replay }, t(lang, 'againFilm'))].filter(Boolean) : []);
+      : []);
     el.caption.replaceChildren(...caption);
-    el.caption.hidden = caption.length === 0;
+    el.caption.hidden = caption.length === 0; menu.show(path.length === 2 && path[0] === INSIDE[0]);
 
     for (const p of panels.values()) if (p !== entry) { p.classList.remove('is-open'); p.scrollTop = 0; }
     entry?.classList.add('is-open');
     document.body.classList.toggle('has-panel', !!entry);
     const next = onward(path);
-    el.dive.hidden = !entry && !(next && path[1]);
+    el.dive.hidden = !entry;
     el.dive.textContent = t(lang, path[0] === 'about' ? 'diveHole' : path[0] === INSIDE[0] ? (!path[1] ? 'diveRing' : next ? 'diveNext' : 'diveOut') : path[1] || path[0] === 'unknown' ? 'divePlanet' : 'diveStar', { to: next?.[2] && nameOf(next) });
   }
   function label(path) {
@@ -197,7 +199,7 @@ export function createUI({ content, sections, go, hover, replay, pickTitan }) {
   }
 
   return {
-    marks, el, picture, nameOf,
+    marks, el, menu, picture, nameOf,
     update(content, nextSections, path) { ({ site, projects } = content); sections = nextSections; renderMarks(); label(path); },
     setBuilder(b) { build = b; },
     get panel() { return el.panels.querySelector('.is-open'); },
@@ -214,7 +216,7 @@ export function createUI({ content, sections, go, hover, replay, pickTitan }) {
       el.lang.textContent = t(lang, 'langButton');
       el.lang.setAttribute('aria-label', t(lang, 'langLabel'));
       renderMarks();
-      renderPanels();
+      renderPanels(); menu.render(lang, site.amphoreus ? PLACES.map((p) => [[...INSIDE, p], nameOf([...INSIDE, p])]) : []);
       if (view === 'list') renderList(); else el.list.replaceChildren();
       renderPlace(path); if (shown) title(shown);
     },
@@ -228,7 +230,7 @@ export function createUI({ content, sections, go, hover, replay, pickTitan }) {
       el.notice.textContent = key ? t(lang, key) : '';
     },
     focusPlace(path) {
-      (panels.get(path.join('/')) ?? el.caption).querySelector('h1')?.focus({ preventScroll: true });
+      (menu.open ? menu.title : (panels.get(path.join('/')) ?? el.caption).querySelector('h1'))?.focus({ preventScroll: true });
     },
     scrollList(path) {
       const target = path.map((p) => document.getElementById(`list-${p}`)).filter(Boolean).at(-1);
