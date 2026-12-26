@@ -30,7 +30,7 @@ const mix = (a, b, t) => a + (b - a) * t;
 const show = { t: 0, end: END, ok: false, seen: false }, visit = { place: undefined };
 const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
 
-export function createScene(canvas, { sections, projects, reduced, quality, told = true, onFrame, onState, onPlay, onTold, onTitle, onPlace, onShot, onWalk, onLost, labels }) {
+export function createScene(canvas, { sections, projects, reduced, quality, told = true, onFrame, onState, onPlay, onTold, onTitle, onPlace, onSpots, onWalk, onLost, labels }) {
   const small = Math.min(innerWidth, innerHeight) < 700 || matchMedia('(pointer: coarse)').matches;
   const tier = TIERS[quality] || (small ? TIERS.phone : TIERS.high);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
@@ -61,10 +61,10 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
   }
   sections.forEach(makeSection);
 
-  let w = 1, h = 1, budget = 1, px = 1, fit = { galaxy: 1, system: 1, place: 1, boost: 1, close: 2.3, hole: 0.56, ring: 4 }, panel = [0, 0], low = 0;
+  let w = 1, h = 1, budget = 1, crisp = 1, paper = false, px = 1, fit = { galaxy: 1, system: 1, place: 1, boost: 1, close: 2.3, hole: 0.56, ring: 4 }, panel = [0, 0], low = 0;
   function resize() {
     w = canvas.clientWidth || innerWidth; h = canvas.clientHeight || innerHeight;
-    const ratio = Math.min(2, devicePixelRatio || 1, Math.sqrt((tier.pixels * budget) / (w * h)));
+    const ratio = Math.min(2, devicePixelRatio || 1, Math.sqrt((tier.pixels * (paper ? Math.max(budget, crisp) : budget)) / (w * h)));
     const rw = Math.max(2, Math.round(w * ratio)), rh = Math.max(2, Math.round(h * ratio));
     setTargets(rw, rh);
     const halfW = HALF_H * camera.aspect, narrow = w <= 760, reach = systems.projects.reach + 1;
@@ -115,7 +115,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
   })().catch((e) => { console.warn('翁法羅斯裡面沒有準備好', e); shut = true; }));
   let atlas = null, mapping = null, drafting = null, using = false;
   const openMap = () => (mapping ??= import('./tour/atlas.js').then(async ({ createAtlas }) => {
-    if (off.signal.aborted) return; const made = drafting = createAtlas(renderer, tier, post, { start: visit.place, still: reduced, held: () => telling && !!theater && theater.T < theater.end - 9, onShot, onPlace: (e) => { visit.place = e.want; onPlace(e); } });
+    if (off.signal.aborted) return; const made = drafting = createAtlas(renderer, tier, post, { start: visit.place, still: reduced, held: () => telling && !!theater && theater.T < theater.end - 9, onPlace: (e) => { visit.place = e.place; onPlace(e); } });
     await made.ready; if (off.signal.aborted) return made.dispose(); atlas = made;
   }).catch((e) => { console.warn('地圖沒有準備好', e); shut = true; }));
   const atMaps = () => !!atlas && focus[0] === INSIDE[0] && focus.length === 2 && depth > 1.9 && aim > 1.9 && !queue && !telling;
@@ -174,7 +174,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
     if (telling) { if (d > 0) theater?.hurry(); return; }
     if (hold && now - wheelAt < 260) { wheelAt = now; return; }
     hold = false;
-    if (atMaps()) { if (atlas.stroll(d)) { strolled = now; onWalk(); return; } if (d > 0) { if (now - strolled > 90) atlas.step(1); strolled = now; return; } if (now - strolled < 420) { strolled = now; return; } }
+    if (atMaps()) { if (atlas.stroll(d, x, y, w, h)) { strolled = now; if (!atlas.over) onWalk(); return; } if (d > 0) { if (now - strolled > (atlas.over ? 260 : 90)) atlas.step(1, x, y, w, h); strolled = now; return; } if (now - strolled < 420) { strolled = now; return; } if (atlas.back()) { strolled = now; return; } }
     if (now - wheelAt > 260) origin = busy() ? 9 : Math.round(settled === -9 ? aim : settled);
     if (busy()) { wheelAt = now; origin = 9; if (d > 0) inside.hurry(); return; }
     wheelAt = now; queue = null; pace = 0.24; ride = null; train.hurry();
@@ -255,9 +255,10 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
     const isUnknown = section === 'unknown', isRing = section === 'amphoreus', cover = isUnknown && !show.seen && !reduced && !wide ? smooth(0.06, 0.5, depth) * (show.ok ? 1 - smooth(0.45, 1, hush.out) : 1) : 0, t = !isUnknown || show.seen || reduced || wide ? END : show.t;
     if (isRing && depth > 0.3 && !preparing && !shut) { if (told || reduced || wide) openMap(); if (atlas && !moving && atlas.settled && !staging) open(); } if (depth < 1.5 || depth > 2.32) using = !!atlas && !(focus.length > 2 && !inside && depth > 2.32);
     if (isRing && using && depth >= 1.5 && depth <= 2.32) {
-      spin.yaw = clamp(spin.yaw, -1.1, 1.1); spin.pitch = clamp(spin.pitch, -0.3, 0.5); if (!spin.held && Math.abs(atlas.pace) > 0.01) { const k = Math.exp(-dt * 1.6); spin.yaw *= k; spin.pitch *= k; } if (train.flying) train.stop();
-      atlas.draw(output, { dt, w, h, px, clock: time, yaw: spin.yaw + look.x * 0.06, pitch: -spin.pitch * 0.8 - look.y * 0.03, flash: 1.7 * (Math.exp(-(((depth - 1.5) / 0.13) ** 2)) + Math.exp(-(((depth - 2.32) / 0.11) ** 2))) }); marks = {}; black.visible = false; onFrame(where, { depth, section, moving }); return;
+      spin.yaw = clamp(spin.yaw, -1.1, 1.1); spin.pitch = clamp(spin.pitch, -0.3, 0.5); if (!spin.held && Math.abs(atlas.pace) > 0.01) { const k = Math.exp(-dt * 1.6); spin.yaw *= k; spin.pitch *= k; } if (train.flying) train.stop(); if (paper !== atlas.over) { paper = atlas.over; count = slow = 0; resize(); }
+      atlas.draw(output, { dt, w, h, px, clock: time, yaw: spin.yaw + look.x * 0.06, pitch: -spin.pitch * 0.8 - look.y * 0.03, flash: 1.7 * (Math.exp(-(((depth - 1.5) / 0.13) ** 2)) + Math.exp(-(((depth - 2.32) / 0.11) ** 2))) }); marks = {}; black.visible = false; onFrame(where, { depth, section, moving }); onSpots(atlas.labels(w, h)); return;
     }
+    if (paper) { paper = false; count = slow = 0; resize(); }
     const within = isRing && !!inside && depth > 1.5;
     if (within) { spin.yaw = clamp(spin.yaw, -0.62, 0.62); spin.pitch = clamp(spin.pitch, -0.12, 0.42); if (train.flying) train.stop(); }
     const shift = (inProjects ? e2 : e1) * (1 - smooth(0, 0.5, portal)) * (isUnknown ? smooth(8.3, END, t) : isRing ? 1 - smooth(1, 1.4, depth) : 1);
@@ -395,7 +396,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
     draw(dt);
     if (quality || raw > 0.4) return;
     slow = slow ? slow * 0.94 + raw * 0.06 : raw;
-    if (++count > 70 && slow > 0.0205 && budget > 0.2) { budget *= 0.68; count = 0; slow = 0; resize(); }
+    if (++count > 70 && slow > 0.0205 && (paper ? crisp > budget : budget > 0.2)) { if (paper) crisp *= 0.68; else budget *= 0.68; count = 0; slow = 0; resize(); }
   }
   const start = () => { if (running) return; running = true; last = performance.now(); count = 0; requestAnimationFrame(frame); };
 
@@ -438,7 +439,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
     goTo, jumpTo, zoomBy, begin, skip, replay, show,
     warm: () => { if (sections.includes('unknown')) return warm(); },
     ready: (path) => (path[0] === 'unknown' ? warm() : path[0] === INSIDE[0] && path.length > 1 ? (path.length > 2 ? open() : told || reduced ? openMap() : null) : null),
-    setTitan(i) { picked = i; }, select(name) { atlas?.select(name); }, meet(i) { spin.yaw = spin.pitch = spin.vx = spin.vy = 0; atlas?.meet(i); }, get maps() { return atlas; },
+    setTitan(i) { picked = i; }, select(name) { atlas?.select(name); }, hint(name) { atlas?.hint(name); }, turn(on) { atlas?.turn(on); }, back() { return atMaps() && atlas.back(); }, meet(i) { spin.yaw = spin.pitch = spin.vx = spin.vy = 0; atlas?.meet(i); }, get maps() { return atlas; },
     update(nextSections, nextProjects) {
       const was = projects, old = systems.projects, look = (p) => JSON.stringify([p.planet, p.status]);
       projects = nextProjects;

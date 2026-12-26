@@ -72,4 +72,4 @@ export const MAPS = {
     },
   },
 };
-export const ORDER = ['okhema', 'bloodbathed', 'strife', 'sanctum', 'abyss', 'murmuring', 'demigod', 'dragonbone', 'fortress', 'cloudedge', 'lightless', 'fallen', 'aedes', 'warbling', 'radiant', 'universal', 'nightmare', 'memortis', 'vortex'];
+export const ORDER = ['okhema', 'bloodbathed', 'strife', 'sanctum', 'abyss', 'murmuring', 'demigod', 'dragonbone', 'fortress', 'cloudedge', 'lightless', 'fallen', 'aedes', 'warbling', 'radiant', 'universal', 'nightmare', 'memortis', 'vortex', 'eternal'];

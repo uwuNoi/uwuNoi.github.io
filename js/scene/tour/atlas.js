@@ -5,15 +5,17 @@ import { createIca } from '../film/beasts.js';
 import { createCinema } from '../film/cinema.js';
 import { track } from '../film/time.js';
 import { drawFull, fullscreen, smooth, target } from '../glsl.js';
+import { createChart } from './chart.js';
 import { createGlows, createMotes } from './fx.js';
 import { hire, shapeOf } from './crew.js';
 import { MAPS, ORDER } from './maps.js';
+import { hourOf, spotOf } from './names.js';
 import { airOf, createAir, createDome } from './sky.js';
 import { createShade, stoneMaterial } from './stone.js';
 
-const { PI, sin, cos, tan, min, max, exp, hypot, atan2, abs } = Math, mix = (a, b, t) => a + (b - a) * t, V = (p = [0, 0, 0]) => new THREE.Vector3(...p), WALK = 24, KEEP = 3, SHOT = [168, 264];
+const { PI, sin, cos, tan, min, max, exp, hypot, atan2, abs } = Math, mix = (a, b, t) => a + (b - a) * t, V = (p = [0, 0, 0]) => new THREE.Vector3(...p), WALK = 24, KEEP = 3;
 const BODY = { aglaea: [1.36, 1.66], tribbie: [0.93, 1.2], phainon: [1.555, 1.86], castorice: [1.32, 1.62], mydei: [1.555, 1.86], hyacine: [1.36, 1.66], anaxa: [1.555, 1.86], cipher: [1.36, 1.72], hysilens: [1.36, 1.66], cerydra: [1.25, 1.62], danheng: [1.555, 1.86], evernight: [1.36, 1.66], cyrene: [1.36, 1.66] }, PET = { cloudedge: [-0.86, 1.78, -39.05, 0.3] }, FIRST = { okhema: [0, 15, 24, 0, 13.5, -120, 54] };
-export const shots = new Map(); const paths = new Map(), spin = (a) => atan2(sin(a), cos(a));
+const paths = new Map(), spin = (a) => atan2(sin(a), cos(a));
 const wayOf = (name, tall) => {
   const key = name + tall; if (paths.has(key)) return paths.get(key); const d = MAPS[name], raw = (d.path ?? []).map(([, x, y, z, lx, ly, lz, fov = 56]) => [x, y, z, lx, ly, lz, fov]); if (d.path?.[0]?.[0] !== 0) raw.unshift([0, 2.6, -1.2, 0, raw[0]?.[4] ?? 3, -46, 58]); if (FIRST[name]) raw[0] = FIRST[name];
   let far = 0; const rows = raw.map((r, i) => { if (i) far += hypot(r[0] - raw[i - 1][0], r[1] - raw[i - 1][1], r[2] - raw[i - 1][2]); return [far, ...r.slice(0, 6), tall ? min(84, r[6] * 1.22) : r[6], 0]; }).map((r) => [(r[0] / far) * WALK, ...r.slice(1)]); paths.set(key, track(rows, WALK)); return paths.get(key);
@@ -22,11 +24,11 @@ const GATE = `varying vec2 vUv; uniform sampler2D was, tex; uniform float k, rat
   void main(){ vec2 p = (vUv-.5)*vec2(ratio,1.); float s = .02+k*k*(3.-2.*k)*(1.5+ratio*1.7), y = p.y+.06; vec2 q = vec2(p.x, y)/s; float d = (q.y > 0. ? length(q)-.3 : max(abs(q.x)-.3, -q.y-.52))*s, in1 = smoothstep(.004,-.004,d); vec2 pull = .5+(vUv-.5)*(1.-.07*k), push = .5+(vUv-.5)*(1.-.12*(1.-k)*(1.-k));
     vec3 a = texture2D(was,pull).rgb*(1.-.55*k), b = texture2D(tex,push).rgb, c = mix(a,b,in1); float e = abs(d), on = smoothstep(0.,.08,k)*(1.-smoothstep(.72,1.,k)); c += hue*on*(exp(-e*240.)*4.+exp(-e*34.)*.55*(1.-in1*.6)); gl_FragColor = vec4(c,1.); }`;
 
-export function createAtlas(renderer, tier, post, { start = ORDER[0], still = false, held, onShot, onPlace } = {}) {
+export function createAtlas(renderer, tier, post, { start = null, still = false, held, onPlace } = {}) {
   const fine = tier.ring >= 1 ? 1 : tier.ring > 0.3 ? 0.6 : 0.3, job = { size: fine === 1 ? 2048 : 1024, quality: fine === 1 ? 1 : fine > 0.4 ? 0.62 : 0.4, detail: fine === 1 ? 1 : fine > 0.4 ? 0.7 : 0.4 };
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(56, 1, 0.08, 460), air = createAir(), dome = createDome(air), motes = createMotes(Math.round(160 + 420 * tier.ring)), shade = createShade(renderer, fine > 0.4 ? 2048 : 1024), crew = hire(1), cinema = createCinema(renderer, { samples: tier.msaa, fine: tier.ring }); scene.add(dome, motes);
-  const was = target(4, 4), mixed = target(4, 4), gate = fullscreen(GATE, { was: { value: was.texture }, tex: { value: null }, k: { value: 0 }, ratio: { value: 1 }, hue: { value: new THREE.Vector3(1.5, 1, 0.45) } }), copy = fullscreen('varying vec2 vUv; uniform sampler2D tex; void main(){ gl_FragColor = texture2D(tex,vUv); }', { tex: { value: null } }), small = new THREE.WebGLRenderTarget(...SHOT, { depthBuffer: false }), pixels = new Uint8Array(SHOT[0] * SHOT[1] * 4), nap = async () => { do await new Promise((r) => requestAnimationFrame(r)); while (held?.() && !dead); };
-  const stages = new Map(); let cur = null, want = start, age = 0, walk = 0, gait = 0, fade = 1, last = null, dead = false, rest = 0, busy = false, share = 0, meet = -1, close = 0, pose = null; const eye = V(), seen = V();
+  const was = target(4, 4), mixed = target(4, 4), gate = fullscreen(GATE, { was: { value: was.texture }, tex: { value: null }, k: { value: 0 }, ratio: { value: 1 }, hue: { value: new THREE.Vector3(1.5, 1, 0.45) } }), copy = fullscreen('varying vec2 vUv; uniform sampler2D tex; void main(){ gl_FragColor = texture2D(tex,vUv); }', { tex: { value: null } }), chart = createChart(renderer, tier), nap = async () => { do await new Promise((r) => requestAnimationFrame(r)); while (held?.() && !dead); };
+  const stages = new Map(); let cur = null, want = start, age = 0, walk = 0, gait = 0, fade = 1, last = null, dead = false, over = !start, leave = false, share = 0, meet = -1, close = 0, pose = null; const eye = V(), seen = V();
 
   async function build(name, detail, folk) {
     const def = MAPS[name], s = { name, def, air: airOf(def.air), group: new THREE.Group(), heirs: [], used: performance.now(), rough: !folk }, made = await crew.ask({ map: name, detail }); if (folk) share = max(share, 0.5); await nap(); if (dead) return null;
@@ -59,33 +61,33 @@ export function createAtlas(renderer, tier, post, { start = ORDER[0], still = fa
   function shoot(near, dt) { const { width: w, height: h } = post.main; cinema.resize(w, h); renderer.setRenderTarget(cinema.main); renderer.clear(); renderer.render(scene, camera); return cinema.render(camera, { focus: near || 16, open: near ? 0.012 : 0.004, dt, dim: 1 }); }
   function grade(u, now, clock) { u.film.value = 0.8; u.bars.value = 0; u.glow.value = 0.035 * now.glow; u.mono.value = u.warp.value = u.veil.value = 0; u.center.value.set(0.5, 0.5); u.shock.value.set(0, 0); u.iris.value = 9; u.time.value = clock; }
 
-  async function snap(name) {
-    let s = stages.get(name)?.s; const own = !s; if (own) s = await build(name, 0.34, false); if (dead || !s) return; const list = stages.get(cur?.name)?.s; if (list) list.group.visible = false; if (own) stages.set(' ', { s }); await nap(); if (dead) return;
-    place(s, name === 'okhema' ? 0.02 : 0.16, { w: SHOT[0], h: SHOT[1], sway: 0 }); folk(s, 1, 0); dust(SHOT[1] / 2, 0); cinema.cut(); grade(post.uniforms, air.now, 0); post.uniforms.flash.value = 0; post.render(shoot(0, 0), small); post.uniforms.film.value = 0; cinema.cut(); renderer.setRenderTarget(null); s.group.visible = false; await renderer.readRenderTargetPixelsAsync(small, 0, 0, ...SHOT, pixels); if (dead) return;
-    const c = document.createElement('canvas'); [c.width, c.height] = SHOT; const g = c.getContext('2d'), im = g.createImageData(...SHOT), row = SHOT[0] * 4; for (let y = 0; y < SHOT[1]; y++) im.data.set(pixels.subarray((SHOT[1] - 1 - y) * row, (SHOT[1] - y) * row), y * row); for (let i = 3; i < im.data.length; i += 4) im.data[i] = 255; g.putImageData(im, 0, 0); shots.set(name, c); if (own) { stages.delete(' '); free(s); } onShot?.(name, c);
-  }
-  function chores(dt) { rest += dt; if (busy || rest < 0.35 || fade < 1 || !cur || want !== cur.name) return; const from = ORDER.indexOf(cur.name), next = [...ORDER].sort((a, b) => abs(ORDER.indexOf(a) - from) - abs(ORDER.indexOf(b) - from)).find((n) => !shots.has(n)); if (!next) return; busy = true; snap(next).catch((e) => { console.warn(`翁法羅斯：${next} 的小圖沒有畫出來`, e); shots.set(next, null); }).finally(() => { busy = false; rest = 0; }); }
-
-  function enter(s) { meet = -1; close = 0; pose = null; if (last && !still) { const { width: w, height: h } = last; was.setSize(w, h); mixed.setSize(w, h); copy.uniforms.tex.value = last.texture; drawFull(renderer, copy, was); fade = 0; } cur = s; s.used = performance.now(); age = walk = gait = 0; cinema.cut(); trim(); onPlace?.({ place: s.name, want, meet }); }
+  const veil = () => { if (!last || still) return; const { width: w, height: h } = last; was.setSize(w, h); mixed.setSize(w, h); copy.uniforms.tex.value = last.texture; drawFull(renderer, copy, was); fade = 0; }, tell = () => onPlace?.({ place: over ? null : cur?.name ?? null, want, meet, hour: chart.hour });
+  function enter(s) { meet = -1; close = 0; pose = null; veil(); over = leave = false; cur = s; s.used = performance.now(); age = walk = gait = 0; cinema.cut(); trim(); if (hourOf(s.name) >= 0) chart.turn(hourOf(s.name), true); tell(); }
   const me = {
-    get place() { return cur?.name ?? want; }, get pace() { return gait; }, get want() { return want; }, get waiting() { return want !== cur?.name; }, get settled() { return fade >= 1; }, get walked() { return min(1, walk); }, names: ORDER,
-    ready: load(start).then((s) => { if (s && !cur) enter(s); }),
+    get place() { return over ? null : cur?.name ?? want; }, get pace() { return over ? 0 : gait; }, get want() { return want; }, get waiting() { return !!want && (over || want !== cur?.name); }, get settled() { return fade >= 1 && !(over && want); }, get over() { return over; }, names: ORDER,
+    ready: chart.warmUp().then(() => (start ? load(start).then((s) => { if (s && !cur) { last = null; enter(s); } }) : (share = 1))),
     get share() { return share; },
     select(name) {
-      if (!ORDER.includes(name) || name === want) return; want = name; onPlace?.({ place: me.place, want, meet }); if (cur?.name === name) return;
-      load(name).then((s) => { if (s && want === name && !dead) enter(s); }, () => { if (want === name && cur) { want = cur.name; onPlace?.({ place: want, want, meet }); } });
+      if (!ORDER.includes(name) || name === want) return; want = name; if (over) { if (hourOf(name) >= 0) chart.turn(hourOf(name)); chart.warm(spotOf(name)); chart.dive(spotOf(name)); } tell(); if (cur?.name === name && !over) return;
+      load(name).then((s) => { if (s && want === name && !dead && !over) enter(s); }, () => { if (want !== name) return; want = over ? null : cur?.name ?? null; chart.dive(null); tell(); });
     },
-    step(d) { const n = ORDER[ORDER.indexOf(want) + d]; if (n) me.select(n); return !!n; },
-    meet(i) { const h = cur?.heirs[i]; meet = h && i !== meet ? i : -1; if (h && meet >= 0) pose = h; onPlace?.({ place: cur?.name, want, meet }); },
+    hint(name) { if (over && !want) chart.warm(name && spotOf(name)); if (!name || !over || want || fine < 1 || stages.has(name)) return; const all = [...stages].filter(([, e]) => e.s).sort((a, b) => a[1].s.used - b[1].s.used); if (stages.size - all.length > 0) return; while (stages.size >= KEEP && all.length) { const [n, e] = all.shift(); if (e.s === cur) cur = null; free(e.s); stages.delete(n); } load(name).catch(() => {}); },
+    turn(on) { if (over) { if (want) return; chart.turn(on); tell(); return; } },
+    back() { if (over) { if (!want) return false; want = null; chart.dive(null); chart.warm(null); tell(); return true; } if (fade < 1 && !still) { leave = true; return true; } leave = false; veil(); chart.last = spotOf(cur.name); over = true; want = null; meet = -1; close = 0; pose = null; chart.surface(still ? 0 : 1); chart.warm(null); tell(); return true; },
+    labels: (w, h) => (over ? chart.labels(w, h) : null),
+    step(d, x, y, w, h) { if (over) { if (want || !w) return false; const [spot, far] = chart.under(x, y, w, h); if (far > 2.2) return false; const name = ORDER.find((n) => spotOf(n) === spot && (hourOf(n) < 0 || hourOf(n) === chart.hour)); me.select(name); return true; } const n = ORDER[ORDER.indexOf(want) + d]; if (n) me.select(n); return !!n; },
+    meet(i) { if (over) return; const h = cur?.heirs[i]; meet = h && i !== meet ? i : -1; if (h && meet >= 0) pose = h; tell(); },
     jump(u) { walk = u; gait = 0; age = 0; cinema.cut(); },
-    stroll(d) { if (want !== cur?.name || fade < 1) return true; if (meet >= 0) { if (d < 0) me.meet(meet); return true; } if (d < 0 ? walk <= 0.004 && gait <= 0 : walk >= 0.985) return false; gait += d * 0.62; if (walk > 0.35) { const n = ORDER[ORDER.indexOf(cur.name) + 1]; if (n) load(n).catch(() => {}); } return true; },
-    fresh() { cinema.cut(); age = 0; }, rest() { want = cur?.name ?? want; for (const [n, e] of [...stages]) if (e.s && e.s !== cur && n !== ' ') { free(e.s); stages.delete(n); } },
+    stroll(d, x, y, w, h) { if (over) return want || fade < 1 ? true : chart.zoomBy(d, w ? chart.at(x, y, w, h) : null); if (want !== cur?.name || fade < 1) return true; if (meet >= 0) { if (d < 0) me.meet(meet); return true; } if (d < 0 ? walk <= 0.004 && gait <= 0 : walk >= 0.985) return false; gait += d * 0.62; if (walk > 0.35) { const n = ORDER[ORDER.indexOf(cur.name) + 1]; if (n) load(n).catch(() => {}); } return true; },
+    fresh() { cinema.cut(); age = 0; if (!over) { over = true; want = null; meet = -1; close = 0; } chart.surface(0); chart.born(still ? 12 : 0); tell(); }, rest() { want = over ? null : cur?.name ?? null; for (const [n, e] of [...stages]) if (e.s && e.s !== cur) { free(e.s); stages.delete(n); } },
     draw(output, { dt, w, h, px, clock, yaw, pitch, flash }) {
-      age += dt; close = max(0, min(1, close + (still ? 9 : dt / 1.7) * (meet >= 0 ? 1 : -1))); cur.pet?.tick(clock); walk = max(0, min(1, walk + gait * (1 - exp(-dt * 5)))); gait *= exp(-dt * 5); const u = min(1, max(0, walk + (still ? 0.03 : (0.02 + 0.13 * (1 - exp(-age / 16)) + 0.008 * sin(age * 0.23)) * (1 - smooth(0.6, 1, walk))))); place(cur, u, { w, h, yaw, pitch, clock, sway: still ? 0 : 1, near: close }); const near = folk(cur, dt, clock); dust(px, clock); let shot = shoot(near, dt);
+      if (leave && fade >= 1) { leave = false; if (!over) me.back(); } const p = post.uniforms, ready = over && want && stages.get(want)?.s; if (ready && (still || chart.deep >= 0.985)) enter(ready); let shot;
+      if (over) { shot = chart.draw({ dt, w, h, clock, yaw, pitch, still }); chart.grade(p, clock); }
+      else { age += dt; close = max(0, min(1, close + (still ? 9 : dt / 1.7) * (meet >= 0 ? 1 : -1))); cur.pet?.tick(clock); walk = max(0, min(1, walk + gait * (1 - exp(-dt * 5)))); gait *= exp(-dt * 5); const u = min(1, max(0, walk + (still ? 0.03 : (0.02 + 0.13 * (1 - exp(-age / 16)) + 0.008 * sin(age * 0.23)) * (1 - smooth(0.6, 1, walk))))); place(cur, u, { w, h, yaw, pitch, clock, sway: still ? 0 : 1, near: close }); const near = folk(cur, dt, clock); dust(px, clock); shot = shoot(near, dt); grade(p, air.now, clock); }
       if (fade < 1) { fade = min(1, fade + dt / 1.25); mixed.setSize(shot.width, shot.height); gate.uniforms.tex.value = shot.texture; gate.uniforms.k.value = fade; gate.uniforms.ratio.value = w / h; drawFull(renderer, gate, mixed); last = shot; shot = mixed; } else last = shot;
-      const p = post.uniforms; grade(p, air.now, clock); p.flash.value = flash; post.render(shot, output); p.film.value = 0; chores(dt);
+      p.flash.value = flash; post.render(shot, output); p.film.value = 0;
     },
-    dispose() { dead = true; crew.stop(); for (const [, e] of stages) if (e.s) free(e.s); stages.clear(); shade.dispose(); cinema.dispose(); for (const t of [was, mixed, small]) t.dispose(); for (const m of [gate, copy]) m.dispose(); for (const o of [dome, motes]) { o.geometry.dispose(); o.material.dispose(); } },
+    dispose() { dead = true; crew.stop(); chart.dispose(); for (const [, e] of stages) if (e.s) free(e.s); stages.clear(); shade.dispose(); cinema.dispose(); for (const t of [was, mixed]) t.dispose(); for (const m of [gate, copy]) m.dispose(); for (const o of [dome, motes]) { o.geometry.dispose(); o.material.dispose(); } },
   };
-  for (const [n, c] of shots) if (c) onShot?.(n, c); return me;
+  return me;
 }

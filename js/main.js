@@ -43,7 +43,7 @@ let path = parseHash(location.hash, known).path;
 let canvas = document.getElementById('sky'), canMap = true, view = 'map', scene = null, stale = false, moving = false, byKeyboard = false, leaving = null;
 
 const go = (next) => { if (!samePath(next, path)) location.hash = toHash(next); };
-const ui = createUI({ content, sections, go, hover: (key) => scene?.setHover(key), replay: reduced ? null : () => scene?.replay(), pickTitan: (i) => scene?.setTitan(i), select: (name) => scene?.select(name), meet: (i) => scene?.meet(i) });
+const ui = createUI({ content, sections, go, hover: (key) => scene?.setHover(key), replay: reduced ? null : () => scene?.replay(), pickTitan: (i) => scene?.setTitan(i), select: (name) => name && scene?.select(name), hint: (name) => scene?.hint(name), turn: (on) => scene?.turn(on), back: () => !!scene?.back(), meet: (i) => scene?.meet(i) });
 const render = () => { ui.render({ path, lang, view, hasMap: canMap }); ui.el.edit.classList.toggle('is-signin', canSignIn); ui.el.edit.textContent = t(lang, canSignIn ? 'signIn' : editor?.on ? 'done' : 'edit'); ui.el.edit.hidden = !(canSignIn || store?.canEdit) || !scene || view === 'list' || failed; widths.clear(); };
 const canSignIn = !!login?.ready && !store;
 let editor = null;
@@ -108,7 +108,7 @@ function onFrame(where, { depth, section }) {
 const onPanel = (e) => [ui.panel, ui.el.caption].some((p) => p?.contains(e.target) && p.scrollHeight > p.clientHeight + 2);
 addEventListener('wheel', (e) => {
   if (view !== 'map' || !scene) return;
-  if (!e.ctrlKey && (onPanel(e) || ui.menu.open && ui.menu.wheel(e))) return;
+  if (!e.ctrlKey && onPanel(e)) return;
   e.preventDefault();
   if (reduced) return;
   const d = -e.deltaY * (e.deltaMode === 1 ? 18 : 1) * (e.ctrlKey ? 0.01 : 0.0014);
@@ -132,6 +132,7 @@ addEventListener('keydown', (e) => {
   if (typing(e)) return;
   byKeyboard = true;
   if (view !== 'map' || !scene || e.ctrlKey || e.metaKey || e.altKey) return;
+  if ((e.key === 'Escape' || e.key === '-') && ui.menu.open && !moving && scene.back()) return;
   if (e.key === 'Escape' && path.length && path[0] !== UNIVERSE[0]) go(parentPath(path));
   if (e.key === '-') go(parentPath(path));
   if (ui.menu.open && !moving && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { ui.menu.step(e.key === 'ArrowRight' ? 1 : -1); return; }
@@ -186,7 +187,7 @@ function onPlay(state, film) {
   body.classList.toggle('is-playing', !!state); body.classList.toggle('is-void', state === 'void' || state === 'ask'); ui.el.skip.hidden = state !== 'play'; ui.el.ask.hidden = state !== 'ask';
   if (state === 'ask') ui.el.ask.querySelector('.open').focus({ preventScroll: true });
 }
-const options = () => ({ sections, projects: content.projects, reduced, onFrame, onState, onPlay, quality, told: !!read('film'), onTold: () => save('film', '1'), onTitle: ui.title, onPlace: ui.menu.place, onShot: ui.menu.shot, onWalk: ui.menu.walked, onLost, labels: ui.el.marks });
+const options = () => ({ sections, projects: content.projects, reduced, onFrame, onState, onPlay, quality, told: !!read('film'), onTold: () => save('film', '1'), onTitle: ui.title, onPlace: ui.menu.place, onSpots: ui.menu.spots, onWalk: ui.menu.walked, onLost, labels: ui.el.marks });
 const lost = [];
 let build = 0;
 function onLost() {
