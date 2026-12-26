@@ -27,7 +27,7 @@ export function createMenu(root, h, { select, meet, go, replay }) {
     shot(m, picture) { const c = arches.get(m).querySelector('canvas'); c.getContext('2d').drawImage(picture, 0, 0); c.classList.add('is-on'); },
     render(next, names) {
       lang = next; stories = names; words(); marks(); arcade.setAttribute('aria-label', t(lang, 'mapsLabel')); hint.textContent = t(lang, matchMedia('(pointer: coarse)').matches ? 'mapsTouch' : 'mapsMouse'); for (const [m, b] of arches) b.lastElementChild.textContent = halves(m, lang)[0];
-      ways.replaceChildren(...[...stories.map(([path, label]) => h('button', { type: 'button', onclick: () => go(path) }, label)), replay && h('button', { type: 'button', onclick: replay }, t(lang, 'againFilm'))].filter(Boolean).map((b) => h('li', {}, b)));
+      ways.replaceChildren(...[...stories.map(([path, label]) => h('button', { type: 'button', onclick: () => go(path) }, label)), replay && h('button', { type: 'button', onclick: replay }, t(lang, 'againFilm'))].filter(Boolean).map((b) => h('li', {}, b))); if (stories.length) ways.prepend(h('li', { class: 'about' }, t(lang, 'stories')));
     },
     show(on) { if (on === open) return; open = on; root.hidden = !on; if (on) center(false); },
     walked() { root.classList.add('has-walked'); },

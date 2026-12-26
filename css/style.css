@@ -171,6 +171,7 @@ body[data-at^="#/amphoreus/inside"] { --dim: rgb(244 241 234 / .84); --night: 7 
 @media (hover: hover) { .mark[data-key="unknown"]:hover .mark-text { color: var(--gold); } }
 #atlas { position: fixed; z-index: 2; inset: 0; pointer-events: none; transition: opacity .6s; text-shadow: 0 0 3px rgb(var(--night) / .7), 0 0 18px rgb(var(--night) / .9); }
 #atlas::before { content: ""; position: absolute; z-index: -1; inset: auto 0 0; height: min(430px, 56vh); background: linear-gradient(0deg, rgb(var(--night) / .92) 0, rgb(var(--night) / .74) 32%, rgb(var(--night) / .3) 68%, transparent); }
+.ways::before { content: ""; position: absolute; z-index: -1; inset: -90px calc(var(--edge) * -1) -70px -150px; background: radial-gradient(farthest-side at 100% 55%, rgb(var(--night) / .74), rgb(var(--night) / .42) 48%, transparent); }
 :is(.is-flying, .is-loading) #atlas { opacity: 0; visibility: hidden; transition: opacity .16s, visibility 0s .16s; }
 #atlas :is(button, .arcade) { pointer-events: auto; touch-action: manipulation; }
 [data-at="#/amphoreus/inside"] #scale { opacity: 0; }
@@ -189,6 +190,7 @@ body[data-at^="#/amphoreus/inside"] { --dim: rgb(244 241 234 / .84); --night: 7 
 .here .hint { margin-top: 8px; font-size: .8125rem; color: var(--dim); transition: opacity .8s; }
 .has-walked .hint { opacity: 0; }
 .ways { right: var(--edge); margin: 0; padding: 0; list-style: none; text-align: right; }
+.ways .about { padding-bottom: 4px; font-size: .8125rem; color: var(--gold); }
 .ways button { min-height: 44px; font-size: .9375rem; letter-spacing: .04em; transition: color .2s; }
 .arcade { position: absolute; inset: auto 0 0; display: flex; align-items: flex-end; gap: clamp(4px, .6vw, 11px); padding: 40px var(--edge) max(24px, env(safe-area-inset-bottom)); }
 .arch { position: relative; flex: 1 1 0; min-width: 0; max-width: 84px; height: 88px; transition: flex-grow .6s var(--out), height .6s var(--out); }
@@ -222,10 +224,12 @@ body[data-at^="#/amphoreus/inside"] { --dim: rgb(244 241 234 / .84); --night: 7 
 @media (max-width: 900px) {
   .arcade { overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; gap: 9px; touch-action: pan-x; } .arcade::-webkit-scrollbar { display: none; }
   #atlas .arcade .arch { touch-action: pan-x; flex: 0 0 56px; height: 86px; } #atlas .arcade .arch[aria-checked="true"] { flex-basis: 82px; height: 122px; }
-  .here { right: var(--edge); max-width: none; bottom: calc(max(24px, env(safe-area-inset-bottom)) + 188px); } .ways { left: var(--edge); bottom: calc(max(24px, env(safe-area-inset-bottom)) + 138px); display: flex; gap: 20px; overflow-x: auto; scrollbar-width: none; white-space: nowrap; pointer-events: auto; } .ways::-webkit-scrollbar { display: none; }
-  .ways button { font-size: .875rem; color: var(--dim); }
 }
-@media (max-height: 520px) { .here, .ways { bottom: 112px; } .arch { height: 60px; } #atlas .arcade .arch { height: 58px; } #atlas .arcade .arch[aria-checked="true"], .arch[aria-checked="true"] { height: 80px; } .here .hint { display: none; } .here h1 { font-size: 2rem; } #atlas .arcade { padding-top: 24px; } }
+@media (max-width: 900px) and (min-height: 521px) {
+  .here { right: var(--edge); max-width: none; bottom: calc(max(24px, env(safe-area-inset-bottom)) + 188px); } .ways { left: var(--edge); bottom: calc(max(24px, env(safe-area-inset-bottom)) + 138px); display: flex; gap: 17px; overflow-x: auto; scrollbar-width: none; white-space: nowrap; pointer-events: auto; } .ways::-webkit-scrollbar { display: none; }
+  .ways::before, .ways .about { display: none; } .ways button { font-size: .8125rem; color: var(--dim); }
+}
+@media (max-height: 520px) { .here, .ways { bottom: 130px; } .ways button { min-height: 36px; } .arch { height: 60px; } #atlas .arcade .arch { height: 58px; } #atlas .arcade .arch[aria-checked="true"], .arch[aria-checked="true"] { height: 80px; } .here .hint { display: none; } .here h1 { font-size: 2rem; } #atlas .arcade { padding-top: 24px; } }
 @media (max-aspect-ratio: 1/1) { #title.is-who { left: var(--edge); bottom: 20vh; text-align: center; transform: translateY(14px); } #title.is-who.is-on { transform: none; } }
 #ask { position: fixed; z-index: 3; left: 0; right: 0; margin: 0 auto; bottom: max(clamp(18px, 6vh, 60px), env(safe-area-inset-bottom)); width: min(460px, calc(100vw - 40px)); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 14px; text-align: center; }
 #ask[hidden] { display: none; }
@@ -268,6 +272,8 @@ body[data-at^="#/amphoreus/inside"] { --dim: rgb(244 241 234 / .84); --night: 7 
   #crumbs button, #crumbs span { padding: 10px 6px; }
   #crumbs li + li::before { width: 8px; flex: none; }
   #crumbs:has(li:nth-child(5)) li:nth-last-child(n+4), #crumbs:has(li:nth-child(5)) li:nth-last-child(3)::before { display: none; }
+  #crumbs:lang(en):has(li:nth-child(4)) li:nth-last-child(n+3), #crumbs:lang(en):has(li:nth-child(4)) li:nth-last-child(2)::before { display: none; }
+  #crumbs li:not(:last-child) { flex: none; }
   #crumbs li:last-child { overflow: hidden; }
   #crumbs li:last-child span { overflow: hidden; text-overflow: ellipsis; }
   .bar .tools { flex: none; }
