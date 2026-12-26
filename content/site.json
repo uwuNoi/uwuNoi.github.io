@@ -134,18 +134,10 @@
           "zh": "它藏在深空裡，一般的方法看不見，只有透過流光憶庭的鏡子才找得到。記憶、智識、毀滅，三條命途在這裡交纏，連開拓星神阿基維利都沒有來過。",
           "en": "It is hidden in deep space, and only the mirror of the Garden of Recollection can find it. Three Paths tangle here: Remembrance, Erudition and Destruction. Not even Akivili, the Aeon of Trailblaze, ever came."
         }
-      },
-      {
-        "title": {
-          "zh": "十二泰坦",
-          "en": "The twelve Titans"
-        },
-        "text": {
-          "zh": "十二位泰坦撐起了這個世界。門徑雅努斯、律法塔蘭頓、歲月歐洛尼斯掌管命運；大地吉奧里亞、海洋法吉娜、天空艾格勒是世界的支柱；負世刻法勒、理性瑟希斯、浪漫墨涅塔帶來創生；紛爭尼卡多利、死亡塞納托斯、詭計扎格列斯帶來災厄。",
-          "en": "Twelve Titans hold this world up. Janus of Passage, Talanton of Law and Oronyx of Time govern fate. Georios of Earth, Phagousa of Ocean and Aquila of Sky are its pillars. Kephale the Worldbearer, Cerces of Reason and Mnestia of Romance bring creation. Nikador of Strife, Thanatos of Death and Zagreus of Trickery bring calamity."
-        }
-      },
-      {
+      }
+    ],
+    "inside": {
+      "okhema": {
         "title": {
           "zh": "聖城奧赫瑪",
           "en": "Okhema, the holy city"
@@ -155,7 +147,151 @@
           "en": "The Black Tide swallowed most of the world, and endless night came with it. The people who were left gathered in Okhema, where Kephale still carries the Dawn Device and keeps the city in daylight."
         }
       },
-      {
+      "titans": {
+        "title": {
+          "zh": "十二泰坦",
+          "en": "The twelve Titans"
+        },
+        "text": {
+          "zh": "十二位泰坦撐起了這個世界，各自掌管一件事。點夜空裡的星，或點下面的名字。",
+          "en": "Twelve Titans hold this world up, and each one governs something. Pick a star in the night sky, or a name below."
+        },
+        "list": [
+          {
+            "name": {
+              "zh": "雅努斯",
+              "en": "Janus"
+            },
+            "of": {
+              "zh": "門徑",
+              "en": "Passage"
+            },
+            "group": "fate"
+          },
+          {
+            "name": {
+              "zh": "塔蘭頓",
+              "en": "Talanton"
+            },
+            "of": {
+              "zh": "律法",
+              "en": "Law"
+            },
+            "group": "fate"
+          },
+          {
+            "name": {
+              "zh": "歐洛尼斯",
+              "en": "Oronyx"
+            },
+            "of": {
+              "zh": "歲月",
+              "en": "Time"
+            },
+            "group": "fate"
+          },
+          {
+            "name": {
+              "zh": "吉奧里亞",
+              "en": "Georios"
+            },
+            "of": {
+              "zh": "大地",
+              "en": "Earth"
+            },
+            "group": "pillars"
+          },
+          {
+            "name": {
+              "zh": "法吉娜",
+              "en": "Phagousa"
+            },
+            "of": {
+              "zh": "海洋",
+              "en": "Ocean"
+            },
+            "group": "pillars"
+          },
+          {
+            "name": {
+              "zh": "艾格勒",
+              "en": "Aquila"
+            },
+            "of": {
+              "zh": "天空",
+              "en": "Sky"
+            },
+            "group": "pillars"
+          },
+          {
+            "name": {
+              "zh": "刻法勒",
+              "en": "Kephale"
+            },
+            "of": {
+              "zh": "負世",
+              "en": "Worldbearing"
+            },
+            "group": "creation"
+          },
+          {
+            "name": {
+              "zh": "瑟希斯",
+              "en": "Cerces"
+            },
+            "of": {
+              "zh": "理性",
+              "en": "Reason"
+            },
+            "group": "creation"
+          },
+          {
+            "name": {
+              "zh": "墨涅塔",
+              "en": "Mnestia"
+            },
+            "of": {
+              "zh": "浪漫",
+              "en": "Romance"
+            },
+            "group": "creation"
+          },
+          {
+            "name": {
+              "zh": "尼卡多利",
+              "en": "Nikador"
+            },
+            "of": {
+              "zh": "紛爭",
+              "en": "Strife"
+            },
+            "group": "calamity"
+          },
+          {
+            "name": {
+              "zh": "塞納托斯",
+              "en": "Thanatos"
+            },
+            "of": {
+              "zh": "死亡",
+              "en": "Death"
+            },
+            "group": "calamity"
+          },
+          {
+            "name": {
+              "zh": "扎格列斯",
+              "en": "Zagreus"
+            },
+            "of": {
+              "zh": "詭計",
+              "en": "Trickery"
+            },
+            "group": "calamity"
+          }
+        ]
+      },
+      "journey": {
         "title": {
           "zh": "逐火之旅",
           "en": "The Flame-Chase Journey"
@@ -165,7 +301,7 @@
           "en": "People with golden blood are called Chrysos Heirs. Aglaea, Tribbie, Mydei, Castorice, Anaxa, Hyacine, Cipher, Phainon and others set out one after another to win back the twelve Coreflames and return them to the Vortex of Genesis, so the world could begin again. They call it Era Nova."
         }
       }
-    ],
+    },
     "spoilers": [
       {
         "title": {

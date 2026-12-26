@@ -1,4 +1,4 @@
-export const UNIVERSE = ['universe'];
+export const UNIVERSE = ['universe'], INSIDE = ['amphoreus', 'inside'], PLACES = ['okhema', 'titans', 'journey'];
 const isUniverse = (path) => path[0] === UNIVERSE[0];
 export const depthOf = (path) => (isUniverse(path) ? -1 : path.length);
 
@@ -6,6 +6,7 @@ export function nearestPath(parts, { sections, projectIds }) {
   if (isUniverse(parts)) return UNIVERSE;
   if (!sections.includes(parts[0])) return [];
   if (parts[0] === 'projects' && projectIds.includes(parts[1])) return ['projects', parts[1]];
+  if (parts[0] === INSIDE[0] && parts[1] === INSIDE[1]) return PLACES.includes(parts[2]) ? [...INSIDE, parts[2]] : INSIDE;
   return [parts[0]];
 }
 

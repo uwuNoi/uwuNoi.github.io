@@ -45,3 +45,6 @@ export function seeded(seed) {
 }
 export const gauss = (rnd) => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(6.2832 * rnd());
 export const smooth = (a, b, v) => { const x = Math.min(1, Math.max(0, (v - a) / (b - a))); return x * x * (3 - 2 * x); };
+
+export const film = (hex) => [16, 8, 0].map((shift) => { const y = (((hex >> shift) & 255) / 255) ** 2.2, a = 2.51 - 2.43 * y, b = 0.03 - 0.59 * y; return (Math.sqrt(b * b + 0.56 * a * y) - b) / (2 * a) / 0.66; });
+export const ink = (hex) => `vec3(${film(hex).map((v) => v.toFixed(5))})`;

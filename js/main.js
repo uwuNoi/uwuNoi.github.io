@@ -1,7 +1,7 @@
 import { loadFiles, parseContent, sectionsOf } from './content.js';
 import { chooseLang, t } from './i18n.js';
 import { startOpening } from './opening.js';
-import { UNIVERSE, depthOf, parentPath, parseHash, samePath, toHash } from './router.js';
+import { INSIDE, UNIVERSE, depthOf, parentPath, parseHash, samePath, toHash } from './router.js';
 import { createUI, markForCanvas, wordmark } from './ui.js';
 
 const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -43,7 +43,7 @@ let path = parseHash(location.hash, known).path;
 let canvas = document.getElementById('sky'), canMap = true, view = 'map', scene = null, stale = false, moving = false, byKeyboard = false, leaving = null;
 
 const go = (next) => { if (!samePath(next, path)) location.hash = toHash(next); };
-const ui = createUI({ content, sections, go, hover: (key) => scene?.setHover(key), replay: reduced ? null : () => scene?.replay() });
+const ui = createUI({ content, sections, go, hover: (key) => scene?.setHover(key), replay: reduced ? null : () => scene?.replay(), pickTitan: (i) => scene?.setTitan(i) });
 const render = () => { ui.render({ path, lang, view, hasMap: canMap }); ui.el.edit.classList.toggle('is-signin', canSignIn); ui.el.edit.textContent = t(lang, canSignIn ? 'signIn' : editor?.on ? 'done' : 'edit'); ui.el.edit.hidden = !(canSignIn || store?.canEdit) || !scene || view === 'list' || failed; widths.clear(); };
 const canSignIn = !!login?.ready && !store;
 let editor = null;
@@ -67,7 +67,7 @@ function onState(s) {
   moving = s.moving;
   body.classList.toggle('is-flying', moving);
   body.dataset.state = moving ? 'flying' : 'idle';
-  if (moving) { if (leaving) ui.renderCrumbs(path, true); return; }
+  if (moving) { if (leaving) ui.renderCrumbs(path, leaving[0] !== INSIDE[0]); return; }
   if (!samePath(s.path, path)) {
     leaving = path;
     path = s.path;
@@ -87,17 +87,17 @@ function onState(s) {
 
 function onFrame(where, { depth, section }) {
   ui.showScale(depth, section);
-  const here = depthOf(path);
+  const here = depthOf(path), under = `${path.join('/')}/`;
   for (const [key, el] of ui.marks) {
     const at = key === 'galaxy' ? -1 : key.split('/').length - 1;
-    const on = !moving && at === here && (at < 1 || path[0] === 'projects');
+    const on = !moving && at === here && (at < 1 || key.startsWith(under));
     if (el.classList.contains('is-on') !== on) el.classList.toggle('is-on', on);
     const p = on && where(key);
     if (!p) continue;
     el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`;
     const r = Math.round(Math.max(24, p.r));
     if (el.dataset.r !== String(r)) { el.dataset.r = r; el.style.setProperty('--r', `${r}px`); el.style.setProperty('--drop', `${p.ring ? Math.round(r * 0.62) : 6}px`); }
-    if (at === 1) {
+    if (at === 1 && path[0] === 'projects') {
       if (!widths.has(key)) widths.set(key, el.firstElementChild.offsetWidth / 2 + 10);
       const half = widths.get(key), n = Math.round(Math.max(half - p.x, 0) + Math.min(innerWidth - half - p.x, 0));
       if (el.dataset.n !== String(n)) { el.dataset.n = n; el.style.setProperty('--nudge', `${n}px`); }
@@ -145,7 +145,7 @@ ui.el.lang.addEventListener('click', () => { lang = lang === 'zh' ? 'en' : 'zh';
 ui.el.skip.addEventListener('click', () => scene?.skip());
 ui.el.ask.querySelector('.open').addEventListener('click', () => scene?.begin());
 ui.el.ask.querySelector('.is-later').addEventListener('click', () => go([]));
-ui.el.dive.addEventListener('click', () => { if (reduced) go(UNIVERSE); else scene?.dive(); });
+ui.el.dive.addEventListener('click', () => { if (path[0] === INSIDE[0] && path.length === 1) go(INSIDE); else if (reduced) go(UNIVERSE); else scene?.dive(); });
 function setView(next) {
   view = next;
   if (view === 'list') { scene?.pause(); render(); ui.scrollList(path); } else if (!scene) { ui.notify(''); lost.length = 0; rebuild(); } else { render(); scrollTo(0, 0); ui.notify(''); scene.jumpTo(path); scene.start(); }
@@ -206,7 +206,7 @@ async function rebuild() {
     scene = (await loadScene).createScene(canvas, options());
     const made = scene; render();
     await made.prepare((p) => loader.style.setProperty('--p', p));
-    if (path[0] === 'unknown') await made.warm();
+    await made.ready(path);
     if (mine !== build) return;
     made.setWide(!!editor?.on); made.update(sections, content.projects); made.jumpTo(path); made.start();
     body.classList.remove('is-loading');
@@ -222,7 +222,7 @@ else {
     scene = createScene(canvas, options());
     render();
     await scene.prepare((p) => { loader.style.setProperty('--p', p); opening?.progress(0.15 + 0.85 * p); });
-    if (path[0] === 'unknown') await scene?.warm();
+    await scene?.ready(path);
     if (mine === build) await opening?.finish();
     if (mine === build) {
       scene.jumpTo(path);

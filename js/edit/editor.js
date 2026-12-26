@@ -1,7 +1,7 @@
 import { cleanContact, describe } from '../contacts.js';
 import { shown } from '../content.js';
 import { brand, h, wordmark } from '../ui.js';
-import { createDraft } from './draft.js';
+import { catchUp, createDraft } from './draft.js';
 import { shrink } from './image.js';
 import { WORDS } from './words.js';
 
@@ -196,8 +196,13 @@ export function createEditor({ store, raw, ui, show, go, render, wide, app }) {
         parts(['sections'], 'part'));
       if (key === 'unknown') return h('div', { class: 'entry' }, h('h1', { tabindex: '-1' }, ui.nameOf(['unknown'])), both('p', null, ['unknown', 'lead'], 'unknownLead', { cls: 'lead', lines: true }), parts(['unknown', 'sections'], 'unknown-part'),
         field('link', draft.get(null, ['unknown', 'link']) ?? '', (v) => draft.set(null, ['unknown', 'link'], v.trim()), { label: w('open'), inputmode: 'url', placeholder: w('openHint') }));
-      if (key === 'amphoreus') return h('div', { class: 'entry' }, h('h1', { tabindex: '-1' }, ui.nameOf(['amphoreus'])), both('p', null, ['amphoreus', 'lead'], 'unknownLead', { cls: 'lead', lines: true }), parts(['amphoreus', 'sections'], 'amphoreus-part'),
-        h('p', { class: 'ending' }, w('ending')), parts(['amphoreus', 'spoilers'], 'amphoreus-ending'));
+      if (key === 'amphoreus') return h('div', { class: 'entry' }, h('h1', { tabindex: '-1' }, ui.nameOf(['amphoreus'])), both('p', null, ['amphoreus', 'lead'], 'unknownLead', { cls: 'lead', lines: true }), parts(['amphoreus', 'sections'], 'amphoreus-part'));
+      if (key.startsWith('amphoreus/')) {
+        const place = key.split('/')[2], at = ['amphoreus', 'inside', place];
+        return h('div', { class: 'entry' }, both('h1', null, [...at, 'title'], 'title'), both('p', null, [...at, 'text'], 'partText', { cls: 'lead', lines: true }),
+          place === 'titans' && h('ol', { class: 'parts' }, (draft.get(null, [...at, 'list']) ?? []).map((_, i) => h('li', {}, both('h2', null, [...at, 'list', i, 'name'], 'titanName'), both('p', null, [...at, 'list', i, 'of'], 'titanOf')))),
+          place === 'journey' && [h('p', { class: 'ending' }, w('ending')), parts(['amphoreus', 'spoilers'], 'amphoreus-ending')]);
+      }
       if (key === 'contact') return h('div', { class: 'entry' }, h('h1', { tabindex: '-1' }, ui.nameOf(['contact'])), adder(), h('ol', { class: 'links' }, draft.contacts().map(contactRow)));
       const id = key.split('/')[1], p = id && app.content.projects.find((x) => x.id === id);
       if (!p) return null;
@@ -245,7 +250,7 @@ export function createEditor({ store, raw, ui, show, go, render, wide, app }) {
     offerDraft() {
       const old = kept();
       if (!old?.raw?.site || !Array.isArray(old.raw.projects)) { keep(null); return; }
-      for (const k of ['amphoreus', 'unknown']) if (draft.raw.site[k]) old.raw.site[k] ??= draft.raw.site[k];
+      catchUp(old.raw.site, draft.raw.site);
       draft.replace(old.raw); const dirty = draft.dirty; draft.reset();
       if (!dirty) { keep(null); return; }
       say(old.rev === store.rev ? 'draft' : 'draftOld', { actions: [['discard', () => { keep(null); say(null); }], ['putBack', () => { draft.replace(old.raw); say(null); paint(true); if (!on) this.toggle(); }]] });

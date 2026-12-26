@@ -1,13 +1,10 @@
 import * as THREE from '../../vendor/three/three.min.js';
-import { NOISE, gauss, seeded, smooth } from './glsl.js';
+import { NOISE, film, gauss, ink, seeded, smooth } from './glsl.js';
 import { createPoints } from './points.js';
 
 export const RING_END = 10;
 const T = { lock: 1.1, crack: 2.9, burst: 4.1 };
 const K = 0.00414, TURN = Math.PI * 2, LOOP = 20;
-
-const film = (hex) => [16, 8, 0].map((shift) => { const y = (((hex >> shift) & 255) / 255) ** 2.2, a = 2.51 - 2.43 * y, b = 0.03 - 0.59 * y; return (Math.sqrt(b * b + 0.56 * a * y) - b) / (2 * a) / 0.66; });
-const ink = (hex) => `vec3(${film(hex).map((v) => v.toFixed(5))})`;
 
 const PATH = [
   [0, 0, 10, 8, 0.84], [79, 83, 14, 13, 0.62], [161, 152, 20, 20.5, 0.6], [258, 196, 10, 32, 0.68], [319, 177, -10, 28, 0.7], [339, 108, -30, 21.5, 0.62], [321, 24, -30, 18, 0.48],

@@ -34,9 +34,9 @@ export function planetPosition(i, total, angle) {
 }
 export const orbitRadius = (i, total) => Math.hypot(...planetPosition(i, total, 0));
 
-const EXPONENTS = { projects: [25, 21, 12.5, 7.3, 0], about: [25, 21, 11.2, 8, 4], contact: [25, 21, 9.6, 7, 3], amphoreus: [25, 21, 8.9, 5, 0], unknown: [25, 21, 7.3, 3, 0] };
+const EXPONENTS = { projects: [25, 21, 12.5, 7.3, 0], about: [25, 21, 11.2, 8, 4], contact: [25, 21, 9.6, 7, 3], amphoreus: [25, 21, 8.9, 4.3, 3, 0], unknown: [25, 21, 7.3, 3, 0] };
 export function scaleExponent(depth, section = 'projects') {
-  const e = EXPONENTS[section] || EXPONENTS.projects, x = clamp(depth + 1, 0, 4), i = Math.min(3, Math.floor(x));
+  const e = EXPONENTS[section] || EXPONENTS.projects, x = clamp(depth + 1, 0, e.length - 1), i = Math.min(e.length - 2, Math.floor(x));
   return e[i] + (e[i + 1] - e[i]) * (x - i);
 }
 

@@ -11,6 +11,18 @@ export function newId(ids) {
   return `project-${n}`;
 }
 
+export function catchUp(old, now) {
+  for (const k of ['amphoreus', 'unknown']) if (now[k]) old[k] ??= copy(now[k]);
+  const a = old.amphoreus;
+  if (!a || a.inside || !now.amphoreus?.inside) return;
+  a.inside = copy(now.amphoreus.inside);
+  a.sections = (Array.isArray(a.sections) ? a.sections : []).filter((s) => {
+    const place = Object.values(a.inside).find((p) => p.title?.zh && p.title.zh === s?.title?.zh);
+    if (place) { place.title = s.title; place.text = s.text; }
+    return !place;
+  });
+}
+
 export function createDraft(raw) {
   let saved = copy(raw), now = copy(raw);
   const target = (id) => (id === null ? now.site : now.projects.find((p) => p.id === id));
