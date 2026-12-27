@@ -1,12 +1,12 @@
 import { add, createClay, cross, unit } from './clay.js';
 import { COATS } from './coat.js';
+import { fuse } from './folk.js';
 
 const { sin, cos, PI, abs, min, max } = Math, BOTH = [-1, 1], TAU = PI * 2, mix = (a, b, t) => a + (b - a) * t, tone = (a, b, t) => a.map((x, i) => mix(x, b[i], min(1, max(0, t))));
 const BONE = [0.93, 0.82, 0.64], WINE = [0.36, 0.05, 0.08], UMBER = [0.2, 0.06, 0.06], WHITE = [0.97, 0.95, 0.96], NIGHT = [0.05, 0.05, 0.12];
 const spin = (at, axis, up, prof, squash, n = 22) => { const z = unit(axis), x = unit(cross(up, z)), y = cross(z, x); return prof.map(([r, d]) => Array.from({ length: n + 1 }, (_, j) => { const a = (j / n) * TAU; return add(add(add(at, z, d), x, sin(a) * r * squash), y, cos(a) * r); })); };
 const fan = (at, ends, edge) => ends.map((_, i) => i).flatMap((i) => (i === ends.length - 1 ? [ends[i]] : [0, 1, 2, 3].map((k) => { const t = k / 4, m = ends[i].map((x, j) => mix(x, ends[i + 1][j], t)), q = 1 - edge * sin(t * PI); return at.map((x, j) => mix(x, m[j], q)); }))).map((tip) => [0, 0.34, 0.68, 0.9, 1].map((t) => { const p = at.map((x, j) => mix(x, tip[j], t)); p[2] -= 0.012 * sin(t * PI); return p; }));
 
-const fuse = (...all) => { const attrs = {}, index = []; let from = 0; for (const k in all[0].attrs) { const n = all[0].attrs[k][1], a = new Float32Array(all.reduce((s, m) => s + m.attrs[k][0].length, 0)); let at = 0; for (const m of all) { a.set(m.attrs[k][0], at); at += m.attrs[k][0].length; } attrs[k] = [a, n]; } for (const m of all) { for (const i of m.index) index.push(i + from); from += m.attrs.position[0].length / 3; } return { attrs, index: Uint32Array.from(index) }; };
 
 export function chimera(fine, name) {
   const T = COATS[name], h = createClay({ soft: 0.03, joint: 0.02 }), c = createClay({ soft: 0.03, joint: 0.02 }), d = createClay({ soft: 0.02, joint: 0.02 }), fur = { c: T.fur, gloss: 0.05 }, pale = { c: T.cream, gloss: 0.05 }, thin = { gloss: 0.1, ao: 1, shut: true };
