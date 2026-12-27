@@ -2,6 +2,9 @@ import { t } from './i18n.js';
 import { titleOf } from './scene/tour/names.js';
 
 const START = 9000, STALL = 15000;
+const KINDS = { webm: 'video/webm; codecs="av01.0.12M.10, opus"', mp4: 'video/mp4; codecs="avc1.640033, mp4a.40.2"' };
+let order = ['mp4', 'webm'];
+navigator.mediaCapabilities?.decodingInfo({ type: 'file', video: { contentType: 'video/webm; codecs="av01.0.12M.10"', width: 2560, height: 1440, bitrate: 6e6, framerate: 60 } }).then((r) => { if (r.supported && r.smooth && r.powerEfficient) order = ['webm', 'mp4']; }).catch(() => {});
 const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } }, save = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 
 export function createFilm(h, { base = 'video/', onclose } = {}) {
@@ -11,9 +14,9 @@ export function createFilm(h, { base = 'video/', onclose } = {}) {
   const wide = () => innerWidth >= innerHeight, lost = () => { console.warn('開場片沒有播成'); close(); };
   function load() {
     const next = wide() ? 'wide' : 'tall'; if (film && shape === next && !film.error) return film; film?.remove(); shape = next; spare = null; at = -1; lit = false;
-    film = h('video', { playsinline: true, preload: 'auto', disablepictureinpicture: true, tabindex: '-1' }, ...['webm', 'mp4'].map((kind) => h('source', { src: `${base}film-${next}.${kind}`, type: `video/${kind}` }))); const mine = film; root.prepend(film);
+    film = h('video', { playsinline: true, preload: 'auto', disablepictureinpicture: true, tabindex: '-1' }, ...order.map((kind) => h('source', { src: `${base}film-${next}.${kind}`, type: KINDS[kind] }))); const mine = film; root.prepend(film);
     film.lastChild.addEventListener('error', () => { if (mine === film && open) lost(); else if (mine === film) { film.remove(); film = null; bad = true; } });
-    film.addEventListener('error', () => { if (mine !== film || !open) return; const rest = `${base}film-${next}.mp4`; if (spare || film.currentSrc.endsWith('.mp4')) { lost(); return; } const from = film.currentTime; spare = rest; film.replaceChildren(); film.src = rest; film.currentTime = from; play(); });
+    film.addEventListener('error', () => { if (mine !== film || !open) return; const rest = `${base}film-${next}.${film.currentSrc.endsWith('.mp4') ? 'webm' : 'mp4'}`; if (spare) { lost(); return; } const from = film.currentTime; spare = rest; film.replaceChildren(); film.src = rest; film.currentTime = from; play(); });
     film.addEventListener('ended', () => { if (mine === film) close(); }); film.addEventListener('playing', () => { moved = performance.now(); lit = true; root.classList.add('is-lit'); }); film.addEventListener('resize', fit); film.addEventListener('click', () => { held = !film.paused; if (held) film.pause(); else play(); });
     info ??= fetch(`${base}film.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null); info.then((j) => { info = Object.assign(Promise.resolve(j), { cards: j?.cards ?? [] }); if (j?.back) root.style.setProperty('--back', j.back); }); if (!art) import('./emblems.js').then((m) => { art = m; }).catch((e) => console.warn('字卡沒有載入', e));
     return film;
