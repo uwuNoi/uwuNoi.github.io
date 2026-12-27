@@ -6,6 +6,7 @@ export const PLACE_NAMES = {
   aedes: ['哀麗秘榭', 'Aedes Elysiae'], warbling: ['「酣歌海垠」斯緹科西亞', '“Warbling Shores” Styxia'], radiant: ['「輝痕聖林」神悟樹庭', '“Radiant Scarwood” Grove of Epiphany'],
   universal: ['「全世矩陣」無名泰坦大墓', '“Universal Matrix” Great Tomb of the Nameless Titan'], nightmare: ['「災夢餘溫」無名泰坦大墓', '“Nightmare’s Echo” Great Tomb of the Nameless Titan'], memortis: ['「葬憶彼岸」時光歸墟', '“Memortis Shore” Ruins of Time'], vortex: ['創世渦心', 'Vortex of Genesis'], eternal: ['「歲月彼岸」一頁永恆', '“Beyond Time” An Eternal Page'],
 };
+export const ORDER = Object.keys(PLACE_NAMES);
 export const HEIRS = {
   aglaea: ['阿格萊雅', '黃金的織者', 'Aglaea', 'Weaver of Gold'], mydei: ['萬敵', '亡國的王儲', 'Mydei', 'The Last Prince'], tribbie: ['緹寶', '命運的三子', 'Tribbie', 'Triplets of Fate'], anaxa: ['那刻夏', '歿世的學士', 'Anaxa', 'Demised Scholar'],
   castorice: ['遐蝶', '死蔭的侍女', 'Castorice', 'Servant of Death'], hyacine: ['風堇', '搖光的醫師', 'Hyacine', 'Healer of Light'], cipher: ['賽飛兒', '捷足的羈客', 'Cipher', 'Fleet-Footed Traveler'], phainon: ['白厄', '無名的英雄', 'Phainon', 'The Nameless Hero'],

@@ -7,7 +7,7 @@ let order = ['mp4', 'webm'];
 navigator.mediaCapabilities?.decodingInfo({ type: 'file', video: { contentType: 'video/webm; codecs="av01.0.12M.10"', width: 2560, height: 1440, bitrate: 6e6, framerate: 60 } }).then((r) => { if (r.supported && r.smooth && r.powerEfficient) order = ['webm', 'mp4']; }).catch(() => {});
 const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } }, save = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 
-export function createFilm(h, { base = 'video/', onclose } = {}) {
+export function createFilm(h, { base = 'video/', onclose, onend } = {}) {
   const names = h('div', { class: 'cast pop', role: 'img' }), sound = h('button', { type: 'button', class: 'sound', onclick: () => { film.muted = !film.muted; save('sound', film.muted ? 'off' : 'on'); if (film.paused) film.play().catch(() => {}); write(); } }, h('i', { 'aria-hidden': 'true' }), h('span', {})), skip = h('button', { type: 'button', class: 'leave', onclick: () => close() }), wait = h('p', { class: 'wait', role: 'status' });
   const root = h('dialog', { class: 'reel', tabindex: '-1' }, names, wait, h('div', { class: 'reel-keys' }, sound, skip)); document.body.append(root);
   let film = null, shape = '', lang = 'zh', art = null, info = null, spare = null, open = false, held = false, raf = 0, moved = 0, at = -1, drawn = '', lit = false, bad = false;
@@ -35,7 +35,7 @@ export function createFilm(h, { base = 'video/', onclose } = {}) {
   }
   function close(quiet) {
     if (!open) return; open = false; cancelAnimationFrame(raf); film?.pause(); names.replaceChildren(); names.removeAttribute('aria-label'); drawn = ''; if (!quiet) onclose?.();
-    root.classList.add('is-closing'); const end = () => { if (open) return; root.classList.remove('is-closing', 'is-lit', 'is-waiting'); root.close(); if (film) { film.remove(); film.replaceChildren(); film.removeAttribute('src'); film.load(); film = null; } }; if (quiet) end(); else setTimeout(end, 480);
+    root.classList.add('is-closing'); const end = () => { if (open) return; root.classList.remove('is-closing', 'is-lit', 'is-waiting'); root.close(); if (film) { film.remove(); film.replaceChildren(); film.removeAttribute('src'); film.load(); film = null; } if (!quiet) onend?.(); }; if (quiet) end(); else setTimeout(end, 480);
   }
   root.addEventListener('cancel', (e) => { e.preventDefault(); close(); }); addEventListener('resize', () => { if (open) fit(); });
   root.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); close(); } else if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); film?.click(); } });

@@ -33,11 +33,11 @@ export function wordmark(name) {
   return svg;
 }
 
-export function createUI({ content, sections, go, hover, replay, refilm, pickTitan, select, hint, turn, back, tale }) {
+export function createUI({ content, sections, go, hover, replay, refilm, pickTitan, select, hint, turn, back, reduced }) {
   const $ = (id) => document.getElementById(id);
   let { site, projects } = content;
   const el = { crumbs: $('crumbs'), path: $('path'), caption: $('caption'), marks: $('marks'), panels: $('panels'), list: $('list'), dive: $('dive'), skip: $('skip'), ask: $('ask'), map: $('map'), scale: $('scale').firstElementChild, view: $('view'), lang: $('lang'), edit: $('edit'), notice: $('notice') };
-  const marks = new Map(), panels = new Map(), menu = createMenu($('atlas'), h, { select, hint, turn, back, tale, go, replay: refilm });
+  const marks = new Map(), panels = new Map(), menu = createMenu($('atlas'), h, { select, hint, turn, back, go, replay: refilm, reduced });
   let lang = 'zh', build = null, marked = '', titan = -1;
 
   const nameOf = (path) => {
