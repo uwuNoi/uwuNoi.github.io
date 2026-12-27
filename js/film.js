@@ -26,7 +26,7 @@ export function createFilm(h, { base = 'video/', onclose, onend } = {}) {
     const next = wide() ? 'wide' : 'tall'; if (!open || !film || next === shape) return; const mine = film, from = film.currentTime, rest = film.paused, kind = film.currentSrc.endsWith('.webm') ? 'webm' : 'mp4';
     shape = next; spare = null; film.replaceChildren(); film.addEventListener('loadedmetadata', () => { if (mine === film) film.currentTime = from; }, { once: true }); film.src = `${base}film-${next}.${kind}`; if (!rest) play();
   }
-  function fit() { if (!film?.videoWidth) return; const k = innerWidth / innerHeight / (film.videoWidth / film.videoHeight); root.classList.toggle('is-full', k > 0.87 && k < 1.15); }
+  function fit() { if (!film?.videoWidth) return; const k = innerWidth / innerHeight / (film.videoWidth / film.videoHeight); root.classList.toggle('is-full', k > 0.87 && k < 1.15); root.classList.toggle('is-low', k <= 0.87); root.classList.toggle('is-slim', k >= 1.15); }
   function write() { root.setAttribute('aria-label', t(lang, 'filmLabel')); skip.textContent = t(lang, 'skip'); wait.textContent = t(lang, 'loading'); if (film) { sound.lastChild.textContent = t(lang, film.muted ? 'soundOn' : 'soundOff'); sound.classList.toggle('is-off', film.muted); } drawn = ''; }
   async function play() {
     const mine = film; held = false; moved = performance.now();
