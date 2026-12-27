@@ -51,7 +51,7 @@ const film = reduced ? null : createFilm(h, { onclose: () => { if (!again) scene
 const land = () => { if (!landing || moving || view !== 'map' || film.root.open) return; landing = false; ui.focusPlace(path); };
 const showFilm = (more = false) => { told = true; again = more; if (film?.open(more)) scene?.pause(); };
 const ui = createUI({ content, sections, go, hover: (key) => scene?.setHover(key), replay: reduced ? null : () => scene?.replay(), refilm: film && (() => showFilm(true)), pickTitan: (i) => scene?.setTitan(i), select: (name) => name && scene?.select(name), hint: (name) => scene?.hint(name), turn: (on) => scene?.turn(on), back: () => !!scene?.back(), reduced });
-const gaze = createGaze(h, { reduced, onrow: (on) => ui.el.marks.classList.toggle('is-row', on) }); document.getElementById('map').prepend(gaze.root);
+const gaze = createGaze(h, { reduced, onrow(on, two) { ui.el.marks.classList.toggle('is-row', on); ui.el.marks.classList.toggle('is-two', two); } }); document.getElementById('map').prepend(gaze.root);
 const render = () => { ui.render({ path, lang, view, hasMap: canMap }); film?.render(lang); ui.el.edit.classList.toggle('is-signin', canSignIn); ui.el.edit.textContent = t(lang, canSignIn ? 'signIn' : editor?.on ? 'done' : 'edit'); ui.el.edit.hidden = !(canSignIn || store?.canEdit) || !scene || view === 'list' || failed; widths.clear(); };
 const canSignIn = !!login?.ready && !store;
 let editor = null;

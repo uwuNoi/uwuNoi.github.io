@@ -11,7 +11,7 @@ export function createGaze(h, { reduced = false, onrow } = {}) {
   const list = (p) => (p === 'titans' ? [picked < 0 ? ALL : TITANS[picked]] : WALKS[p]);
   function pose(s, age, { w: cw, h: ch, qx, qy, still }) {
     const narrow = side === 0, u = still ? 0 : age / STAY, d = s.look.way % 2 ? 1 : -1, right = narrow ? 1 : Math.min(1, 1 - side / cw + 0.05);
-    if (s.look.all) return { box: narrow ? [-0.1, 1.1, 60 / ch, Math.max(200, high * 0.48 - 158) / ch] : [-0.015, 1 - side / cw, 0.08, 0.86], whole: true, soft: 0.16, sx: qx * 0.012, sy: qy * 0.008 };
+    if (s.look.all) return { box: narrow ? [-0.1, 1.1, 60 / ch, Math.max(200, high * 0.48 - 158) / ch] : [cw < 1000 ? 0.03 : -0.015, 1 - side / cw, 0.08, 0.86], whole: true, soft: 0.16, sx: qx * 0.012, sy: qy * 0.008 };
     return { box: [0, right, 0, 1], soft: narrow ? 0 : -0.3, x: s.look.x + d * 0.035 * (u - 0.5), y: 0.5, zoom: 1.04 + 0.05 * Math.min(u, 2), walk: still ? 0 : 0.01 + 0.04 * Math.min(u, 1.6), sx: d * 0.03 * (Math.min(u, 2) - 0.5) + qx * 0.03, sy: qy * 0.02 };
   }
   function look(i) {
@@ -21,8 +21,8 @@ export function createGaze(h, { reduced = false, onrow } = {}) {
   function frame(dt) { if (pending) waited += dt; else if (!reduced && !view.passing && list(place).length > 1 && view.since > STAY) look(at + 1); }
   function set(next) { if (next === place) return; place = next; look(0); }
   function lay(dt) {
-    const rows = side === 0 || picked >= 0, k = fresh ? 1 : 1 - Math.exp(-dt * 7), wide = w - side; if (rows !== row) { row = rows; onrow?.(rows); } fresh = false;
-    const two = side === 0 || (wide * 0.92) / 12 < 48, n = two ? 6 : 12, gap = Math.min(side ? 64 : 62, (wide * 0.94) / n), base = side ? high - 122 : high * 0.48 - 78;
+    const rows = side === 0 || picked >= 0, k = fresh ? 1 : 1 - Math.exp(-dt * 7), wide = w - side, two = side === 0 || (wide * 0.92) / 12 < 48, now = rows ? 1 + two : 0; if (now !== row) { row = now; onrow?.(rows, rows && two); } fresh = false;
+    const n = two ? 6 : 12, gap = Math.min(side ? 64 : 62, (wide * 0.94) / n), base = side ? high - 122 : high * 0.48 - 78;
     spots.forEach((s, i) => { const p = rows ? { x: wide / 2 + ((i % n) - (n - 1) / 2) * gap, y: base - (two && i < 6 ? 54 : 0), r: 24 } : view.id === ALL[0] ? view.spot(...SKY[i]) : null; if (!p) return; const r = p.r ?? Math.max(24, p.k * 0.052); s.x += (p.x - s.x) * k; s.y += (p.y - s.y) * k; s.r += (r - s.r) * k; });
   }
   return {
