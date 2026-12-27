@@ -31,7 +31,7 @@ export function createTour(h, { change, busy, reduced = false }) {
     if (!ok || mine !== turn) return; loading = false; ahead(list[lap + 1] ?? list[0], spots()[0]?.[0]); settle(mine, [...list, spots()[0]?.[0]]);
   }
   function begin() { if (!open || at >= 0 || spots().every((s) => bad.has(s[0]))) return; const held = root.contains(document.activeElement); pause(false); auto = true; change({ walking: true }); jump(0); if (held) name.focus({ preventScroll: true }); }
-  function home() { const held = deck.contains(document.activeElement) || stop.contains(document.activeElement); at = -1; auto = false; keys(); tell(); if (held) enter.focus({ preventScroll: true }); change({ walking: false }); wide(0); }
+  function home() { const held = deck.contains(document.activeElement) || stop.contains(document.activeElement); at = -1; auto = false; keys(); tell(); change({ walking: false }); if (held) enter.focus({ preventScroll: true }); wide(0); }
   function step(d) { if (!open) return; if (at < 0) { if (d > 0) begin(); else change({ turn: -1 }); } else if (at + d < 0) home(); else jump(at + d, d); }
   function pause(on) { paused = on; hold.classList.toggle('is-paused', on); hold.setAttribute('aria-label', t(lang, on ? 'play' : 'pause')); }
   function frame(dt) {
@@ -43,9 +43,9 @@ export function createTour(h, { change, busy, reduced = false }) {
   root.addEventListener('pointerup', (e) => { if (!down) return; const dx = e.clientX - down[0], dy = e.clientY - down[1]; down = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) step(dx < 0 ? 1 : -1); else if (at < 0 && Math.hypot(dx, dy) < 8) begin(); });
   return {
     root, step, begin, home, pause, get walking() { return at >= 0; }, get isOpen() { return open; }, get map() { return map; }, get at() { return at; }, get view() { return view; },
-    ready: (m) => view.load(m), toggle() { if (at >= 0 && !reduced) pause(!paused); },
+    ready(m) { if (!open) view.keep([m]); return view.load(m); }, toggle() { if (at >= 0 && !reduced) pause(!paused); },
     wheel(d) { const now = performance.now(); if (view.passing || now < calm || Math.abs(d) < 0.01) return; calm = now + 700; if (d > 0) step(1); else if (at < 0) change({ leave: true }); else step(-1); },
-    open(m, l, go = false) { lang = l; if (open && m === map) return; const held = root.contains(document.activeElement); map = m; at = -1; auto = go && !reduced && !paused; if (!open) { open = true; paused = false; root.hidden = false; view.start(); } keys(); tell(); if (held) enter.focus({ preventScroll: true }); change({ walking: false }); wide(0); },
+    open(m, l, go = false) { lang = l; if (open && m === map) return; const held = root.contains(document.activeElement); map = m; at = -1; auto = go && !reduced && !paused; if (!open) { open = true; paused = false; root.hidden = false; view.start(); } keys(); tell(); change({ walking: false }); if (held) enter.focus({ preventScroll: true }); wide(0); },
     render(l) { lang = l; if (!open) return; keys(); tell(); if (at >= 0) stay = time(spots()[at]); },
     close() { if (!open) return; open = false; turn++; at = -1; paused = auto = loading = false; drawn = ''; root.hidden = true; root.classList.remove('is-walking', 'is-late'); stop.hidden = true; bad.clear(); view.stop(); view.clear(); },
   };
