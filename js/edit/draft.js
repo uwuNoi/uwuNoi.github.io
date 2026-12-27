@@ -14,6 +14,7 @@ export function newId(ids) {
 export function catchUp(old, now) {
   for (const k of ['amphoreus', 'unknown']) if (now[k]) old[k] ??= copy(now[k]);
   const a = old.amphoreus;
+  for (const k of ['maps', 'heirs']) if (a && now.amphoreus?.[k]) a[k] ??= copy(now.amphoreus[k]);
   if (!a || a.inside || !now.amphoreus?.inside) return;
   a.inside = copy(now.amphoreus.inside);
   a.sections = (Array.isArray(a.sections) ? a.sections : []).filter((s) => {

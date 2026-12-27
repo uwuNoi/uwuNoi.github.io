@@ -43,14 +43,14 @@ function word(id, glyphs, colors, k, h, halo = 30) {
   glyphs.forEach(([x, y, d], i) => { for (const [g, attrs] of [[under, { fill: '#fffaf0', stroke: '#fffaf0', 'stroke-width': halo, 'stroke-linejoin': 'round' }], [over, { fill: `url(#${id}k${i % 3})` }]]) { const p = el('path', { d, class: 'letter', ...attrs }); p.style.setProperty('--i', i); g.append(el('g', { transform: `translate(${x} ${y})` }, p)); } });
   return [under, over];
 }
-export function lettering(who, lang, attrs = {}) {
-  const id = `w${made++}`, [w, glyphs] = LETTERS[who][lang], deep = glyphs.at(-1)[1], h = 400 + deep, left = Math.min(0, ...glyphs.map((g) => g[0])) - 40;
-  return el('svg', { viewBox: `${left} ${lang === 'zh' ? -400 : -360} ${w + 80 - left} ${(lang === 'zh' ? 500 : 480) + deep}`, class: 'lettering', role: 'img', 'aria-label': titleOf(who, lang)[0], ...attrs }, el('defs', {}, inks(id, tone(who), h)), word(id, glyphs, tone(who), 1, h, 26));
+export function banner(lang) {
+  const id = `w${made++}`, [w, glyphs] = LETTERS.book[lang], colors = ['#101c40', '#2b4a94', '#d9ab55'];
+  return el('svg', { viewBox: `-60 -400 ${w + 120} ${lang === 'zh' ? 500 : 520}`, class: 'banner', 'aria-hidden': 'true' }, el('defs', {}, inks(id, colors, 400)), word(id, glyphs, colors, 1, 400, 24));
 }
 export function card(who, lang) {
   const id = `c${made++}`, colors = tone(who), [w, glyphs] = LETTERS[who][lang], two = glyphs.at(-1)[1] > 0, k = Math.min(860 / w, lang === 'zh' ? 0.68 : two ? 0.62 : 0.86), wide = w * k, x0 = 500 - wide / 2, base = two ? 320 : 372, [title, epithet] = titleOf(who, lang), flat = titleOf(who, 'en')[0].replace(/ •.*/, '').toUpperCase(), [ghost, long] = run(GLYPHS.thin, flat, 1, 0, 6), g = Math.min(1.9, 1080 / long);
   const said = (EPITHETS[who] ?? '').split('|').map((s, i) => { const [list, end] = run(RUNES, s, 0.34, 0, 11); return el('g', { transform: `translate(${n1(850 - end)} ${-34 + i * 44})` }, shapes(list, 0.34, 0)); });
-  return el('svg', { viewBox: '0 -50 1000 650', class: 'card' },
+  return el('svg', { viewBox: '0 -50 1000 650', class: 'card' }, el('desc', {}, `${title} ${epithet}`),
     el('defs', {}, inks(id, colors, 400), el('radialGradient', { id: `${id}g` }, el('stop', { offset: 0, 'stop-color': '#fffaf0', 'stop-opacity': 0.62 }), el('stop', { offset: 0.55, 'stop-color': '#fffaf0', 'stop-opacity': 0.26 }), el('stop', { offset: 1, 'stop-color': '#fffaf0', 'stop-opacity': 0 })), el('linearGradient', { id: `${id}s` }, [[0, 0], [0.5, 0.95], [1, 0]].map(([offset, a]) => el('stop', { offset, 'stop-color': '#fff', 'stop-opacity': a }))), el('clipPath', { id: `${id}c` }, glyphs.map(([x, y, d]) => el('path', { d, transform: `translate(${n1(x0 + x * k)} ${n1(base + y * k)}) scale(${n1(k * 100) / 100})` }))), el('clipPath', { id: `${id}w` }, el('rect', { class: 'wipe', x: 0, y: -70, width: 1000, height: 140 }))),
     el('g', { class: 'ghost', fill: '#fff' }, shapes(ghost.map(([x, d]) => [500 - (long * g) / 2 + x * g, d]), g, 590)),
     el('ellipse', { class: 'plate', cx: 500, cy: 300, rx: Math.max(330, wide * 0.62), ry: 220, fill: `url(#${id}g)` }),
@@ -62,8 +62,8 @@ export function card(who, lang) {
     el('text', { class: 'epithet', x: 500, y: 536, 'text-anchor': 'middle' }, epithet));
 }
 export function sign(map, lang, [title, of], titan) {
-  const id = `p${made++}`, zh = lang === 'zh', bag = GLYPHS[zh ? 'zh' : 'en'], [big, w] = run(bag, of || title, 1, 0, zh ? 8 : 1), k = Math.min(zh ? 0.56 : 0.74, 720 / w), [small, sw] = run(bag, of ? title : '', 1, 0, zh ? 26 : 3), q = Math.min(zh ? 0.2 : 0.27, 640 / (sw || 1)), top = of ? 96 : 50, base = n1(top + (zh ? 236 : 205) * k + 6), [under] = run(RUNES, PLACE_NAMES[map][1].replace(/^“.+”\s*/, ''), 0.27, 0, 12);
-  return el('svg', { viewBox: `0 0 860 ${Math.round(base + 74)}`, class: 'sign' }, el('defs', {}, el('clipPath', { id: `${id}w` }, el('rect', { class: 'wipe', x: 0, y: 0, width: 860, height: 360 }))),
+  const id = `p${made++}`, zh = lang === 'zh', bag = GLYPHS[zh ? 'zh' : 'en'], [big, w] = run(bag, of || title, 1, 0, zh ? 8 : 1), k = Math.min(zh ? 0.56 : 0.74, 720 / w), [small, sw] = run(bag, of ? title : '', 1, 0, zh ? 26 : 3), q = Math.min(zh ? 0.2 : 0.27, 640 / (sw || 1), k * 0.74), top = of ? 96 : 50, base = n1(top + (zh ? 236 : 205) * k + 6), [under] = run(RUNES, PLACE_NAMES[map][1].replace(/^“.+”\s*/, ''), 0.27, 0, 12);
+  return el('svg', { viewBox: `0 0 860 ${Math.round(base + 74)}`, class: 'sign' }, el('desc', {}, `${title} ${of}`), el('defs', {}, el('clipPath', { id: `${id}w` }, el('rect', { class: 'wipe', x: 0, y: 0, width: 860, height: 360 }))),
     el('g', { class: 'ghost', fill: '#fff' }, el('path', { d: EMBLEMS[titan], transform: `translate(-30 ${n1(top - 60)}) scale(1.16)` })),
     el('g', { fill: '#fff', 'clip-path': `url(#${id}w)` }, shapes(small.map(([x, d]) => [56 + x * q, d]), n1(q * 100) / 100, 62), el('path', { class: 'rule', d: `M56 ${top - 12}H790`, stroke: '#ffcf94', 'stroke-width': 2, 'vector-effect': 'non-scaling-stroke' }), el('path', { d: star(56, top - 12, 13), fill: '#ffcf94' }), el('g', { transform: `translate(56 ${n1(base + 34)})`, opacity: 0.6 }, shapes(under, 0.27, 0))),
     el('g', { fill: '#fff8ea' }, big.map(([x, d], i) => { const p = el('path', { d, class: 'letter' }); p.style.setProperty('--i', i); return el('g', { transform: `translate(${n1(52 + x * k)} ${base}) scale(${n1(k * 1000) / 1000})` }, p); })));

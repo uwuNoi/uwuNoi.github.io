@@ -3,6 +3,7 @@ import { shown } from '../content.js';
 import { brand, h, wordmark } from '../ui.js';
 import { catchUp, createDraft } from './draft.js';
 import { shrink } from './image.js';
+import { HEIRS, PLACE_NAMES } from '../scene/tour/names.js';
 import { WORDS } from './words.js';
 
 const PALETTES = [['#3a4a7c', '#8fa8d9', '#e6ecfa'], ['#6b3f34', '#c9805a', '#f0d0a4'], ['#28545a', '#64a99c', '#dcefdc'], ['#54406f', '#a884c4', '#f1dcee'], ['#7a5a2c', '#d1a95c', '#f7e8bd'], ['#4a5058', '#9aa5ad', '#e8ecec']];
@@ -189,6 +190,7 @@ export function createEditor({ store, raw, ui, show, go, render, wide, app }) {
       h('button', { type: 'button', 'aria-label': w('dropOf', { name }), 'data-f': `contact-${i}-drop`, onclick: () => put(draft.contacts().filter((x) => x.url !== c.url), true) }, w('drop'))),
       h('div', { class: 'names' }, [app.lang, twinOf(app.lang)].map((lang) => field('contactName', c.label[lang], (v) => put(draft.contacts().map((x) => (x.url === c.url ? { ...x, label: { ...x.label, [lang]: v } } : x))), { label: w('inLang', { what: w('contactName'), lang: w(lang) }), placeholder: name, maxlength: 60, 'data-f': `contact-${i}@${lang}` }))));
   }
+  const lore = (kind, hint, all) => h('details', { class: 'spoiler lore' }, h('summary', {}, w(hint)), h('div', {}, all.map(([k, names]) => [h('h2', {}, names[app.lang === 'en' ? 1 : 0]), both('p', null, ['amphoreus', kind, k], 'partText', { lines: true })])));
   const builder = {
     panel(key) {
       if (key === 'about') return h('div', { class: 'entry' }, h('h1', { tabindex: '-1' }, ui.nameOf(['about'])),
@@ -196,7 +198,7 @@ export function createEditor({ store, raw, ui, show, go, render, wide, app }) {
         parts(['sections'], 'part'));
       if (key === 'unknown') return h('div', { class: 'entry' }, h('h1', { tabindex: '-1' }, ui.nameOf(['unknown'])), both('p', null, ['unknown', 'lead'], 'unknownLead', { cls: 'lead', lines: true }), parts(['unknown', 'sections'], 'unknown-part'),
         field('link', draft.get(null, ['unknown', 'link']) ?? '', (v) => draft.set(null, ['unknown', 'link'], v.trim()), { label: w('open'), inputmode: 'url', placeholder: w('openHint') }));
-      if (key === 'amphoreus') return h('div', { class: 'entry' }, h('h1', { tabindex: '-1' }, ui.nameOf(['amphoreus'])), both('p', null, ['amphoreus', 'lead'], 'unknownLead', { cls: 'lead', lines: true }), parts(['amphoreus', 'sections'], 'amphoreus-part'));
+      if (key === 'amphoreus') return h('div', { class: 'entry' }, h('h1', { tabindex: '-1' }, ui.nameOf(['amphoreus'])), both('p', null, ['amphoreus', 'lead'], 'unknownLead', { cls: 'lead', lines: true }), parts(['amphoreus', 'sections'], 'amphoreus-part'), lore('maps', 'mapTexts', Object.entries(PLACE_NAMES)), lore('heirs', 'heirTexts', Object.entries(HEIRS).map(([k, v]) => [k, [v[0], v[2]]])));
       if (key.startsWith('amphoreus/')) {
         const place = key.split('/')[2], at = ['amphoreus', 'inside', place];
         return h('div', { class: 'entry' }, both('h1', null, [...at, 'title'], 'title'), both('p', null, [...at, 'text'], 'partText', { cls: 'lead', lines: true }),

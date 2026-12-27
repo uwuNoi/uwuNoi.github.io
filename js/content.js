@@ -28,7 +28,8 @@ const cleanUnknown = (u) => (isBox(u) ? { lead: text(u.lead), sections: parts(u.
 export const TITAN_GROUPS = ['fate', 'pillars', 'creation', 'calamity'];
 const titans = (list) => (Array.isArray(list) ? list : []).slice(0, 12).map((s, i) => ({ name: text(s?.name), of: text(s?.of), group: TITAN_GROUPS.includes(s?.group) ? s.group : TITAN_GROUPS[Math.floor(i / 3)] }));
 const cleanInside = (v) => Object.fromEntries(PLACES.map((p) => [p, { title: text(v?.[p]?.title), text: text(v?.[p]?.text), ...(p === 'titans' ? { list: titans(v?.[p]?.list) } : {}) }]));
-const cleanAmphoreus = (a) => (isBox(a) ? { lead: text(a.lead), sections: parts(a.sections), inside: cleanInside(a.inside), spoilers: parts(a.spoilers) } : null);
+const texts = (v) => Object.fromEntries(Object.entries(isBox(v) ? v : {}).map(([k, x]) => [k, text(x)]));
+const cleanAmphoreus = (a) => (isBox(a) ? { lead: text(a.lead), sections: parts(a.sections), inside: cleanInside(a.inside), spoilers: parts(a.spoilers), ...(isBox(a.maps) && { maps: texts(a.maps) }), ...(isBox(a.heirs) && { heirs: texts(a.heirs) }) } : null);
 
 export function parseSite(raw) {
   return {

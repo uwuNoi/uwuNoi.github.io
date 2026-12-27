@@ -12,7 +12,7 @@ export { step };
 export { STAND };
 export const mix = (a, b, t) => a + (b - a) * t, span = (R, a, b) => a + (b - a) * R();
 export const come = (x, z, yaw, v, at, s = 1) => ({ x: x - sin(yaw) * v * at, z: z - cos(yaw) * v * at, yaw, v, stop: at, s });
-export const TIDE = [2.3, 0.3, 1.5], STONE = [2.6, 1.0, 0.2];
+export const TIDE = [2.5, 0.75, 0.14], STONE = [2.6, 1.0, 0.2];
 export const HANG = { ...P.windup, fR: P.leap.fR, fL: P.leap.fL, hip: [0, 0, 0] }, dash = (from, z) => run((from - z) * 1.35, 1.08);
 export const prop = (of, o) => ({ kind: 'prop', of, ...o }), flock = (of, o) => ({ kind: 'flock', of, ...o }), pulse = (a, b, c, d) => (t) => step(a, b, t) * (1 - step(c, d, t));
 export const swarm = (n, seed, [cx, cz], [r0, r1], [t0, t1], { a = [0, PI * 2], v = [4, 7], s = [1, 1.3] } = {}) => horde(n, seed, (R) => { const g = span(R, ...a), r = span(R, r0, r1), x = cx + sin(g) * r, z = cz + cos(g) * r; return come(x, z, atan2(cx - x, cz - z), span(R, ...v), span(R, t0, t1), span(R, ...s)); });

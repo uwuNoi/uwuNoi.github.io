@@ -6,7 +6,7 @@ import { clamp, step } from './time.js';
 
 const { sin, cos, PI, max, min, hypot, atan2, asin } = Math, v = (value) => ({ value }), N = 48, live = (e, t) => t > (e.t ?? -1) && t < (e.end ?? 99);
 export const SHAPES = { loong: ['dragons', 'loong'], wyrm: ['dragons', 'netherwing'], husk: ['dragons', 'husk'], ica: ['ica', 'ica'] };
-const DARK = 'vec3 night(vec3 c, float lit){ float y = dot(c,vec3(.3,.6,.1)); return lit > .3 ? vec3(1.,.16,.66) : mix(vec3(.035,.03,.07), vec3(.27,.2,.4), y*y); }';
+const DARK = 'vec3 night(vec3 c, float lit){ float y = dot(c,vec3(.3,.6,.1)); return lit > .3 ? vec3(1.,.38,.06) : mix(vec3(.04,.036,.045), vec3(.3,.26,.32), y*y); }';
 const SCALES = `float rows(vec2 q){ q.x += .5*mod(floor(q.y),2.); vec2 f = vec2(fract(q.x)-.5, fract(q.y)); return smoothstep(.09,.0,abs(length(vec2(f.x, f.y*.95))-.5))*step(.02,f.y); }
   float fret(vec2 g){ vec2 c = floor(g), p = fract(g)-.5; if (mod(c.x,2.) > .5) p.x = -p.x; float m = max(abs(p.x),abs(p.y)), l = smoothstep(.1,.03,abs(fract(m*5.2+.25*step(0.,p.x)*step(abs(p.y),p.x))-.5)); return l*step(m,.46)*step(.06,m); }`;
 const LOONG = (tide) => `${SCALES} ${DARK} vec4 base(){ vec4 c = vC; float a = atan(vO.x,vO.y), u = -vO.z, g = 0.; if (vM.z > .5 && vM.z < 1.5) { float side = abs(a); if (side < 2.55) { float s = rows(vec2(a*2.9, u*3.4)); c.rgb *= 1.-.45*s; g = fret(vec2(u*1.25,(side-1.02)/.72))*step(1.02,side)*step(side,1.74); c.rgb *= 1.-.35*step(1.,side)*step(side,1.76); g = max(g, .7*(smoothstep(.03,.01,abs(side-1.))+smoothstep(.03,.01,abs(side-1.78)))); } else c.rgb *= .72+.28*smoothstep(.0,.25,fract(u*4.)); } else if (vM.z > 1.5) c.rgb *= .82+.18*noise(vO*9.);

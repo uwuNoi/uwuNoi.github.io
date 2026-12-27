@@ -43,7 +43,7 @@ let path = parseHash(location.hash, known).path;
 let canvas = document.getElementById('sky'), canMap = true, view = 'map', scene = null, stale = false, moving = false, byKeyboard = false, leaving = null;
 
 const go = (next) => { if (!samePath(next, path)) location.hash = toHash(next); };
-const ui = createUI({ content, sections, go, hover: (key) => scene?.setHover(key), replay: reduced ? null : () => scene?.replay(), pickTitan: (i) => scene?.setTitan(i), select: (name) => name && scene?.select(name), hint: (name) => scene?.hint(name), turn: (on) => scene?.turn(on), back: () => !!scene?.back(), meet: (i) => scene?.meet(i) });
+const ui = createUI({ content, sections, go, hover: (key) => scene?.setHover(key), replay: reduced ? null : () => scene?.replay(), pickTitan: (i) => scene?.setTitan(i), select: (name) => name && scene?.select(name), hint: (name) => scene?.hint(name), turn: (on) => scene?.turn(on), back: () => !!scene?.back(), meet: (i) => scene?.meet(i), tale: (on) => scene?.tale(on) });
 const render = () => { ui.render({ path, lang, view, hasMap: canMap }); ui.el.edit.classList.toggle('is-signin', canSignIn); ui.el.edit.textContent = t(lang, canSignIn ? 'signIn' : editor?.on ? 'done' : 'edit'); ui.el.edit.hidden = !(canSignIn || store?.canEdit) || !scene || view === 'list' || failed; widths.clear(); };
 const canSignIn = !!login?.ready && !store;
 let editor = null;
@@ -105,7 +105,7 @@ function onFrame(where, { depth, section }) {
   }
 }
 
-const onPanel = (e) => [ui.panel, ui.el.caption].some((p) => p?.contains(e.target) && p.scrollHeight > p.clientHeight + 2);
+const onPanel = (e) => [ui.panel, ui.el.caption, ui.menu.tale].some((p) => p?.contains(e.target) && p.scrollHeight > p.clientHeight + 2);
 addEventListener('wheel', (e) => {
   if (view !== 'map' || !scene) return;
   if (!e.ctrlKey && onPanel(e)) return;
