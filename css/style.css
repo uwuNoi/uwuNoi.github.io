@@ -369,6 +369,7 @@ body[data-at^="#/amphoreus/inside"] { --dim: rgb(244 241 234 / .84); --night: 7 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01s !important; transition-delay: 0s !important; animation-duration: .01s !important; animation-delay: 0s !important; }
 }
+.book:focus { outline: none; }
 .book { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; color: #2f2619; background: radial-gradient(120% 90% at 50% 40%, rgb(12 18 40 / .86), rgb(4 6 14 / .97) 62%); --ink: #7a5b2c; --line: rgb(122 91 44 / .5); }
 .book[open] { display: grid; grid-template-rows: 1fr auto; animation: fade .3s; }
 .book::backdrop { background: rgb(4 6 14 / .5); }

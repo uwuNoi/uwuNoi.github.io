@@ -20,7 +20,7 @@ export const domainOf = (who, list, lang) => { const i = TITANS.indexOf(TITAN_OF
 
 export function createBook(h, { visit, homes, nameOf }) {
   let lang = 'zh', lore = null, art = null, at = null, turning = null, timer = 0; const seen = new Set(), wide = matchMedia('(min-aspect-ratio: 1/1)'), calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const left = h('div', { class: 'side is-left' }), right = h('div', { class: 'side is-right' }), tome = h('div', { class: 'tome' }, left, right), tabs = h('nav', { class: 'tabs' }), prev = h('button', { type: 'button', class: 'turn is-prev', onclick: () => step(-1) }), next = h('button', { type: 'button', class: 'turn is-next', onclick: () => step(1) }), shut = h('button', { type: 'button', class: 'shut', onclick: () => root.close() }), root = h('dialog', { class: 'book' }, h('div', { class: 'desk' }, prev, tome, next), tabs, shut);
+  const left = h('div', { class: 'side is-left' }), right = h('div', { class: 'side is-right' }), tome = h('div', { class: 'tome' }, left, right), tabs = h('nav', { class: 'tabs' }), prev = h('button', { type: 'button', class: 'turn is-prev', onclick: () => step(-1) }), next = h('button', { type: 'button', class: 'turn is-next', onclick: () => step(1) }), shut = h('button', { type: 'button', class: 'shut', onclick: () => root.close() }), root = h('dialog', { class: 'book', tabindex: '-1' }, h('div', { class: 'desk' }, prev, tome, next), tabs, shut);
   document.body.append(root);
   const picture = (who, stage, lazy) => h('img', { src: artOf(who, stage), width: 488, height: 852, alt: '', decoding: 'async', loading: lazy ? 'lazy' : undefined }), credit = () => h('p', { class: 'credit' }, t(lang, 'artCredit'));
   function contents() {
@@ -45,7 +45,7 @@ export function createBook(h, { visit, homes, nameOf }) {
   }
   function show(i, { focus = true } = {}) {
     settle(); if (i === at) return; const was = at, held = root.contains(document.activeElement) && !tome.contains(document.activeElement) && document.activeElement !== root; at = i; const [L, R] = spread(i), flat = was === null || calm.matches || !wide.matches;
-    root.dataset.who = CREW[i] ?? ''; if (art && CREW[i]) root.style.setProperty('--ink', art.tone(CREW[i])[1]); marks();
+    if (focus && !held) root.focus({ preventScroll: true }); root.dataset.who = CREW[i] ?? ''; if (art && CREW[i]) root.style.setProperty('--ink', art.tone(CREW[i])[1]); marks();
     const land = () => { left.replaceChildren(...L); right.replaceChildren(...R); paint(); if (focus && !held) tome.querySelector('h2')?.focus({ preventScroll: true }); };
     if (flat) { tome.classList.remove('is-fresh', 'is-returned'); void tome.offsetWidth; tome.classList.add('is-fresh'); land(); return; }
     const ahead = i > was, leaf = h('div', { class: `leaf ${ahead ? 'is-ahead' : 'is-back'}`, 'aria-hidden': 'true' }), copy = (kids, side) => sheet(kids.map((k) => k.cloneNode(true)), side); leaf.inert = true; tome.classList.remove('is-fresh'); tome.classList.toggle('is-returned', !ahead);
