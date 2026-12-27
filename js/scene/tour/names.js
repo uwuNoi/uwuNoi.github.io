@@ -8,9 +8,15 @@ export const PLACE_NAMES = {
 };
 export const HEIRS = {
   aglaea: ['阿格萊雅', '黃金的織者', 'Aglaea', 'Weaver of Gold'], mydei: ['萬敵', '亡國的王儲', 'Mydei', 'The Last Prince'], tribbie: ['緹寶', '命運的三子', 'Tribbie', 'Triplets of Fate'], anaxa: ['那刻夏', '歿世的學士', 'Anaxa', 'Demised Scholar'],
-  castorice: ['遐蝶', '死蔭的侍女', 'Castorice', 'Servant of Death'], hyacine: ['風堇', '搖光的醫師', 'Hyacine', 'Healer of Light'], cipher: ['賽飛兒', '捷足的羈客', 'Cipher', 'Fleet-Footed Traveler'], phainon: ['白厄', '負火的囚徒', 'Phainon', 'Prisoner of Flames'],
+  castorice: ['遐蝶', '死蔭的侍女', 'Castorice', 'Servant of Death'], hyacine: ['風堇', '搖光的醫師', 'Hyacine', 'Healer of Light'], cipher: ['賽飛兒', '捷足的羈客', 'Cipher', 'Fleet-Footed Traveler'], phainon: ['白厄', '無名的英雄', 'Phainon', 'The Nameless Hero'],
   hysilens: ['海瑟音', '奏浪的劍騎', 'Hysilens', 'Wave-Strumming Knight'], cerydra: ['刻律德菈', '執棋的君主', 'Cerydra', 'Chessmaster Monarch'], danheng: ['丹恆•騰荒', '騰飛的荒龍', 'Dan Heng • Permansor Terrae', 'Soaring Dragon Without Restraint'],
   evernight: ['長夜月', '隱密的陌客', 'Evernight', 'Mysterious Foreign Guest'], cyrene: ['昔漣', '往昔的漣漪', 'Cyrene', 'Ripples of Past Reverie'],
 };
 export const CITY = { okhema: ['okhema', 'fallen'], kremnos: ['bloodbathed', 'strife'], janus: ['sanctum', 'abyss'], grove: ['radiant', 'murmuring'], cloud: ['demigod', 'lightless'], styxia: ['warbling', 'dragonbone'], eye: ['fortress', 'cloudedge'], tomb: ['universal', 'nightmare'], aedes: ['aedes'], memortis: ['memortis'], vortex: ['vortex'], eternal: ['eternal'] };
 export const spotOf = (map) => Object.keys(CITY).find((k) => CITY[k].includes(map)), hourOf = (map) => { const c = CITY[spotOf(map)]; return map === 'eternal' ? 2 : c?.[1] ? c.indexOf(map) : -1; };
+
+export const FORMS = { khaslana: ['卡厄斯蘭那', '負火的囚徒', 'Khaslana', 'The Prisoner of Flames'] };
+export const titleOf = (who, lang) => (HEIRS[who] ?? FORMS[who]).slice(lang === 'en' ? 2 : 0, lang === 'en' ? 4 : 2);
+export const TITAN_OF = { aglaea: 'romance', mydei: 'strife', tribbie: 'passage', anaxa: 'reason', castorice: 'death', hyacine: 'sky', cipher: 'trickery', phainon: 'worldbearing', hysilens: 'ocean', cerydra: 'law', danheng: 'earth', evernight: 'time', cyrene: 'genesis', khaslana: 'worldbearing' };
+export const HOUSE = { okhema: 'worldbearing', kremnos: 'strife', janus: 'passage', grove: 'reason', cloud: 'worldbearing', styxia: 'ocean', eye: 'sky', tomb: 'genesis', aedes: 'worldbearing', memortis: 'worldbearing', vortex: 'genesis', eternal: 'genesis' };
+export const EPITHETS = { aglaea: 'Thank you for your|hard work all these years.', mydei: 'Mydeimos,|become king.', tribbie: 'From now on,|no more goodbyes.', anaxa: 'The seeds you’ve sown|are already sprouting.', castorice: 'The place you reside|is the gentle sea of flowers.', hyacine: 'It’s you who|healed the sky.', cipher: 'Homeward you come,|distant wind.', phainon: 'Did you see?|Amphoreus has ushered in the dawn.', hysilens: 'May the next feast|be eternal.', cerydra: 'The stars shall sing|of the Imperator’s great journey.', danheng: 'Let’s walk towards|tomorrow together!', evernight: 'We were never|apart.', cyrene: 'People pronounce first encounter|as reunion.', khaslana: 'Even if that dawn|would consume all in its fire.' };

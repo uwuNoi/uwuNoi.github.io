@@ -1,13 +1,13 @@
 import * as THREE from '../../../vendor/three/three.min.js';
 import { AIR } from './sky.js';
 
-export const K = { wall: 0, stone: 1, roof: 2, dome: 3, gold: 4, leaf: 5, rock: 6, ground: 7, blue: 8, cloth: 9, water: 10, night: 11, glow: 12, trim: 13, wood: 14, carpet: 15, bloom: 16, glass: 17, wire: 18, flute: 19, sand: 20, wheat: 21, heart: 22, bark: 23 };
-const PALE = { wall: [0xe2d7c8, 0xc6cbdb], stone: [0xbcc1d0, 0xdedad4], roof: [0xc4634a, 0xd98a5e], dome: [0x4d6296, 0x7f97c8], gold: [0x9a6426, 0xffdf94], leaf: [0x3e7f52, 0x9ed071], rock: [0x6f7fa6, 0xb3bdd2], ground: [0xb4b9c8, 0xd6d3ce], blue: [0x32467f, 0x5b74b4], cloth: [0xb63d45, 0xe0776c], water: [0x3f9fd0, 0xc9f6fb], night: [0x1c2350, 0x39457c], glow: [0xffd58a, 0xffffff], trim: [0xd2d1d2, 0xeae5dc], wood: [0x6d4a32, 0xb08558], carpet: [0x2a3a86, 0xd9b36a], bloom: [0xc85a7c, 0xffc4d4], glass: [0x6fb4ff, 0xe6f6ff], wire: [0x4c7dff, 0xa8d0ff], flute: [0xcdd0da, 0xebe6dd], sand: [0xb98a5c, 0xe0b684], wheat: [0xc88a2c, 0xf6cf6a], heart: [0x8a4a12, 0xffd98a], bark: [0x4e3828, 0x8e6c4a] };
+export const K = { wall: 0, stone: 1, roof: 2, dome: 3, gold: 4, leaf: 5, rock: 6, ground: 7, blue: 8, cloth: 9, water: 10, night: 11, glow: 12, trim: 13, wood: 14, carpet: 15, bloom: 16, glass: 17, wire: 18, flute: 19, sand: 20, wheat: 21, heart: 22, bark: 23, stain: 24 };
+const PALE = { wall: [0xe2d7c8, 0xc6cbdb], stone: [0xbcc1d0, 0xdedad4], roof: [0xc4634a, 0xd98a5e], dome: [0x4d6296, 0x7f97c8], gold: [0x9a6426, 0xffdf94], leaf: [0x3e7f52, 0x9ed071], rock: [0x6f7fa6, 0xb3bdd2], ground: [0xb4b9c8, 0xd6d3ce], blue: [0x32467f, 0x5b74b4], cloth: [0xb63d45, 0xe0776c], water: [0x3f9fd0, 0xc9f6fb], night: [0x1c2350, 0x39457c], glow: [0xffd58a, 0xffffff], trim: [0xd2d1d2, 0xeae5dc], wood: [0x6d4a32, 0xb08558], carpet: [0x2a3a86, 0xd9b36a], bloom: [0xc85a7c, 0xffc4d4], glass: [0x6fb4ff, 0xe6f6ff], wire: [0x4c7dff, 0xa8d0ff], flute: [0xcdd0da, 0xebe6dd], sand: [0xb98a5c, 0xe0b684], wheat: [0xc88a2c, 0xf6cf6a], heart: [0x8a4a12, 0xffd98a], bark: [0x4e3828, 0x8e6c4a], stain: [0x2c50e0, 0xa8dcff] };
 const N = Object.keys(K).length, LAMPS = 6, SPAN = 46;
 const tone = (h) => new THREE.Vector3(...[16, 8, 0].map((k) => ((h >> k) & 255) / 255));
 
 const VERT = 'attribute vec4 info; varying vec4 vI; varying vec3 vP, vN; void main(){ vec4 w = modelMatrix*vec4(position,1.); vP = w.xyz; vN = normal; vI = info; gl_Position = projectionMatrix*viewMatrix*w; }';
-const FRAG = `varying vec4 vI; varying vec3 vP, vN; ${AIR} uniform sampler2D shade; uniform mat4 cover; uniform vec3 pa[${N}], pb[${N}], key, sunny, shadow, bounce; uniform vec4 lamp[${LAMPS}]; uniform vec3 tint[${LAMPS}]; uniform float texel, glare, moss, wet;
+const FRAG = `varying vec4 vI; varying vec3 vP, vN; ${AIR} uniform sampler2D shade; uniform mat4 cover; uniform vec3 pa[${N}], pb[${N}], key, sunny, shadow, bounce; uniform vec4 lamp[${LAMPS}]; uniform vec3 tint[${LAMPS}]; uniform float texel, glare, moss, wet, spark, lush;
   float shaded(vec3 p, vec3 n){ vec3 q = (cover*vec4(p+n*.07,1.)).xyz*.5+.5; if (any(lessThan(q,vec3(.004))) || any(greaterThan(q,vec3(.996)))) return 1.; float spin = fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.283, gap = 0., hit = 0., s = 0.;
     for (int i=0;i<4;i++) { float a = spin+float(i)*1.571; float d = texture2D(shade, q.xy+vec2(cos(a),sin(a))*texel*4.5).r; if (d < q.z-.0016) { gap += q.z-d; hit += 1.; } } float R = hit > 0. ? clamp(gap/hit*150.,1.1,6.5) : 1.4;
     for (int i=0;i<9;i++) { float a = spin+float(i)*2.4, r = sqrt((float(i)+.5)/9.)*R; s += step(q.z-.0008-r*.00016, texture2D(shade, q.xy+vec2(cos(a),sin(a))*r*texel).r); } return s/9.; }
@@ -36,20 +36,21 @@ const FRAG = `varying vec4 vI; varying vec3 vP, vN; ${AIR} uniform sampler2D sha
     else if (kind == ${K.sand}) { c = mix(A, B, fbm(vP*.6)*.8+.2*fine); }
     else if (kind == ${K.glow}) { float f = max(0.,dot(n,v)); glow = mix(A, B, f*f*.8)*(1.3+vI.z*0.)*(1.5+1.2*f); c = B; }
     else if (kind == ${K.heart}) { vec2 q = vI.yz*vec2(1.,6.); float f = fbm(vec3(q.x+time*.02,q.y,s*9.)), l2 = smoothstep(.04,.0,abs(fract(q.y+f*.5)-.5)); glow = mix(A, B, smoothstep(.3,.75,f))*(1.1+.9*f)+B*l2*1.3; c = A; }
+    else if (kind == ${K.stain}) { vec2 q = vI.yz, i = floor(q), f = fract(q)-.5; float d = abs(f.x)+abs(f.y), id = step(.4,d), h = hash2(i+id*17.), o = max(fwidth(q.x),fwidth(q.y)), e = min(abs(d-.4)*.7, .5-max(abs(f.x),abs(f.y))); vec3 g = mix(A, B, .15+.7*h*h); g = mix(g, vec3(.62,.4,1.), .6*step(.6,hash2(i*3.1+id*5.))); g = mix(g, B*1.12, .5*smoothstep(.55,.9,noise(vec2(q.x*.5+7.,q.y*.22)))); glow = g*(1.2+.5*noise(q*.9+3.))*mix(1.,smoothstep(.0,.035+o,e),smoothstep(.7,.15,o)*.6); c = A*.25; gloss = .6; }
     else if (kind == ${K.glass}) { float f = pow(1.-abs(dot(n,v)),2.); c = mix(A*.55, B, f*.7+.2*grain); glow = mix(A,B,f)*(.16+.9*f); mirror = .3; gloss = 1.; }
     else if (kind == ${K.wire}) { vec2 q = abs(fract(vI.yz*1.1)-.5), w = fwidth(vI.yz*1.1); float l = max(smoothstep(.04+w.x,.01,.5-q.x), smoothstep(.04+w.y,.01,.5-q.y)), f = pow(1.-abs(dot(n,v)),2.); c = A*.35; glow = A*(.12+.5*f)+mix(A,B,.6)*l*1.4; }
-    float k = dot(n,key), sh = shaded(vP,g), l = smoothstep(-.02,.45,k)*sh, sky = .5+.5*n.y; vec3 light = mix(mix(shadow, bounce, sky), sunny, l);
-    for (int i=0;i<${LAMPS};i++) { if (lamp[i].w < .01) continue; vec3 q = lamp[i].xyz-vP; float d = length(q)/lamp[i].w; if (d > 1.) continue; float a = (1.-d)*(1.-d); light += tint[i]*a*(.35+.65*max(0.,dot(n,normalize(q))))*(kind == ${K.gold} ? .6 : 1.); }
+    float k = dot(n,key), sh = shaded(vP,g), l = smoothstep(-.02,.45,k)*sh, sky = .5+.5*n.y; vec3 light = mix(mix(shadow, bounce, sky), sunny, l); if (lush > 0. && (kind == ${K.leaf} || kind == ${K.bloom})) light = mix(light, sunny*(.74+.2*sky), lush*(1.-l));
+    for (int i=0;i<${LAMPS};i++) { if (lamp[i].w < .01) continue; vec3 q = lamp[i].xyz-vP; float d = length(q)/lamp[i].w; if (d > 1.) continue; float a = (1.-d)*(1.-d); light += tint[i]*(i < 5 ? spark : 1.)*a*(.35+.65*max(0.,dot(n,normalize(q))))*(kind == ${K.gold} ? .6 : 1.); }
     c *= light; vec3 r = reflect(-v,n);
     if (mirror > 0.) { float f = mirror*(.25+.75*pow(1.-max(0.,dot(n,v)),3.)); c = mix(c, dome(normalize(vec3(r.x,abs(r.y),r.z)))*(kind == ${K.water} ? 1. : .8), f); }
     c += sunny*gloss*pow(max(0.,dot(r,key)),22.)*l*.55 + mix(bounce,sunny,l)*pow(1.-max(0.,dot(n,v)),4.)*.16; if (n.y < .8) sheen = 0.;
-    gl_FragColor = vec4(paint(haze(c, vP, cameraPosition))+glow*glow*mix(1.,.35,smoothstep(20.,120.,away)), 1.-clamp(sheen,0.,.9)*smoothstep(60.,30.,away)); }`;
+    gl_FragColor = vec4(paint(haze(c, vP, cameraPosition))+glow*glow*spark*mix(1.,.35,smoothstep(20.,120.,away)), 1.-clamp(sheen,0.,.9)*smoothstep(60.,30.,away)); }`;
 
 let blank = null;
-export function stoneMaterial(air, own, { pal = {}, moss = 0, glare = 0, wet = 0.12 } = {}) {
+export function stoneMaterial(air, own, { pal = {}, moss = 0, glare = 0, wet = 0.12, lush = 0 } = {}) {
   const of = (i) => Object.keys(K).map((k) => tone((pal[k] ?? PALE[k])[i])), v = (value) => ({ value });
   blank ??= new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); blank.needsUpdate = true;
-  return new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, uniforms: { ...air.uniforms, shade: v(blank), cover: v(new THREE.Matrix4()), texel: v(0), pa: v(of(0)), pb: v(of(1)), key: v(new THREE.Vector3(...own.sun)), sunny: v(new THREE.Vector3(...own.sunny)), shadow: v(new THREE.Vector3(...own.shadow)), bounce: v(new THREE.Vector3(...own.bounce)), lamp: v(Array.from({ length: LAMPS }, () => new THREE.Vector4())), tint: v(Array.from({ length: LAMPS }, () => new THREE.Vector3())), glare: v(glare), moss: v(moss), wet: v(wet) } });
+  return new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, uniforms: { ...air.uniforms, shade: v(blank), cover: v(new THREE.Matrix4()), texel: v(0), pa: v(of(0)), pb: v(of(1)), key: v(new THREE.Vector3(...own.sun)), sunny: v(new THREE.Vector3(...own.sunny)), shadow: v(new THREE.Vector3(...own.shadow)), bounce: v(new THREE.Vector3(...own.bounce)), lamp: v(Array.from({ length: LAMPS }, () => new THREE.Vector4())), tint: v(Array.from({ length: LAMPS }, () => new THREE.Vector3())), glare: v(glare), moss: v(moss), wet: v(wet), lush: v(lush), spark: v(1) } });
 }
 export function createShade(renderer, size) {
   const from = new THREE.OrthographicCamera(-SPAN, SPAN, SPAN, -SPAN, 1, 260), stage = new THREE.Scene(), plain = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: 'void main(){ gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'void main(){ gl_FragColor = vec4(1.); }' });

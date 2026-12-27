@@ -27,7 +27,11 @@ export function skinOf(map, { blink, over, overAt, bones = 0 } = {}) {
     #endif
     ${PAINT} uniform float blink; uniform vec4 lids;
     ${WEAR} float h1(float x){ return fract(sin(x*127.1)*43758.5); } float n1(float x){ float i = floor(x), f = fract(x); f = f*f*(3.-2.*f); return mix(h1(i), h1(i+1.), f); }
-    void main(){ if (vK.x > 5.5) discard; vec4 t = texture2D(map, vUv); if (vK.x > 4.5 && blink > .5) t = texture2D(map, vUv + lids.xy); if (t.a < .5) discard; vec3 alb = t.rgb*vT, N = normalize(vN), V = normalize(cameraPosition - vW), H = normalize(sun+V); if (!gl_FrontFacing) N = -N;
+    void main(){ if (vK.x > 5.5) discard; vec4 t = texture2D(map, vUv); if (vK.x > 4.5 && blink > .5) t = texture2D(map, vUv + lids.xy); if (t.a < .5) discard; vec3 alb = t.rgb*vT; float lure = 0.;
+    #ifdef RIG
+    if (vK.x > 4.5 && blaze < 0.) { lure = smoothstep(.03,.17,alb.b-alb.r)*min(1.,-blaze); float hi = smoothstep(.32,.92,max(alb.g,alb.b)); vec3 au = mix(vec3(.5,.22,.02), vec3(1.,.84,.34), hi), dim3 = mix(vec3(.3,.24,.26), vec3(.86,.78,.74), hi); alb = lure < .5 ? mix(alb, dim3, lure*2.) : mix(dim3, au, lure*2.-1.); }
+    #endif
+    vec3 N = normalize(vN), V = normalize(cameraPosition - vW), H = normalize(sun+V); if (!gl_FrontFacing) N = -N;
       float nl = dot(N, sun), nv = max(dot(N, V), 0.), rim = pow(1.-nv, 3.5)*smoothstep(-.35,.5, dot(N, normalize(vec3(-sun.x, .5, -.2)))); vec3 c;
       float lum = dot(alb, vec3(.3,.59,.11)); vec3 cool = alb*mix(vec3(.66,.6,.86), vec3(.74,.62,.8), lum)*mix(vec3(1.), alb/max(max(alb.r,max(alb.g,alb.b)),.05), .35);
       if (vK.x > 4.5) { float s = smoothstep(-.75,-.5, nl); c = mix(alb*vec3(.93,.8,.82), alb, s); }
@@ -37,9 +41,9 @@ export function skinOf(map, { blink, over, overAt, bones = 0 } = {}) {
         float ring = smoothstep(.17,.185, up + jag*.15)*(1.-smoothstep(.2,.215, up - jag*.03))*smoothstep(.3,.8,face); c = mix(c, min(c*1.05+.07, vec3(1.)), ring*vK.y*(.35+.65*s)*smoothstep(.22,.5,n1(side*9.+1.7))); }
       else if (vK.x > .5) { float s = smoothstep(-.1,.1, nl), g = smoothstep(-.35,-.08, nl); vec3 sh = alb*vec3(.93,.81,.82); c = mix(mix(sh*vec3(.93,.88,.95), sh, g), alb, s); c += (1.-s)*s*4.*vec3(.03,-.008,-.012); }
       else { float s = smoothstep(-.04,.07, nl), g = smoothstep(-.5,-.1, nl); c = mix(mix(cool*.86, cool, g), alb, s); float sp = pow(max(dot(N,H),0.), 48.); c += smoothstep(.35,.6,sp)*vK.y*.45; }
-      c += rim*(vK.x > 4.5 ? .0 : .34)*sky*(.45+.55*lum); c *= dusk; vec3 gl = glim.xyz-vW; float gd = length(gl)/glim.w; c += (alb*.75+.12)*glimC*smoothstep(-.25,.35,dot(N,normalize(gl)))/(1.+gd*gd*6.); c += heat.rgb*heat.a*(vK.x > 4.5 ? .02 : pow(max(0.,1.-nv),2.4)*1.3+.03); c = paint(mix(c, far.rgb, far.a));
+      c += rim*(vK.x > 4.5 ? .0 : .34)*sky*(.45+.55*lum); c *= dusk; vec3 gl = glim.xyz-vW; float gd = length(gl)/glim.w; c += (alb*.75+.12)*glimC*smoothstep(-.25,.35,dot(N,normalize(gl)))/(1.+gd*gd*6.); c += heat.rgb*heat.a*(vK.x > 4.5 ? .02 : pow(max(0.,1.-nv),2.4)*1.3+.03); c += alb*lure*.5; c = paint(mix(c, far.rgb, far.a));
       #ifdef RIG
-      c = mix(c, vec3(1.9,.62,.09)*(.32+.5*pow(nv,2.))+vec3(3.4,1.7,.45)*pow(1.-nv,1.6), vH*blaze);
+      c = mix(c, vec3(1.9,.62,.09)*(.32+.5*pow(nv,2.))+vec3(3.4,1.7,.45)*pow(1.-nv,1.6), vH*max(blaze,0.));
       #endif
       gl_FragColor = vec4(c,1.); }` });
   const outline = new THREE.ShaderMaterial({ defines, uniforms, side: THREE.BackSide, vertexShader: `${MOVE} uniform float line; void main(){ vUv = uv; vT = tint; vK = kind; float w0 = held(position); vec3 p = posed(position, w0); vec4 m = modelViewMatrix*vec4(p,1.); vec3 n = normalize(normalMatrix*facing(hull, w0)); float d = clamp(-m.z, .3, 6.); m.xy += n.xy*line*(.35+.42*d)*(kind.x > 3.5 && kind.x < 4.5 ? .6 : 1.)*(kind.x > 4.5 ? .75 : 1.)*clamp(length(hull), .05, 1.); m.z += kind.x > 1.5 && kind.x < 2.5 ? min(1.3, length(hull))*.0036 : -.0012; gl_Position = projectionMatrix*m; }`,

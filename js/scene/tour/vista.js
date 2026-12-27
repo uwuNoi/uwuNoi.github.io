@@ -8,6 +8,7 @@ const { PI, sin, cos, abs } = Math, TURN = PI * 2;
 const platform = (k, z, y = 0) => { k.at(0, y, z); for (const [r, h] of [[6, 0.12], [5, 0.24], [4, 0.36]]) k.lathe(0, 0, [[r, 0], [r, h], [0, h]], K.trim, { sides: k.sides * 2 }); for (const r of [3.7, 2.1]) k.ring(circle(r, 0.37), 0.035); };
 const haze = (b, list, c) => { for (const [x, y, z, w, k = 0.8] of list) b.glow('mist', x, y, z, w, w * 0.3, c, { k }); };
 
+const oronyx = (b, x, y, z, s) => { const B = [0.16, 0.42, 2.6], W = [0.9, 1.6, 3.4]; b.glow('flare', x, y, z, 150 * s, 90 * s, B.map((q) => q * 0.32)); b.glow('sun', x, y, z + 1, 56 * s, 56 * s, B.map((q) => q * 0.62)); for (const [w, h, k] of [[170, 5, 1.3], [96, 10, 1.1], [9, 62, 0.7]]) b.glow('flare', x, y, z + 2, w * s, h * s, B.map((q) => q * k)); b.glow('flare', x, y, z + 3, 15 * s, 13 * s, W); for (const [dx, h, r, dz] of [[-38, 88, 5, 6], [-24, 77, 3.4, 0], [-56, 97, 7, -10], [31, 82, 4.6, 4], [49, 94, 6, -8], [19, 73, 2.6, 10]]) b.crag(x + dx * s, z + dz, h, 20, r, { cap: K.rock, flare: 0.9 }); haze(b, [[-30, 62, z + 14, 60, 0.6], [34, 62, z + 14, 60, 0.6]], [0.1, 0.2, 0.36]); };
 export const VISTA = {
   ...FAR, ...DEEP,
   okhema: {
@@ -58,16 +59,16 @@ export const VISTA = {
     },
   },
   abyss: {
-    own: true, core: [0, 40, -58], shine: 0, air: { top: 0x0c1322, mid: 0x111b30, low: 0x1a2842, deep: 0x141d32, fog: 0.0072, mist: 0.05, sun: [0.25, 0.8, 0.55], sunny: [0.86, 0.96, 1.12], shadow: 0x57688a, bounce: 0x6a7a98, mote: [0.9, 1.3, 2.0], motes: 0.8, glow: 1.4 }, look: { wet: 0.42, moss: 0, pal: { stone: [0x59647a, 0x8e9aae], trim: [0x8790a2, 0xd4d4d0], flute: [0x7c879c, 0xc0c8d4], night: [0x1c2436, 0x35415a], ground: [0x3d485e, 0x68758c], cloth: [0x24566c, 0x7ea9b0], carpet: [0x1c2f6a, 0xd2a65c], gold: [0x6e4f28, 0xe8c07a], blue: [0x1e2f66, 0x4460a6] } },
+    own: true, core: [0, 40, -58], shine: 0, air: { top: 0x0c1322, mid: 0x111b30, low: 0x1a2842, deep: 0x141d32, fog: 0.0072, mist: 0.05, sun: [0.25, 0.8, 0.55], sunny: [0.86, 0.96, 1.12], shadow: 0x57688a, bounce: 0x6a7a98, cloud: 0.5, lit: 0x24406e, dark: 0x0e1830, stars: 0.35, mote: [0.9, 1.3, 2.0], motes: 0.8, glow: 1.4 }, look: { wet: 0.42, moss: 0, pal: { stone: [0x59647a, 0x8e9aae], trim: [0x8790a2, 0xd4d4d0], flute: [0x7c879c, 0xc0c8d4], night: [0x1c2436, 0x35415a], ground: [0x3d485e, 0x68758c], cloth: [0x24566c, 0x7ea9b0], carpet: [0x1c2f6a, 0xd2a65c], gold: [0x6e4f28, 0xe8c07a], blue: [0x1e2f66, 0x4460a6] } },
     path: [[0, 1.6, 1.6, -13, 0.6, 14.6, -52, 66], [1, -1.4, 1.6, -24, 0, 11, -52, 62], [2, 1.7, 2, -38, 0, 16, -52, 64]],
-    build(k) {
+    build(k, b) {
       k.slab(0, 0, -26, 50, 1, 76); k.carpet(0, 8, -46, 8); for (const s of [-1, 1]) { k.at(s * 4.6, 0.02, -19); k.box(0, 0, 0, 0.3, 0.06, 54, K.gold); }
       k.at(0, 0, -57); k.arch(0, 0, 0, 16, 40, 4, 5.8, 29, K.stone); k.at(0, 0, -59.6); k.box(0, 0, 0, 12, 36, 0.4, K.night); for (const [r, w, kind] of [[6.1, 0.3, K.trim], [6.8, 0.22, K.gold]]) { k.at(0, 0, -54.9); k.bar([[-r, 0, 0], ...k.arc(0, 29, r, 0, PI, 25), [r, 0, 0]], w, kind); } for (const [w, h] of [[9, 0.5], [7.4, 1], [6, 1.5]]) { k.at(0, 0, -53); k.box(0, 0, 0, w, h, w * 0.8, K.trim); } keeper(k, 0, 1.5, -53, 28); k.glow('shaft', 0, 26, -49, 15, 54, [0.2, 0.26, 0.38]); k.lamp(0, 27, -42, 26, [0.8, 0.92, 1.15]); k.lamp(-3, 16, -44, 26, [0.95, 1.08, 1.35]); k.lamp(3, 5, -46, 12, [0.6, 0.72, 0.95]);
       for (const s of [-1, 1]) {
         for (const [x, z, h] of [[7.6, -52, 40], [13.4, -52, 40], [13.4, -36, 34], [13.4, -20, 34], [13.4, -4, 34]]) k.pillar(s * x, 0, z, h, 0.85, { band: true }); k.at(s * 10.5, 0, -56); k.box(0, 0, 0, 5.4, 40, 1.4, K.night); k.banner(s * 10.5, 31, -52.4, 3, 20, 0, K.cloth, { ragged: s > 0 ? 0.5 : 0.24 }); k.at(s * 10.5, 32, -52.4); k.lathe(0, 0, [[0.2, 0], [1.1, 0.4], [0.7, 1.4], [1.2, 2], [0.3, 3.4], [0.2, 8]], K.gold, { sides: 12 }); if (s < 0) { k.at(s * 10.5, 9.4, -52.3); k.bar(circle(1.4).map(([a, , c]) => [a, c, 0]), 0.4, K.gold); }
         k.at(s * 19, 0, -53); k.arch(0, 0, 0, 10, 40, 3, 3, 9, K.stone); k.at(s * 19, 0, -54.6); k.box(0, 0, 0, 7, 13, 0.3, K.night); k.at(s * 19, 0, -51.4); for (const [r, w] of [[3.3, 0.2], [2.2, 0.12]]) k.bar([[-r, 0, 0], ...k.arc(0, 9, r, 0, PI, 19), [r, 0, 0]], w, K.gold); eyeLamp(k, s * 17.6, 4.4, -45, 1.5); k.glow('flare', s * 17.6, 4.4, -44.4, 7, 7, [1.1, 0.7, 0.28]);
         k.at(s * 25, 0, -26); k.box(0, 0, 0, 2, 40, 76, K.night); for (const z of [-12, -28, -44]) { k.at(s * 23.8, 0, z, -s * PI / 2); k.arch(0, 0, 0, 12, 26, 1.4, 3.4, 12, K.stone); k.at(s * 18.6, 19 + (z === -28 ? 2 : 0), z, 0, 1, [0, s * 0.34]); k.box(0, 0, 0, 12, 1.3, 1.3, K.trim); } k.beam(s * 13.4, 0, s * 13.4, -52, 34, 2.4, 2.2); k.brazier(s * 9.4, 1.5, -46, 1.5, { light: s < 0 ? 12 : 0, c: [2.0, 0.78, 0.26] }); k.at(s * 9.4, 0, -46); k.box(0, 0, 0, 1.4, 1.5, 1.4, K.trim); }
-      k.rubble(-3, 0, -47, 2.4, 9, K.trim, 0.9); k.rubble(8, 0, -40, 3, 10, K.trim, 1); k.rubble(-9, 0, -24, 3, 8, K.trim, 1); k.at(0, 40, -26); k.box(0, 0, 0, 52, 1, 80, K.night);
+      k.rubble(-3, 0, -47, 2.4, 9, K.trim, 0.9); k.rubble(8, 0, -40, 3, 10, K.trim, 1); k.rubble(-9, 0, -24, 3, 8, K.trim, 1); k.at(0, 40, -2); k.box(0, 0, 0, 52, 1, 28, K.night); for (const [x, z, w, d, q] of [[-21, -34, 12, 40, 0.05], [21, -37, 12, 46, -0.06], [-9, -17, 14, 9, 0.12], [10, -15, 12, 7, -0.15]]) { k.at(x, 40, z, q); k.box(0, 0, 0, w, 1, d, K.night); } oronyx(b, 0, 93, -106, 0.8);
     },
   },
 };

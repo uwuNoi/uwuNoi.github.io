@@ -6,7 +6,7 @@ const { PI, sin, cos, abs, max, sqrt } = Math, TURN = PI * 2;
 export function dawn(b, x, y, z, r, { roll = -0.55, pitch = 0.3, gap = 0.42, skin = K.trim, torn = 0 } = {}) {
   const turn = ([X, Y, Z]) => { const c = cos(roll), s = sin(roll), e = cos(pitch), f = sin(pitch), a = X * c - Y * s, q = X * s + Y * c; return [a, q * e - Z * f, q * f + Z * e]; }, P = (a, h, R) => { const t = sqrt(max(0, 1 - h * h)); return turn([cos(a) * t * R, h * R, sin(a) * t * R]); };
   const lip = (a, q, s) => 0.015 + gap * max(0, cos(a - PI / 2)) ** 0.55 * q + torn * (0.09 * sin(a * 17 + s) + 0.07 * sin(a * 41 + s * 5)); b.at(x, y, z);
-  for (const [R, q] of [[1, 1], [0.968, 0.78], [0.94, 0.56]]) for (const s of [1, -1]) { b.surf(60, 12, (u, v) => { const a = u * TURN; return P(a, s * (1 - v * (1 - lip(a, q, s))), r * R); }, skin); b.ring(Array.from({ length: 73 }, (_, i) => { const a = (i / 72) * TURN; return P(a, s * lip(a, q, s), r * R * 1.002); }), r * 0.009); }
+  for (const [R, q] of [[1, 1], [0.968, 0.78], [0.94, 0.56]]) for (const s of [1, -1]) { b.surf(60, 12, (u, v) => { const a = u * TURN; return P(a, s * (1 - v * (1 - lip(a, q, s))), r * R); }, skin); if (torn < 1.2) b.ring(Array.from({ length: 73 }, (_, i) => { const a = (i / 72) * TURN; return P(a, s * lip(a, q, s), r * R * 1.002); }), r * 0.009); }
   b.surf(44, 26, (u, v) => P(u * TURN, 1 - v * 2, r * 0.9), K.heart, (u, v) => [u * 7, v]); for (const s of [1, -1]) for (const h of [0.6, 0.82]) b.ring(Array.from({ length: 61 }, (_, i) => P((i / 60) * TURN, s * h, r * 1.004)), r * 0.005);
   for (let i = 0; i < 12; i++) for (const s of [1, -1]) { const a = (i / 12) * TURN; b.ring(Array.from({ length: 9 }, (_, j) => P(a, s * (0.6 + 0.22 * (j / 8)), r * 1.004)), r * 0.004); }
 }

@@ -333,7 +333,143 @@
           "en": "The Trailblazer was never part of the calculation, and that changed everything. Cyrene wrote the world's story into As I've Written, and the Chrysos Heirs and the Astral Express defeated Irontomb together. On the star map, the ring with no end broke open too."
         }
       }
-    ]
+    ],
+    "maps": {
+      "okhema": {
+        "zh": "刻法勒背著黎明機器站在城後，讓奧赫瑪成為翁法羅斯唯一還有白天的地方，各城邦的倖存者都逃到這裡。\n開拓者和丹恆墜落在翁法羅斯，被白厄與緹寶帶進城。同一天，尼卡多利的神軀闖進聖城，阿格萊雅與黃金裔在這裡擋下了紛爭的泰坦。",
+        "en": "Kephale stands behind the city with the Dawn Device on its shoulders, which makes Okhema the last place on Amphoreus that still has daylight. Survivors from every city-state fled here.\nThe Trailblazer and Dan Heng crashed on Amphoreus and were brought in by Phainon and Tribbie. The same day a divine body of Nikador broke into the city, and Aglaea and the Chrysos Heirs stopped the Titan of Strife here."
+      },
+      "bloodbathed": {
+        "zh": "這是從前的懸鋒城，還沒有成為廢墟，角鬥場裡正辦著懸鋒慶典。\n尼卡多利殺不死，黃金裔便藉歐洛尼斯的力量走進過去，找他不死的原因。他們在這裡遇見戰士格奈烏斯，發現他就是泰坦割捨掉的那一塊神性。",
+        "en": "This is Castrum Kremnos in the past, before it fell into ruin, with the Kremnos Festival under way in the arena.\nNikador could not be killed, so the Chrysos Heirs used the power of Oronyx to enter the past and find out why. Here they met the warrior Gnaeus, who turned out to be the piece of divinity the Titan had cut away."
+      },
+      "strife": {
+        "zh": "懸鋒城是一座會移動的戰爭要塞，也是萬敵的故鄉。黑潮侵蝕了守護它的尼卡多利，城裡只剩失去理智的士兵。\n瘋狂的泰坦把天譴之矛對準奧赫瑪。萬敵帶人攻回這裡，在王座前結束了紛爭之神，後來也獨自留下，替所有人守住這條防線。",
+        "en": "Castrum Kremnos is a war fortress that could move, and it is Mydei’s home. The black tide corrupted Nikador, its guardian, and only soldiers without reason are left inside.\nThe maddened Titan aimed the Lance of Fury at Okhema. Mydei fought his way back and ended the god of Strife before the throne. Later he stayed behind alone to hold this line for everyone else."
+      },
+      "sanctum": {
+        "zh": "這是過去的雅努薩波利斯，供奉門徑泰坦雅努斯的聖城，祭司在這裡解讀神諭。\n聖女緹里西庇俄絲聽見了救世的預言。她帶著「門徑」的火種逃出神殿，分成一千個小小的自己，把消息送往整個翁法羅斯。",
+        "en": "This is Janusopolis in the past, the holy city of Janus, Titan of Passage, where priests read the divine oracles.\nThe holy maiden Tribios heard a prophecy that could save the world. She fled the temple with the Coreflame of Passage, split into a thousand small selves, and carried the message across Amphoreus."
+      },
+      "abyss": {
+        "zh": "雅努斯的神殿已經塌進深淵，只剩斷掉的橋和還在轉動的門。\n開拓者在這裡得到歐洛尼斯的祝福，能看見過去的倒影。後來黑袍劍士找上緹寶她們，緹安打開最後一道百界門，把同伴送走，自己留了下來。",
+        "en": "The temple of Janus has sunk into the abyss. Broken bridges and doors that still turn are all that remain.\nHere the Trailblazer received the blessing of Oronyx and could see reflections of the past. Later the black-robed swordsman came for Tribbie and her sisters. Trianne opened one last Century Gate, sent the others away, and stayed behind."
+      },
+      "murmuring": {
+        "zh": "神悟樹庭建在聖樹瑟希斯身上，是翁法羅斯最高的學府，各學派的賢者在這裡講課、爭論。\n黑潮湧進樹庭，學者幾乎全數喪生。那刻夏以瑟希斯的火種為自己續命，把研究到最後的答案留給後來的人。",
+        "en": "The Grove of Epiphany was built on the sacred tree Cerces. It was the highest school in Amphoreus, where sages of every school taught and argued.\nThe black tide poured in and almost every scholar died. Anaxa kept himself alive with the Coreflame of Cerces and left the answers he had reached to those who came after."
+      },
+      "demigod": {
+        "zh": "黎明雲崖在奧赫瑪的高處，元老院在這裡開會，決定聖城的方向。\n元老凱妮斯想停下逐火之旅，要公民投票表決。白厄在議場上替同伴說話，那刻夏則當著所有人說出他眼中的真相：泰坦與人本來沒有分別。",
+        "en": "Dawncloud lies high above Okhema. The Council of Elders meets here to decide which way the holy city should go.\nThe elder Caenis wanted to end the Flame-Chase Journey and called for a vote of the citizens. Phainon spoke for his companions, and Anaxa told everyone the truth as he saw it: Titans and people were never different."
+      },
+      "dragonbone": {
+        "zh": "斯緹科西亞曾是海洋泰坦法吉娜守護的宴樂之城，如今沉在水裡，死龍的骨骸橫過整座城。冥河從這裡流過。\n遐蝶來尋找塞納托斯，才想起自己和妹妹玻呂刻斯的往事。她接下「死亡」的火種，留在冥河的另一邊，陪伴逝去的靈魂。",
+        "en": "Styxia was once a city of feasts under Phagousa, Titan of the Ocean. Now it lies drowned, the bones of a dead dragon stretch across it, and the River of Souls runs through.\nCastorice came looking for Thanatos and remembered what had happened to her and her sister Polyxia. She took up the Coreflame of Death and stayed on the far side of the river to keep the departed company."
+      },
+      "fortress": {
+        "zh": "晨昏之眼浮在雲上，是天空之民的要塞，也是離天空泰坦艾格勒最近的地方。\n最後的天空之民早就離開了，只剩風、斷橋和壞掉的守衛。白厄、風堇和開拓者從這裡一路往上，要去取回天空的火種。",
+        "en": "The Eye of Twilight floats above the clouds. It was the fortress of the Skyfolk and the closest place to Aquila, Titan of the Sky.\nIts people are long gone. Wind, broken bridges and failing guardians are what is left. Phainon, Hyacine and the Trailblazer climbed from here to bring back the Coreflame of the Sky."
+      },
+      "cloudedge": {
+        "zh": "雲海上的遺跡連著艾格勒的居所。很久以前，天空之民的英雄塞涅俄絲曾在這裡向自己的神明舉起武器。\n艾格勒不再看顧大地，滿天都是祂的眼睛。黃金裔擊落了天空的泰坦，天空之民的後人風堇替祂闔上雙眼。",
+        "en": "These ruins above the sea of clouds lead to where Aquila lived. Long ago Seliose, a hero of the Skyfolk, raised her weapon against her own god here.\nAquila no longer watched over the land, and its eyes filled the sky. The Chrysos Heirs brought down the Titan of the Sky, and Hyacine, a descendant of the Skyfolk, closed its eyes."
+      },
+      "lightless": {
+        "zh": "黎明機器熄滅的那天，奧赫瑪的人躲進黎明雲崖。這裡沒有了光，只剩燭火和祈禱的聲音。\n風堇在這裡照顧傷患，之後離開眾人，去接下「天空」的火種，替留在黑暗裡的人撐住那片天。",
+        "en": "On the day the Dawn Device went dark, the people of Okhema took shelter in Dawncloud. There was no light left, only candles and the sound of prayer.\nHyacine cared for the wounded here. Then she left them to take up the Coreflame of the Sky and hold up the heavens for everyone waiting in the dark."
+      },
+      "fallen": {
+        "zh": "同一座奧赫瑪，太陽不再升起。黑潮的怪物走在街上，丹恆和剩下的人守著最後幾條路。\n賽飛兒用一個瞞過所有人的謊話藏起刻法勒的火種，到死都沒有說破。她離開以後，她的老朋友賊靈巴特魯斯才把火種交到黃金裔手上。",
+        "en": "It is the same Okhema, but the sun no longer rises. Creatures of the black tide walk the streets while Dan Heng and the others hold the last few roads.\nCipher hid the Coreflame of Kephale behind a lie that fooled everyone, and she never gave it away, not even at the end. Only after she was gone did her old friend, the thief spirit Bartholos, hand it to the Chrysos Heirs."
+      },
+      "aedes": {
+        "zh": "麥田、風車和海，這是白厄長大的村子，藏在永夜之帷後面，地圖上找不到。\n黑潮早已毀掉真正的哀麗秘榭，白厄回來的是記憶裡的家。他在這裡告別昔漣和過去的自己，背起所有火種，用回自己原本的名字：卡厄斯蘭那。",
+        "en": "Wheat fields, windmills and the sea. This is the village where Phainon grew up, hidden behind the Veil of Evernight and missing from every map.\nThe black tide destroyed the real Aedes Elysiae long ago, and the home he returned to is the one in memory. Here he said goodbye to Cyrene and to who he used to be, took up every Coreflame, and went back to his first name: Khaslana."
+      },
+      "warbling": {
+        "zh": "海瑟音在這裡替來古士造了一座牢籠。她沉睡得太久，牢籠變成一場夢，斯緹科西亞在夢裡依然燈火通明，宴會永不散場。\n海底立著一塊墓碑，記著第一次逐火之旅的代價。那時刻律德菈為了「律法」犧牲了五百位黃金裔，海瑟音從此與她的君王分道揚鑣。",
+        "en": "Hysilens built a prison for Lygus here. She slept for so long that the prison became a dream, and in that dream Styxia is still bright and the feast never ends.\nOn the sea floor stands a tombstone that remembers what the first Flame-Chase Journey cost. Cerydra gave up five hundred Chrysos Heirs for the authority of Law, and Hysilens parted ways with her sovereign."
+      },
+      "radiant": {
+        "zh": "黃金裔的血流進神悟樹庭，把枯木和石頭都燒成金色，留下一片發亮的傷痕。\n丹恆在這裡遇見山之民荒笛。荒笛把大地交給他，丹恆接下吉奧里亞的火種，用龍的身軀撐住正在崩落的土地。",
+        "en": "The golden blood of the Chrysos Heirs ran through the Grove of Epiphany and burned wood and stone to gold, leaving a shining scar.\nHere Dan Heng met Terravox of the Mountain Dwellers. Terravox entrusted the earth to him, and Dan Heng took up the Coreflame of Georios and held the crumbling land together with the body of a dragon."
+      },
+      "universal": {
+        "zh": "大墓埋著沒有名字的泰坦，往深處走，是推演整個翁法羅斯的全世矩陣。\n三月七一直沉睡在這裡，長夜月守著她，不讓任何人靠近。開拓者和丹恆找到她們，三月七終於醒來，和另一個自己道別。",
+        "en": "The great tomb holds a Titan without a name. Deeper inside is the Universal Matrix, which computes the whole of Amphoreus.\nMarch 7th had been asleep here all along, with Evernight keeping everyone away from her. The Trailblazer and Dan Heng found them both, and March 7th finally woke up and said goodbye to her other self."
+      },
+      "nightmare": {
+        "zh": "比全世矩陣更深的一層，災難的夢還留著餘溫。\n大黑塔和螺絲咕姆走進權杖內側，從來古士口中問出德謬歌的來歷。看似無關的線索，終於連成同一個故事。",
+        "en": "One layer deeper than the Universal Matrix, the dream of disaster is still warm.\nThe Herta and Screwllum entered the inner side of the Scepter and learned from Lygus where the Demiurge came from. Clues that seemed unrelated finally became one story."
+      },
+      "memortis": {
+        "zh": "時光停在這片岸邊。為了攔住毀滅，卡厄斯蘭那帶著所有的火，把自己釘在這裡。\n黃金裔們一個接一個回到他身旁，替他分擔那份走不出來的執念。這一次，他不用再一個人背負全世界。",
+        "en": "Time has stopped on this shore. To hold back the destruction, Khaslana pinned himself here with all of his fire.\nOne after another the Chrysos Heirs returned to his side and shared the weight he could not put down. This time he did not have to carry the world alone."
+      },
+      "vortex": {
+        "zh": "十二泰坦的聖所，也是世界開始的地方。黃金裔把奪回的火種放回這裡，通過試煉的人成為半神。\n等十二枚火種全部歸位，再創世就會開始。每一位黃金裔走過的路，都會回到這座漩渦。",
+        "en": "This is the sanctuary of the twelve Titans and the place where the world began. The Chrysos Heirs return each Coreflame here, and whoever passes the trial becomes a demigod.\nWhen all twelve are back, Era Nova begins. The road of every Chrysos Heir leads back to this vortex."
+      },
+      "eternal": {
+        "zh": "歲月的彼岸，西風的盡頭，所有人的故事都寫在這一頁上。\n黃金裔在這裡重逢，也在這裡道別。昔漣走進過去，替這個故事補上開頭，讓翁法羅斯真正的明天有機會到來。",
+        "en": "Beyond time, where the west wind ends, everyone’s story is written on this one page.\nThe Chrysos Heirs meet again here, and here they say goodbye. Cyrene steps into the past and writes the beginning of the story, so that Amphoreus can have a real tomorrow."
+      }
+    },
+    "heirs": {
+      "aglaea": {
+        "zh": "奧赫瑪的改衣師，也是黃金裔的領袖。她的金線遍佈全城，風吹草動都瞞不過她。背負「浪漫」的代價，是人性一點一點流走。她仍然重啟逐火之旅，把散落各地的英雄召集到一起，直到把一切交給後來的人。",
+        "en": "Okhema’s finest seamstress and the leader of the Chrysos Heirs. Her golden threads run through the whole city, and nothing escapes them. Bearing Romance costs her a little more of her humanity each day. She still started the Flame-Chase Journey again and gathered the heroes, until she could pass it all on."
+      },
+      "mydei": {
+        "zh": "懸鋒城的王儲，本名邁德漠斯。他還在襁褓中就被丟進冥海，一次次死去又活過來，九年後才回到岸上。他帶著族人投奔奧赫瑪，最後接下「紛爭」的火種，獨自回到故鄉，擋住黑潮。",
+        "en": "The crown prince of Castrum Kremnos, born Mydeimos. Thrown into the Sea of Souls as a baby, he died and came back again and again for nine years before he reached the shore. He led his people to Okhema, then took up the Coreflame of Strife and went home alone to hold back the black tide."
+      },
+      "tribbie": {
+        "zh": "雅努薩波利斯的聖女緹里西庇俄絲接下「門徑」的火種，把自己分成一千人，走遍翁法羅斯傳達神諭。緹寶、緹安和緹寧是留在奧赫瑪的三個。她們替同伴打開通往各地的百界門，也一次次學著說再見。",
+        "en": "Tribios, holy maiden of Janusopolis, took up the Coreflame of Passage, split into a thousand selves, and carried the oracle across Amphoreus. Tribbie, Trianne and Trinnon are the three who stayed in Okhema. They open Century Gates for their companions, and keep learning how to say goodbye."
+      },
+      "anaxa": {
+        "zh": "神悟樹庭的學者，全名阿那克薩戈拉斯，討厭別人叫他那刻夏。他質疑神諭，也質疑泰坦，因此揹上瀆神的罪名。樹庭毀滅之後，他用「理性」的火種多換來一點時間，做完最後一場求證，然後把答案留給學生。",
+        "en": "A scholar of the Grove of Epiphany. His full name is Anaxagoras, and he hates being called Anaxa. He questioned the prophecy and the Titans alike and was branded a blasphemer. After the Grove fell he bought a little time with the Coreflame of Reason, finished one last proof, and left the answer to his students."
+      },
+      "castorice": {
+        "zh": "來自終年飄雪的哀地里亞，冥河的女兒。凡是被她碰到的生命都會凋零，所以她總是和人保持一步的距離，溫柔地替將死的人送行。她接下「死亡」的火種，在冥河的另一邊守著那片花海。",
+        "en": "A daughter of the River of Souls from Aidonia, where it never stops snowing. Every life she touches withers, so she always keeps one step away and gently sees the dying off. She took up the Coreflame of Death and watches over the sea of flowers on the far side of the river."
+      },
+      "hyacine": {
+        "zh": "昏光庭院的醫師，天空之民的後裔，本名雅辛忒絲，身邊總跟著天馬小伊卡。她相信再深的傷口都能癒合。黎明熄滅以後，她接下「天空」的火種，為黑暗裡的人留住一片天。",
+        "en": "A physician of the Twilight Courtyard and a descendant of the Skyfolk, born Hyacinthia. The little pegasus Ica is always at her side. She believes that any wound can heal. When the dawn went out she took up the Coreflame of the Sky and kept a piece of it for the people in the dark."
+      },
+      "cipher": {
+        "zh": "盜賊之城多洛斯的俠盜，本名賽法利婭，跑得比誰都快，說的話也沒幾句是真的。她背負「詭計」的火種，撒下一個瞞過全世界的謊，替同伴守住最重要的東西。",
+        "en": "A thief from Dolos, the city of thieves, born Cifera. She runs faster than anyone and very little of what she says is true. She bears the Coreflame of Trickery and told a lie that fooled the whole world, to protect what mattered most to her companions."
+      },
+      "phainon": {
+        "zh": "來自哀麗秘榭，一個地圖上沒有的小村子。黑潮毀掉他的家鄉以後，他來到奧赫瑪，成為大家口中的救世主。他對誰都溫和開朗，把每一位同伴的心願都記在身上，準備扛起「負世」的火種，為新世界帶來第一道曙光。",
+        "en": "He comes from Aedes Elysiae, a small village on no map. After the black tide destroyed his home he came to Okhema, where people began to call him the Deliverer. Warm and open with everyone, he carries the wishes of every companion and means to bear the Coreflame of Worldbearing and bring the new world its first light."
+      },
+      "hysilens": {
+        "zh": "來自深海的劍旗爵，刻律德菈麾下的騎士，琴聲能讓海浪起舞。她背負「海洋」的火種，在水下的斯緹科西亞獨自守了很久很久，等一場不會散去的宴會。",
+        "en": "A knight from the deep sea who served under Cerydra, and whose strings can make the waves dance. She bears the Coreflame of the Ocean. For a very long time she kept watch alone in sunken Styxia, waiting for a feast that would never end."
+      },
+      "cerydra": {
+        "zh": "第一次逐火之旅的領袖，奧赫瑪的君主，人們稱她「凱撒」。她背負「律法」的火種，把世界當成棋盤，為了勝利付出過沉重的代價，也早就把自己算進了那盤棋。",
+        "en": "Leader of the first Flame-Chase Journey and ruler of Okhema, known as the Imperator. She bears the Coreflame of Law and plays the world like a chessboard. She paid a heavy price for victory, and she had counted herself among the pieces from the start."
+      },
+      "danheng": {
+        "zh": "星穹列車的護衛，開拓者的夥伴，和大家一起墜落在翁法羅斯。為了守護同伴和這片土地，他接下「大地」的火種，喚醒不朽的龍之力，用自己的身軀撐住破碎的大地。",
+        "en": "Guard of the Astral Express and the Trailblazer’s companion, who crashed on Amphoreus together with them. To protect his friends and this land he took up the Coreflame of Earth, woke the dragon’s power of Permanence, and held the broken ground together with his own body."
+      },
+      "evernight": {
+        "zh": "她和三月七長得一模一樣，撐著傘，總在夜裡出現。她從三月七的記憶裡誕生，背負「歲月」的火種。只要能保護三月七，她願意獨自留在漫長的黑夜裡。",
+        "en": "She looks exactly like March 7th, carries a parasol, and always appears at night. She was born from March 7th’s memories and bears the Coreflame of Time. As long as it keeps March 7th safe, she is willing to stay in the long night alone."
+      },
+      "cyrene": {
+        "zh": "哀麗秘榭的女孩，白厄小時候的玩伴，喜歡占卜和說故事。她記得這個世界的每一次相遇，並把它們寫下來。故事走到結尾時，她選擇回到最初，為翁法羅斯換來明天。",
+        "en": "A girl from Aedes Elysiae and Phainon’s childhood friend, who loves telling fortunes and stories. She remembers every meeting this world has had and writes them down. When the story reached its end she chose to go back to the beginning, so that Amphoreus could have a tomorrow."
+      }
+    }
   },
   "unknown": {
     "lead": {

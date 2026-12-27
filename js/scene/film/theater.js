@@ -9,7 +9,7 @@ export async function createTheater(renderer, tier, post, { onTitle, onLoad, map
   try { await Promise.all([film.ready(onLoad), renderer.extensions.has('KHR_parallel_shader_compile') ? compileFull(renderer, cinema.materials) : null]); } catch (e) { film.dispose(); cinema.dispose(); throw e; }
   return {
     get T() { return T; }, set T(t) { T = t; cinema.cut(); }, end: film.end, film,
-    hurry() { haste = 1; },
+    hurry() { haste = 1; }, play() { film.natural = true; },
     step(dt) { haste *= exp(-dt * 1.4); step = dt * (1 + 1.8 * haste); T = min(film.end, T + step); const now = titles.find((e) => T >= e.from && T <= e.to) ?? null; if (now !== shown) onTitle?.(shown = now); return T >= film.end; },
     draw(output, dt = step) {
       const { width: w, height: h } = post.main, u = post.uniforms; cinema.resize(w, h); const g = film.update({ T, w, h, px: h / 2 }); renderer.setRenderTarget(cinema.main); renderer.clear(); film.paint(); const shot = cinema.render(film.camera, { focus: g.focus, dt, dim: g.dim ?? 1, sun: g.sun, shine: g.shine });
