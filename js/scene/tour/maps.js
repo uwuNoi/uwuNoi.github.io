@@ -11,7 +11,6 @@ export const MAPS = {
     len: 78, time: 8.4, giant: true, seed: 3,
     air: { sun: [0.55, 0.62, 0.5], halo: 0xffe2b0, cloud: 0.72, puff: 1, fog: 0.0062, mist: 0.35, sunny: [1.1, 1.04, 0.95], doll: [1.02, 1.0, 1.0], glow: 1.1 }, look: { moss: 0.12, wet: 0.2 },
     path: [[0, -20, 25, 30, 6, 38, -170, 58], [1.7, -11, 12.5, 6, 2, 17, -90, 56], [3.0, -1.8, 3.4, -19, 0, 2.6, -42, 46], [7.7, 1.7, 2.3, -56, 0, 2.7, -78]],
-    heirs: [{ who: 'aglaea', at: [0, 0.36, -46], side: 1, t: [3.8, 6.9], shot: { a: [-0.62, 0.2], v: [2.3, 0.72], e: [0.02, 0.0] } }],
     build(k, b, giant) {
       k.slab(0, 0, -36, 17, 1.2, 88); for (const s of [-1, 1]) k.rail(s * 8.2, 8, s * 8.2, -76, 0, 1.05); k.carpet(0, 6, -39.5, 3.4); k.carpet(0, -52.5, -78, 3.4);
       k.at(0, 0, -46); for (const [r, h] of [[6, 0.12], [5, 0.24], [4, 0.36]]) k.lathe(0, 0, [[r, 0], [r, h], [0, h]], K.trim, { sides: k.sides * 2 }); for (const r of [3.7, 2.1]) k.ring(Array.from({ length: 33 }, (_, i) => [cos((i / 32) * TURN) * r, 0.37, sin((i / 32) * TURN) * r]), 0.035);
@@ -43,7 +42,6 @@ export const MAPS = {
     len: 72, time: 6.6, seed: 21,
     air: { top: 0x07182c, mid: 0x0e3044, low: 0x1c4a55, deep: 0x3a2620, lit: 0x2f5564, dark: 0x0b2234, halo: 0x4a2a14, sun: [0.3, 0.7, 0.5], sunny: [0.72, 0.84, 0.95], shadow: 0x344358, bounce: 0x6a5248, cloud: 0.8, puff: 0.5, stars: 0.35, fog: 0.0085, mist: 0.12, mote: [3.0, 1.0, 0.25], rise: 0.7, motes: 0.8, doll: [0.96, 0.88, 0.84], rim: [1.3, 0.62, 0.35], glow: 1.6 }, look: { moss: 0.5, pal: { stone: [0x5c6069, 0x9a978f], ground: [0x8b9494, 0xc3c6bf], sand: [0x9b4e2e, 0xd4794a], trim: [0x74736f, 0xa8a297], leaf: [0x1f4a2c, 0x5f8c3a], gold: [0x7c4a1e, 0xe8b35a], glow: [0xff5a1e, 0xffc26a] } },
     path: [[1.5, -1.3, 2.7, -24, 0.4, 3.6, -60, 52], [5.7, -1.7, 2.1, -47, 0, 3.4, -72]],
-    heirs: [{ who: 'mydei', at: [0, 0.1, -40], side: -1, t: [2.2, 5.2], shot: { a: [0.55, -0.24], v: [2.6, 0.8], e: [-0.13, -0.02], y: [0.52, 0] } }],
     build(k, b) {
       k.at(0, -0.12, -36); k.box(0, -0.5, 0, 90, 0.5, 100, K.sand, K.sand); for (const [z, l] of [[-9.5, 27], [-62.5, 21]]) { k.slab(0, 0.1, z, 6.4, 0.3, l); for (const s of [-1, 1]) { k.at(s * 3.35, 0, z); k.box(0, 0, 0, 0.5, 0.34, l, K.stone, K.trim); k.box(-s * 0.3, 0.1, 0, 0.07, 0.03, l, K.gold); k.box(s * 1.2, -0.1, 0, 1.8, 0.24, l, K.leaf, K.leaf); } }
       k.at(0, 0, -36); k.lathe(0, 0, [[17.2, -0.12], [16.6, 0.1], [15.4, 0.1]], K.trim, { sides: 72 }); k.lathe(0, 0, [[15.4, 0.1], [0, 0.1]], K.ground, { sides: 72 }); for (const [r, w] of [[15.4, 0.16], [10.2, 0.1], [9.7, 0.05], [4.4, 0.1]]) k.lathe(0, 0, [[r + w, 0.1], [r + w, 0.125], [r - w, 0.125], [r - w, 0.1]], K.gold, { sides: 72 }); for (let i = 0; i < 12; i++) { const a = (i / 12) * TURN; k.at(0, 0, -36, a); k.box(0, 0.1, i % 3 ? 7.1 : 7.3, 0.07, 0.022, i % 3 ? 4.4 : 5.6, K.gold); }

@@ -439,7 +439,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
     goTo, jumpTo, zoomBy, begin, skip, replay, show,
     warm: () => { if (sections.includes('unknown')) return warm(); },
     ready: (path) => (path[0] === 'unknown' ? warm() : path[0] === INSIDE[0] && path.length > 1 ? (path.length > 2 ? open() : told || reduced ? openMap() : null) : null),
-    setTitan(i) { picked = i; }, select(name) { atlas?.select(name); }, hint(name) { atlas?.hint(name); }, turn(on) { atlas?.turn(on); }, back() { return atMaps() && atlas.back(); }, meet(i) { spin.yaw = spin.pitch = spin.vx = spin.vy = 0; atlas?.meet(i); }, tale(on) { atlas?.tale(on); }, get maps() { return atlas; },
+    setTitan(i) { picked = i; }, select(name) { atlas?.select(name); }, hint(name) { atlas?.hint(name); }, turn(on) { atlas?.turn(on); }, back() { return atMaps() && atlas.back(); }, tale(on) { atlas?.tale(on); }, get maps() { return atlas; },
     update(nextSections, nextProjects) {
       const was = projects, old = systems.projects, look = (p) => JSON.stringify([p.planet, p.status]);
       projects = nextProjects;

@@ -1,4 +1,4 @@
-import { createCinema } from './cinema.js';
+import { createCinema } from '../tour/cinema.js';
 import { CUT } from './cut.js';
 import { createMarch } from './march.js';
 import { assemble } from './war/index.js';
