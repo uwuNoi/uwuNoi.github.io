@@ -42,7 +42,7 @@ document.getElementById('loader-mark').append(wordmark(content.site.name));
 if (!failed) opening?.write(markForCanvas(content.site.name));
 
 let path = parseHash(location.hash, known).path;
-if (history.state?.map) history.replaceState(null, '');
+history.scrollRestoration = 'manual'; if (location.hash.length > 2 && location.hash !== toHash(path)) history.replaceState(null, '', toHash(path)); else if (history.state?.map) history.replaceState(null, '');
 let canvas = document.getElementById('sky'), canMap = true, view = 'map', scene = null, stale = false, moving = false, byKeyboard = false, leaving = null, live = false, told = reduced, again = false, landing = false;
 
 const go = (next) => { if (!samePath(next, path)) location.hash = toHash(next); };
@@ -63,7 +63,7 @@ addEventListener('hashchange', () => {
   if (samePath(next, path)) return;
   leaving = path;
   path = next;
-  film?.close(); scene?.leave();
+  film?.close(); ui.menu.shut(); scene?.leave();
   if (view === 'list') { render(); ui.scrollList(path); return; }
   if (!scene) return;
   if (!reduced) { scene.goTo(path); return; }
@@ -104,8 +104,8 @@ function onPlace(next) {
 }
 addEventListener('popstate', () => {
   const map = history.state?.map;
-  if (location.hash !== toHash(path)) return;
-  if (!map && ui.menu.inMap) scene?.back(); else if (map && inMaps()) scene?.select(map);
+  if (!samePath(parseHash(location.hash, known).path, path)) return;
+  if (!map) ui.menu.leave(); else if (inMaps()) scene?.select(map);
 });
 
 function onFrame(where, { depth, section }) {
@@ -156,12 +156,12 @@ addEventListener('keydown', (e) => {
   if (typing(e)) return;
   byKeyboard = true;
   if (view !== 'map' || !scene || e.ctrlKey || e.metaKey || e.altKey) return;
-  if ((e.key === 'Escape' || e.key === '-') && ui.menu.open && !moving && scene.back()) return;
+  if ((e.key === 'Escape' || e.key === '-') && ui.menu.open && !moving && ui.menu.leave()) return;
   if (e.key === 'Escape' && path.length && path[0] !== UNIVERSE[0]) go(parentPath(path));
   if (e.key === '-') go(parentPath(path));
-  if (ui.menu.open && !moving && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { ui.menu.step(e.key === 'ArrowRight' ? 1 : -1); return; }
+  if (ui.menu.open && !moving && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { if (!e.repeat) ui.menu.step(e.key === 'ArrowRight' ? 1 : -1); return; }
   if (e.key === ' ' && ui.menu.inMap && !e.target.closest?.('button, a')) { e.preventDefault(); ui.menu.hold(); return; }
-  if ((e.key === '+' || e.key === '=') && ui.menu.inMap) { ui.menu.step(1); return; }
+  if ((e.key === '+' || e.key === '=') && ui.menu.inMap) { if (!e.repeat) ui.menu.step(1); return; }
   if (e.key === '+' || e.key === '=') { if (path[0] === UNIVERSE[0]) go([]); else if (!ui.el.dive.hidden) ui.el.dive.click(); }
 });
 addEventListener('pointerdown', () => { byKeyboard = false; }, true);
@@ -175,7 +175,7 @@ ui.el.ask.querySelector('.open').addEventListener('click', () => scene?.begin())
 ui.el.ask.querySelector('.is-later').addEventListener('click', () => go([]));
 ui.el.dive.addEventListener('click', () => { const next = onward(path); if (next) go(next); else if (reduced) go(UNIVERSE); else scene?.dive(); });
 function setView(next) {
-  view = next; film?.close(true); scene?.leave();
+  view = next; film?.close(true); ui.menu.shut(); scene?.leave();
   if (view === 'list') { scene?.pause(); render(); ui.scrollList(path); } else if (!scene) { ui.notify(''); lost.length = 0; rebuild(); } else { render(); scrollTo(0, 0); ui.notify(''); scene.jumpTo(path); run(); }
 }
 ui.el.view.addEventListener('click', () => setView(view === 'list' ? 'map' : 'list'));
@@ -201,7 +201,7 @@ async function openEditor() {
 ui.el.edit.addEventListener('click', () => (canSignIn ? login.start().catch(() => ui.notify('signInFailed')) : openEditor().then((e) => e.toggle(), (e) => { console.warn(e); ui.notify('editorFailed'); })));
 
 function useList(notice, retry = false) {
-  onPlay(); film?.close(true); live = false; ui.menu.place({ place: null, want: null, hour: 0 });
+  onPlay(); film?.close(true); ui.menu.shut(); live = false; ui.menu.place({ place: null, want: null, hour: 0 });
   scene?.dispose(); scene = null; view = 'list'; canMap = retry;
   render(); ui.notify(notice); ui.scrollList(path);
   opening?.close();
@@ -212,7 +212,7 @@ function onPlay(state) {
   body.classList.toggle('is-playing', !!state); body.classList.toggle('is-void', state === 'void' || state === 'ask'); ui.el.skip.hidden = state !== 'play'; ui.el.ask.hidden = state !== 'ask';
   if (state === 'ask') ui.el.ask.querySelector('.open').focus({ preventScroll: true });
 }
-const options = () => ({ sections, projects: content.projects, reduced, onFrame, onState, onPlay, quality, told, onGate: () => showFilm(), onTitle: ui.title, onPlace, onSpots: ui.menu.spots, arm: ui.menu.arm, gaze, onLost, labels: ui.el.marks });
+const options = () => ({ sections, projects: content.projects, reduced, onFrame, onState, onPlay, quality, told, onGate: () => showFilm(), onTitle: ui.title, onPlace, onSpots: ui.menu.spots, arm: ui.menu.arm, gaze, onLost, onShut: () => ui.notify('mapsFailed'), labels: ui.el.marks });
 const lost = [];
 let build = 0;
 function onLost() {

@@ -29,7 +29,7 @@ const mix = (a, b, t) => a + (b - a) * t;
 const show = { t: 0, end: END, ok: false, seen: false };
 const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
 
-export function createScene(canvas, { sections, projects, reduced, quality, told = true, onFrame, onState, onPlay, onGate, onTitle, onPlace, onSpots, onLost, arm, gaze, labels }) {
+export function createScene(canvas, { sections, projects, reduced, quality, told = true, onFrame, onState, onPlay, onGate, onTitle, onPlace, onSpots, onLost, onShut, arm, gaze, labels }) {
   const small = Math.min(innerWidth, innerHeight) < 700 || matchMedia('(pointer: coarse)').matches;
   const tier = TIERS[quality] || (small ? TIERS.phone : TIERS.high);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
@@ -116,7 +116,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
   const black = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { a: { value: 0 } }, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform float a; void main(){ gl_FragColor = vec4(0., 0., 0., a); }' }));
   black.frustumCulled = false; black.renderOrder = 90; black.visible = false; scene.add(black);
   if (reduced) { show.t = END; show.seen = true; }
-  const lacks = () => focus[0] === INSIDE[0] && focus.length > 1 && aim > 1.001 && !atlas && (aim < 2.4 || depth < 2.32);
+  const lacks = () => focus[0] === INSIDE[0] && focus.length > 1 && aim > 1.001 && !atlas && !(shut && focus.length > 2) && (aim < 2.4 || depth < 2.32);
   const mustPlay = () => focus[0] === 'unknown' && aim === 1 && !queue && !show.seen && !reduced && !wide;
   function tellPlay(on) { const state = on && (show.ok ? 'play' : hush.dark > 2.3 ? 'ask' : 'void'); if (state !== playing) { playing = state; onPlay(state); } }
   function begin() { show.ok = true; }
@@ -179,7 +179,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
     const tale = depth < 1.6 && mustTell(); if (tale && !sent && !ride && depth > 0.9 && depth < 1.3) { sent = true; rider = INSIDE.join('/'); train.launch(1); }
     if (tale && depth > 1.46 && !train.flying) { told = true; sent = false; onGate(); } else if (!tale) sent = false;
     const need = !tale && lacks(), late = need && !shut && !train.flying && Math.abs(depth - (depth < 1.6 ? 1.3 : 2.45)) < 0.06, was = waited > 0.7; waited = late ? waited + dt : 0; if (waited > 0.7) onTitle({ load: drafting ? 0.7 : 0.3 }); else if (was) onTitle(null);
-    const deep = need && depth < 1.6, stay = need && depth > 1.6; if (need) { if (shut) { focus = focus.slice(0, 1); aim = 1; } else openMap(); }
+    const deep = need && depth < 1.6, stay = need && depth > 1.6; if (need) { if (shut) { focus = focus.slice(0, 1); aim = 1; moving = true; onShut?.(); } else openMap(); }
     ({ value: depth, vel } = smoothDamp(depth, deep || tale && train.flying ? Math.min(aim, 1.3) : stay ? 2.45 : aim, vel, pace * (focus[0] === INSIDE[0] && Math.max(depth, aim) > 1.02 ? 1.7 : 1), dt));
     if (queue && depth < aim + 0.03) { const p = queue; queue = null; focus = depthOf(p) < 0 ? [] : p; aim = depthOf(p); pace = 0.5 + 0.17 * Math.abs(aim - depth); }
     while (!queue && focus.length && aim <= depth && aim < focus.length && depth <= focus.length - 1 + 0.004) focus = focus.slice(0, -1);
@@ -346,10 +346,10 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
     onFrame(where, { depth, section, moving });
   }
 
-  let running = false, paused = true, preparing = false, slow = 0, count = 0;
+  let running = false, paused = true, preparing = false, slow = 0, count = 0, raf = 0;
   function frame(now) {
     if (!running) return;
-    requestAnimationFrame(frame);
+    raf = requestAnimationFrame(frame);
     const raw = (now - last) / 1000; last = now;
     const dt = clamp(raw, 0, 0.066);
     advance(dt, performance.now());
@@ -358,7 +358,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
     slow = slow ? slow * 0.94 + raw * 0.06 : raw;
     if (++count > 70 && slow > 0.0205 && (paper ? crisp > budget : budget > 0.2)) { if (paper) crisp *= 0.68; else budget *= 0.68; count = 0; slow = 0; resize(); }
   }
-  const start = () => { if (running) return; running = true; last = performance.now(); count = 0; requestAnimationFrame(frame); };
+  const start = () => { if (running) return; running = true; last = performance.now(); count = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); };
 
   let grab = null, dragged = false;
   const off = new AbortController(), on = { signal: off.signal };
@@ -399,7 +399,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
     goTo, jumpTo, zoomBy, begin, skip, replay, show,
     warm: () => { if (sections.includes('unknown')) return warm(); },
     ready: (path) => (path[0] === 'unknown' ? warm() : path[0] !== INSIDE[0] || path.length < 2 ? null : !told ? void openMap() : path.length > 2 ? gaze.ready(path[2]) : openMap()),
-    setTitan(i) { gaze.pick(i); }, select(name) { atlas?.select(name); }, hint(name) { atlas?.hint(name); }, turn(on) { atlas?.turn(on); }, back() { return atMaps() && atlas.back(); }, leave() { atlas?.leave(); }, get maps() { return atlas; }, fresh() { atlas?.fresh(); },
+    setTitan(i) { gaze.pick(i); }, select(name) { atlas?.select(name); }, hint(name) { atlas?.hint(name); }, turn(on) { atlas?.turn(on); }, back() { const done = atMaps() && atlas.back(); if (done) strolled = performance.now(); return done; }, leave() { atlas?.leave(); }, get maps() { return atlas; }, fresh() { atlas?.fresh(); },
     update(nextSections, nextProjects) {
       const was = projects, old = systems.projects, look = (p) => JSON.stringify([p.planet, p.status]);
       projects = nextProjects;

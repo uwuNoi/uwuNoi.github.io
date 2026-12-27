@@ -22,7 +22,7 @@ export function createMenu(root, h, { select, hint, turn, back, go, replay, redu
   const rights = h('dialog', { class: 'legal', onkeydown: (e) => e.stopPropagation(), onclick: (e) => { if (e.target === rights) rights.close(); } }); for (const n of ['wheel', 'touchmove']) rights.addEventListener(n, (e) => e.stopPropagation(), { passive: true });
   root.append(top, chart, here, ways, said, rights);
   let foot = 0; new ResizeObserver(() => { foot = ways.offsetHeight; }).observe(ways);
-  const leave = () => { const from = at.place && spotOf(at.place), keys = root.contains(document.activeElement); if (back() && keys && from) home = from; };
+  const leave = () => { const from = at.place && spotOf(at.place), keys = root.contains(document.activeElement), done = back(); if (done && keys && from) home = from; return done; };
   const guide = () => (touring ??= import('./tour.js').then(({ createTour }) => {
     tour = createTour(h, { reduced, busy: () => book.isOpen, change(e) {
       const next = MAPS[MAPS.indexOf(at.place) + (e.turn ?? e.peek ?? 0)]; if (e.peek) return next; if (e.leave || e.turn > 0 && !next) leave(); else if (e.turn && next) { onto = e.turn > 0; select(next); onto = false; }
@@ -62,6 +62,6 @@ export function createMenu(root, h, { select, hint, turn, back, go, replay, redu
       lang = next; lore = given; drawn = crested = ''; top.textContent = t(lang, 'mapsLabel'); out.textContent = t(lang, 'toChart'); HOURS.forEach((n, i) => { hours.get(n).firstChild.textContent = t(lang, WORDS[i]); }); write(); tour?.render(lang); book.render(lang, lore); rights.setAttribute('aria-label', t(lang, 'credits')); rights.replaceChildren(h('div', {}, h('h2', {}, t(lang, 'credits')), legal(h, lang), h('button', { type: 'button', class: 'open', onclick: () => rights.close() }, t(lang, 'close'))));
       ways.replaceChildren(...[lore && h('button', { type: 'button', class: 'to-book', onclick: () => book.open() }, t(lang, 'book')), ...names.map(([path, label]) => h('button', { type: 'button', onclick: () => go(path) }, label)), h('button', { type: 'button', class: 'to-legal', lang: 'en', 'aria-haspopup': 'dialog', onclick: () => rights.showModal() }, LEGAL[0]), replay && h('button', { type: 'button', onclick: replay }, t(lang, 'againFilm'))].filter(Boolean).map((b) => h('li', {}, b)));
     },
-    show(on) { if (on === open) return; open = on; root.hidden = !on; },
+    shut() { if (rights.open) rights.close(); }, show(on) { if (on === open) return; open = on; root.hidden = !on; if (!on && rights.open) rights.close(); },
   };
 }
