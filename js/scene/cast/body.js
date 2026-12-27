@@ -76,12 +76,12 @@ export function createBody({ skin = '#f3ebe8', bust = 1, him = false, k = 1, lif
 }
 export function limb(d, path, radius, o = {}) { return d.tube(path, radius, { nu: 18, nv: 26, kind: KIND.skin, ...o }); }
 export function hand(d, wrist, dir, palm, o = {}) {
-  d.hands[(o.side ?? 1) < 0 ? 'R' : 'L'] ??= { wrist, dir, palm, size: o.size ?? 1 };
+  const was = d.tag, arm = (o.side ?? 1) < 0 ? 'R' : 'L'; d.hands[arm] ??= { wrist, dir, palm, size: o.size ?? 1 }; d.tag = was || `arm${arm}`;
   const side = o.side ?? 1, F = frame(wrist, dir, mul(palm, -1)), s = o.size ?? 1, M = { kind: o.kind ?? KIND.skin, tint: o.tint ?? '#fff1ea', nu: 9, uv: o.uv }, q = (x, y, z) => F([x * s * side, y * s, z * s]), front = sub(F([0, 0, 1]), F([0, 0, 0])), curl = o.curl ?? [0.25, 0.3, 0.38, 0.5], spread = o.spread ?? 0.1, fl = side < 0;
   d.tube([q(0, 0.016, 0), q(0, -0.012, 0), q(0.002, -0.04, 0.002), q(0, -0.068, 0.001), q(-0.001, -0.082, -0.001)], [[0.019, 0.015], [0.021, 0.014], [0.0305, 0.0145], [0.031, 0.012], [0.024, 0.008]], { ...M, nu: 14, nv: 12, front });
   [[0.0225, 0.062, 0.0078], [0.0075, 0.07, 0.008], [-0.0075, 0.065, 0.0077], [-0.0215, 0.052, 0.0068]].forEach(([x, len, r], i) => { let a = curl[i] * 0.5, p = [x, -0.07 + abs(x) * 0.16, 0.001]; const pts = [q(...p)], tw = x * spread * 14; for (const [f, b] of [[0.46, 1], [0.3, 1.5], [0.24, 1.2]]) { a += curl[i] * b * 0.5; p = [p[0] + tw * len * f, p[1] - cos(a) * len * f, p[2] - sin(a) * len * f]; pts.push(q(...p)); } d.tube(pts, [r * 0.95, r, r * 0.92, r * 0.9, r * 0.78, r * 0.55, 0.0005], { ...M, nv: 14, front }); });
   const t = o.thumb ?? 0.35; d.tube([q(0.014, -0.012, -0.002), q(0.028, -0.03, -0.007), q(0.036 + t * 0.012, -0.052, -0.013 - t * 0.006), q(0.038 + t * 0.018, -0.074, -0.017 - t * 0.012)], [0.0095, 0.0105, 0.009, 0.0082, 0.006, 0.0005], { ...M, nv: 14, front });
-  return q;
+  d.tag = was; return q;
 }
 export function bow(d, at, right, up, out, s, o = {}) {
   const q = (x, y, z) => add(add(add(at, right, x * s), up, y * s), out, z * s), M = { nu: 16, nv: 14, front: out, ...o }, shade = o.tint ?? '#ffffff', base = typeof shade === 'function' ? shade : () => hex(shade), fold = (u, v) => { const c = base(u, v), k = clamp(0.95 * pow(1 - v, 2.6) + 0.5 * pow(abs(sin(u * TAU * 1.5 + 0.5)), 9) * (1 - 0.6 * v)); return c.map((x, i) => x * mix(1, [0.72, 0.64, 0.82][i], k)); }, h = o.puff ?? 1, big = (l) => l.map((x) => x.map((y) => y * s));
