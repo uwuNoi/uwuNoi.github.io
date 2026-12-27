@@ -35,7 +35,7 @@ export function createDoll({ size = 2048, regions, quality = 1, shape }) {
   const val = (t, u, v, p) => (typeof t === 'function' ? t(u, v, p) : t);
   function lay(g, { swell, line, uv = 'plain', tint = [1, 1, 1], kind = 0, gloss = 0, sway = 0, seed = Math.random(), hull, flip, map, soft, smooth = 0.82 }) {
     const r = rects[uv], q0 = r[4] ?? 0.003, base = P.length / 3, { nu, nv } = g; if (typeof tint === 'string') tint = hex(tint); sheets.push([base, api.tag]);
-    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const q = j * (nu + 1) + i, u = i / nu, v = j / nv, [a, b] = map ? map(u, v, g.pts[q]) : [u, v]; put(g.pts[q], soft ? unit(lerp(g.nor[q], soft(g.pts[q], v), smooth)) : g.nor[q], hull ? hull[q] : swell ? mul(g.nor[q], max(0.2, swell(v))) : line === undefined ? g.nor[q] : mul(g.nor[q], line), [r[0] + clamp(a, q0, 1 - q0) * r[2], r[1] + clamp(b, q0, 1 - q0) * r[3]], val(tint, u, v, g.pts[q]), [val(kind, u, v), val(gloss, u, v), val(sway, u, v, g.pts[q]), seed]); }
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const q = j * (nu + 1) + i, u = i / nu, v = j / nv, [a, b] = map ? map(u, v, g.pts[q]) : [u, v]; put(g.pts[q], soft ? unit(lerp(g.nor[q], soft(g.pts[q], v), smooth)) : g.nor[q], hull ? hull[q] : swell ? mul(g.nor[q], max(0.03, swell(v))) : line === undefined ? g.nor[q] : mul(g.nor[q], line), [r[0] + clamp(a, q0, 1 - q0) * r[2], r[1] + clamp(b, q0, 1 - q0) * r[3]], val(tint, u, v, g.pts[q]), [val(kind, u, v), val(gloss, u, v), val(sway, u, v, g.pts[q]), seed]); }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = base + j * (nu + 1) + i, b = a + 1, d = a + nu + 1, e = d + 1; flip ? I.push(a, d, b, b, d, e) : I.push(a, b, d, b, e, d); }
     return base;
   }

@@ -6,6 +6,6 @@ export function nook({ attrs: { position: [P], normal: [N], kind: [K] }, index: 
   for (let i = 0; i < n; i++) {
     const k = K[i * 4]; if (k > 3.5) continue; const j = i * 3, x = N[j], y = N[j + 1], z = N[j + 2], q = abs(y) > 0.9 ? [1, 0, 0] : [0, 1, 0]; let ax = q[1] * z - 0 * y, ay = 0 * x - q[0] * z, az = q[0] * y - q[1] * x; const l = sqrt(ax * ax + ay * ay + az * az) || 1; ax /= l; ay /= l; az /= l; const bx = y * az - z * ay, by = z * ax - x * az, bz = x * ay - y * ax; let dark = 0;
     for (let d = 0; d < 5; d++) { const e = d === 0 ? [0, 0, 1, 0.32] : d === 1 ? [0.72, 0, 0.7, 0.17] : d === 2 ? [-0.72, 0, 0.7, 0.17] : d === 3 ? [0, 0.72, 0.7, 0.17] : [0, -0.72, 0.7, 0.17], dx = ax * e[0] + bx * e[1] + x * e[2], dy = ay * e[0] + by * e[1] + y * e[2], dz = az * e[0] + bz * e[1] + z * e[2]; for (const [r, w] of NEAR) { const h = at(P[j] + dx * r * cell, P[j + 1] + dy * r * cell, P[j + 2] + dz * r * cell); if (h >= 0 && full[h]) { dark += w * e[3]; break; } } }
-    K[i * 4] = Math.round(k) + 0.4 * min(1, max(0, dark));
+    K[i * 4] = Math.round(k) + 0.4 * min(1, max(0, dark)) * (k > 1.5 && k < 2.5 && K[i * 4 + 1] < 0.4 ? 0.4 : 1);
   }
 }
