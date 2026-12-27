@@ -54,7 +54,7 @@ export function createChart(renderer, tier) {
       sheet.setSize(W, H); ink.uniforms.px.value = (2 * t) / H; ink.uniforms.look.value = a + b * 0.6; dust.material.uniforms.dot1.value = (0.05 * H) / (2 * t); back.uniforms.lean.value.set(a, b); back.uniforms.view.value.set(x, y, 2 * t * back1 * (w / h), 2 * t * back1);
       const auto = renderer.autoClear; renderer.autoClear = false; drawFull(renderer, back, sheet); renderer.render(scene, camera); renderer.autoClear = auto; return sheet;
     },
-    grade(u, clock) { u.film.value = 0.55; u.bars.value = 0; u.glow.value = 0.05 + 0.05 * plunge; u.mono.value = u.warp.value = u.veil.value = 0; u.center.value.set(0.5, 0.5); u.shock.value.set(0, 0); u.iris.value = 9; u.time.value = clock; },
+    grade(u, clock) { u.film.value = 0.55; u.glow.value = 0.05 + 0.05 * plunge; u.warp.value = u.veil.value = 0; u.center.value.set(0.5, 0.5); u.shock.value.set(0, 0); u.iris.value = 9; u.time.value = clock; },
     warmUp() { layout(false); return renderer.compileAsync(scene, camera); },
     dispose() { for (const a of Object.values(arts)) a.geometry.dispose(); ink.dispose(); back.dispose(); dots.dispose(); dust.material.dispose(); sheet.dispose(); },
   };

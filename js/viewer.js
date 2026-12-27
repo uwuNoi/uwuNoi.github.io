@@ -36,7 +36,7 @@ export function createViewer(h, { reduced = false, pose, onframe } = {}) {
   }
   const measure = () => { w = root.clientWidth || innerWidth; height = root.clientHeight || innerHeight; }; new ResizeObserver(measure).observe(root);
   return {
-    root, load, show, keep, get id() { return now?.id ?? null; }, get since() { return since; }, get passing() { return !!from; }, get pass() { return from ? pass : 1; }, get flat() { return !lens; }, hold(k) { held = k; }, move(x, y) { px = x; py = y; }, rewind() { since = 0; },
+    root, load, show, keep, get id() { return now?.id ?? null; }, get since() { return since; }, get passing() { return !!from; }, get pass() { return from ? pass : 1; }, get flat() { return !lens; }, hold(k) { held = k; }, move(x, y) { px = x; py = y; },
     spot(x, y) { if (!now) return null; const s = shape(now, since), R = w / height, ar = now.pic.ar, base = Math.min(1, ar / R) / s.zoom, H = [R * base * 0.5, base * 0.5], c = s.soft ? [s.x * ar, s.y] : [clamp(s.x * ar, Math.min(H[0], ar / 2), Math.max(ar - H[0], ar / 2)), clamp(s.y, Math.min(H[1], 0.5), Math.max(1 - H[1], 0.5))]; return { x: ((x * ar - c[0]) / base + R / 2) * height, y: ((y - c[1]) / base + 0.5) * height, k: height / base }; },
     start() { if (on) return; on = true; measure(); last = performance.now(); raf = requestAnimationFrame(frame); }, stop() { on = false; cancelAnimationFrame(raf); },
     clear() { wait++; now = from = null; since = 0; keep([]); root.classList.remove('is-lit'); if (!lens) root.replaceChildren(); },

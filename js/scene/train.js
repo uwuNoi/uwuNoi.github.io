@@ -3,7 +3,7 @@ import { NOISE, SQ, seeded, smooth } from './glsl.js';
 import { CAR, ENGINE, buildCar, buildEngine } from './train-model.js';
 
 const CARS = 6, N = 48, AHEAD = 0.9, TRAIL = 25, TIME = 3.2, FAR = 80, ORDER = 92;
-const FRONT = '\n#ifdef WORLD\n vec4 front(vec4 mv){ return projectionMatrix*mv; }\n#else\n vec4 front(vec4 mv){ vec4 c = projectionMatrix*mv; c.z = (-1.0201*mv.z - 1.0101)*.04 - .95*c.w; return c; }\n#endif\n';
+const FRONT = '\n vec4 front(vec4 mv){ vec4 c = projectionMatrix*mv; c.z = (-1.0201*mv.z - 1.0101)*.04 - .95*c.w; return c; }\n';
 const TRACK = `uniform vec3 path[${N}]; uniform vec2 range;
   vec3 along(float a, out vec3 dir){ float x = clamp(a,0.,1.)*${N - 1}.; int i = int(min(floor(x),${N - 2}.)); float t = x-float(i);
     vec3 p0 = path[max(i-1,0)], p1 = path[i], p2 = path[i+1], p3 = path[min(i+2,${N - 1})];
@@ -91,7 +91,7 @@ const glowMaterial = (shared, extra, fragmentShader) => new THREE.ShaderMaterial
   fragmentShader,
 });
 
-export function createTrain({ sparks = 700, detail = 1, world = false } = {}) {
+export function createTrain({ sparks = 700, detail = 1 } = {}) {
   const group = new THREE.Group(); group.matrixAutoUpdate = false; group.visible = false;
   const shared = {
     time: { value: 0 }, fade: { value: 1 }, tint: { value: new THREE.Vector3(1, 0.8, 0.5) }, aimAt: { value: new THREE.Vector3(0, 0, -1) }, px: { value: 1 }, aspect: { value: 1 },
@@ -146,7 +146,6 @@ export function createTrain({ sparks = 700, detail = 1, world = false } = {}) {
     for (let i = 0; i < N; i++) place(head + AHEAD - (i / (N - 1)) * (AHEAD + TRAIL), shared.path.value[i], dir);
   }
 
-  if (world) group.traverse((o) => { if (o.material) o.material.defines = { WORLD: 1 }; });
 
   return {
     group,
