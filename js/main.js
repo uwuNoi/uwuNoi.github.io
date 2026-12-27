@@ -1,8 +1,9 @@
 import { loadFiles, parseContent, sectionsOf } from './content.js';
 import { chooseLang, t } from './i18n.js';
 import { startOpening } from './opening.js';
+import { createFilm } from './film.js';
 import { INSIDE, UNIVERSE, depthOf, onward, parentPath, parseHash, samePath, toHash } from './router.js';
-import { createUI, markForCanvas, wordmark } from './ui.js';
+import { createUI, h, markForCanvas, wordmark } from './ui.js';
 
 const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const save = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
@@ -40,11 +41,14 @@ document.getElementById('loader-mark').append(wordmark(content.site.name));
 if (!failed) opening?.write(markForCanvas(content.site.name));
 
 let path = parseHash(location.hash, known).path;
-let canvas = document.getElementById('sky'), canMap = true, view = 'map', scene = null, stale = false, moving = false, byKeyboard = false, leaving = null;
+let canvas = document.getElementById('sky'), canMap = true, view = 'map', scene = null, stale = false, moving = false, byKeyboard = false, leaving = null, live = false, told = reduced;
 
 const go = (next) => { if (!samePath(next, path)) location.hash = toHash(next); };
-const ui = createUI({ content, sections, go, hover: (key) => scene?.setHover(key), replay: reduced ? null : () => scene?.replay(), pickTitan: (i) => scene?.setTitan(i), select: (name) => name && scene?.select(name), hint: (name) => scene?.hint(name), turn: (on) => scene?.turn(on), back: () => !!scene?.back(), tale: (on) => scene?.tale(on) });
-const render = () => { ui.render({ path, lang, view, hasMap: canMap }); ui.el.edit.classList.toggle('is-signin', canSignIn); ui.el.edit.textContent = t(lang, canSignIn ? 'signIn' : editor?.on ? 'done' : 'edit'); ui.el.edit.hidden = !(canSignIn || store?.canEdit) || !scene || view === 'list' || failed; widths.clear(); };
+const run = () => { if (live && scene && view === 'map' && !film?.isOpen) scene.start(); };
+const film = reduced ? null : createFilm(h, { onclose: () => { scene?.fresh(); run(); } });
+const showFilm = (again) => { told = true; if (film?.open(again)) scene?.pause(); };
+const ui = createUI({ content, sections, go, hover: (key) => scene?.setHover(key), replay: reduced ? null : () => scene?.replay(), refilm: film && (() => showFilm(true)), pickTitan: (i) => scene?.setTitan(i), select: (name) => name && scene?.select(name), hint: (name) => scene?.hint(name), turn: (on) => scene?.turn(on), back: () => !!scene?.back(), tale: (on) => scene?.tale(on) });
+const render = () => { ui.render({ path, lang, view, hasMap: canMap }); film?.render(lang); ui.el.edit.classList.toggle('is-signin', canSignIn); ui.el.edit.textContent = t(lang, canSignIn ? 'signIn' : editor?.on ? 'done' : 'edit'); ui.el.edit.hidden = !(canSignIn || store?.canEdit) || !scene || view === 'list' || failed; widths.clear(); };
 const canSignIn = !!login?.ready && !store;
 let editor = null;
 const widths = new Map();
@@ -55,6 +59,7 @@ addEventListener('hashchange', () => {
   if (samePath(next, path)) return;
   leaving = path;
   path = next;
+  film?.close();
   if (view === 'list') { render(); ui.scrollList(path); return; }
   if (!scene) return;
   if (!reduced) { scene.goTo(path); return; }
@@ -76,6 +81,7 @@ function onState(s) {
   body.dataset.layer = depthOf(path);
   body.dataset.at = toHash(path);
   if (stale) sync();
+  if (!told && path[0] === INSIDE[0]) film.preload();
   ui.renderPlace(path);
   if ((was || reduced) && byKeyboard && leaving) {
     const key = leaving.slice(0, path.length + 1).join('/');
@@ -149,8 +155,8 @@ ui.el.ask.querySelector('.open').addEventListener('click', () => scene?.begin())
 ui.el.ask.querySelector('.is-later').addEventListener('click', () => go([]));
 ui.el.dive.addEventListener('click', () => { const next = onward(path); if (next) go(next); else if (reduced) go(UNIVERSE); else scene?.dive(); });
 function setView(next) {
-  view = next;
-  if (view === 'list') { scene?.pause(); render(); ui.scrollList(path); } else if (!scene) { ui.notify(''); lost.length = 0; rebuild(); } else { render(); scrollTo(0, 0); ui.notify(''); scene.jumpTo(path); scene.start(); }
+  view = next; film?.close(true);
+  if (view === 'list') { scene?.pause(); render(); ui.scrollList(path); } else if (!scene) { ui.notify(''); lost.length = 0; rebuild(); } else { render(); scrollTo(0, 0); ui.notify(''); scene.jumpTo(path); run(); }
 }
 ui.el.view.addEventListener('click', () => setView(view === 'list' ? 'map' : 'list'));
 
@@ -175,23 +181,22 @@ async function openEditor() {
 ui.el.edit.addEventListener('click', () => (canSignIn ? login.start().catch(() => ui.notify('signInFailed')) : openEditor().then((e) => e.toggle(), (e) => { console.warn(e); ui.notify('editorFailed'); })));
 
 function useList(notice, retry = false) {
-  onPlay();
+  onPlay(); film?.close(true); live = false;
   scene?.dispose(); scene = null; view = 'list'; canMap = retry;
   render(); ui.notify(notice); ui.scrollList(path);
   opening?.close();
   body.classList.remove('is-loading', 'is-flying');
   body.dataset.state = 'idle';
 }
-function onPlay(state, film) {
-  body.classList.toggle('is-film', !!film);
+function onPlay(state) {
   body.classList.toggle('is-playing', !!state); body.classList.toggle('is-void', state === 'void' || state === 'ask'); ui.el.skip.hidden = state !== 'play'; ui.el.ask.hidden = state !== 'ask';
   if (state === 'ask') ui.el.ask.querySelector('.open').focus({ preventScroll: true });
 }
-const options = () => ({ sections, projects: content.projects, reduced, onFrame, onState, onPlay, quality, told: !!read('film'), onTold: () => save('film', '1'), onTitle: ui.title, onPlace: ui.menu.place, onSpots: ui.menu.spots, onWalk: ui.menu.walked, onLost, labels: ui.el.marks });
+const options = () => ({ sections, projects: content.projects, reduced, onFrame, onState, onPlay, quality, told, onGate: () => showFilm(), onTitle: ui.title, onPlace: ui.menu.place, onSpots: ui.menu.spots, onWalk: ui.menu.walked, onLost, labels: ui.el.marks });
 const lost = [];
 let build = 0;
 function onLost() {
-  scene?.dispose(); scene = null; build++;
+  scene?.dispose(); scene = null; live = false; build++;
   const now = performance.now();
   while (lost.length && now - lost[0] > 60000) lost.shift();
   lost.push(now);
@@ -211,10 +216,11 @@ async function rebuild() {
     await made.prepare((p) => loader.style.setProperty('--p', p));
     await made.ready(path);
     if (mine !== build) return;
-    made.setWide(!!editor?.on); made.update(sections, content.projects); made.jumpTo(path); made.start();
+    made.setWide(!!editor?.on); made.update(sections, content.projects); made.jumpTo(path); live = true; run();
     body.classList.remove('is-loading');
   } catch (e) { if (mine === build) { console.info('3D 沒有接回來，改用列表。', e); useList('mapLost', true); } }
 }
+if (!failed && !told && path[0] === INSIDE[0] && path.length === 2) film.preload();
 if (failed) useList('loadFailed');
 else {
   const mine = build;
@@ -230,7 +236,7 @@ else {
     if (mine === build) {
       scene.jumpTo(path);
       if (!reduced) scene.intro();
-      scene.start();
+      live = true; run();
       body.classList.remove('is-loading');
       opening?.close();
       setTimeout(() => scene?.warm(), 5000);

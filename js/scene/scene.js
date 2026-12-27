@@ -30,7 +30,7 @@ const mix = (a, b, t) => a + (b - a) * t;
 const show = { t: 0, end: END, ok: false, seen: false }, visit = { place: undefined };
 const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
 
-export function createScene(canvas, { sections, projects, reduced, quality, told = true, onFrame, onState, onPlay, onTold, onTitle, onPlace, onSpots, onWalk, onLost, labels }) {
+export function createScene(canvas, { sections, projects, reduced, quality, told = true, onFrame, onState, onPlay, onGate, onTitle, onPlace, onSpots, onWalk, onLost, labels }) {
   const small = Math.min(innerWidth, innerHeight) < 700 || matchMedia('(pointer: coarse)').matches;
   const tier = TIERS[quality] || (small ? TIERS.phone : TIERS.high);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
@@ -115,19 +115,12 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
   })().catch((e) => { console.warn('翁法羅斯裡面沒有準備好', e); shut = true; }));
   let atlas = null, mapping = null, drafting = null, using = false;
   const openMap = () => (mapping ??= import('./tour/atlas.js').then(async ({ createAtlas }) => {
-    if (off.signal.aborted) return; const made = drafting = createAtlas(renderer, tier, post, { start: visit.place, still: reduced, held: () => telling && !!theater && theater.T < theater.end - 9, onPlace: (e) => { visit.place = e.place; onPlace(e); } });
+    if (off.signal.aborted) return; const made = drafting = createAtlas(renderer, tier, post, { start: visit.place, still: reduced, onPlace: (e) => { visit.place = e.place; onPlace(e); } });
     await made.ready; if (off.signal.aborted) return made.dispose(); atlas = made;
   }).catch((e) => { console.warn('地圖沒有準備好', e); shut = true; }));
-  const atMaps = () => !!atlas && focus[0] === INSIDE[0] && focus.length === 2 && depth > 1.9 && aim > 1.9 && !queue && !telling;
-  let theater = null, staging = null, telling = false, encore = false, sent = false, waited = 0, share = 0, ease = 1, rich = 1;
-  async function gauge(made) {
-    ease = budget; if (quality) return; const gl = renderer.getContext(), one = new Uint8Array(4), small = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false }); let worst = 0;
-    for (const at of [0.045, 0.1, 0.4, 0.72, 0.9]) { await nextFrame(); if (off.signal.aborted) break; made.T = made.end * at; for (let i = 0; i < 2; i++) { const t = performance.now(); made.draw(small, 1 / 60); renderer.setRenderTarget(small); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one); renderer.setRenderTarget(null); if (i) worst = Math.max(worst, performance.now() - t); } } small.dispose(); post.uniforms.film.value = post.uniforms.bars.value = 0; made.T = 0; ease = clamp((budget * 12.5) / worst, 0.12, budget);
-  }
-  const stageFilm = () => (staging ??= import('./film/theater.js').then(({ createTheater }) => createTheater(renderer, tier, post, { onTitle, onLoad: (x) => { share = x; } })).then(async (made) => { if (off.signal.aborted) return made.close(); await gauge(made); if (off.signal.aborted || staging === null) return made.close(); theater = made; }).catch((e) => { console.warn('進場動畫沒有準備好', e); told = true; staging = null; onTitle(null); }));
+  const atMaps = () => !!atlas && focus[0] === INSIDE[0] && focus.length === 2 && depth > 1.9 && aim > 1.9 && !queue;
+  let sent = false, waited = 0;
   const mustTell = () => !told && !reduced && !wide && !queue && !shut && focus.length === 2 && focus[0] === INSIDE[0] && aim > 1.5;
-  const curtain = () => { openMap(); atlas?.rest(); telling = told = true; theater.play(); encore = false; rich = budget; if (ease < budget) { budget = ease; resize(); count = slow = 0; } settled = -9; train.stop(); onTitle(null); onTold(); };
-  function endFilm(d = 1.5) { if (!atlas && d < 2) d = 1.28; using = !!atlas; telling = false; atlas?.fresh(); theater?.close(); theater = staging = null; depth = d; vel = 0; settled = -9; spin.yaw = spin.pitch = spin.vx = spin.vy = 0; inside?.reset(); if (budget !== rich) { budget = rich; resize(); } count = slow = 0; }
   const framing = () => { const narrow = w <= 760; return { w, h, px: (px * Math.tan(((FOV / 2) * Math.PI) / 180)) / Math.tan((26 * Math.PI) / 180), offset: [0, 0], wide: { wide: (w / h) * 0.94, high: narrow ? 0.54 : 0.96 }, frame: { wide: ((w - panel[0] * 2) / h) * 0.94, high: narrow ? 0.44 : 0.9 } }; };
   const busy = () => !!inside && focus.length === 3 && focus[0] === INSIDE[0] && depth > 2.6 && inside.at !== '' && (inside.gliding || inside.at !== focus[2]);
   let playing = false;
@@ -139,15 +132,15 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
   const mustPlay = () => focus[0] === 'unknown' && aim === 1 && !queue && !show.seen && !reduced && !wide;
   function tellPlay(on) { const state = on && (show.ok ? 'play' : hush.dark > 2.3 ? 'ask' : 'void'); if (state !== playing) { playing = state; onPlay(state); } }
   function begin() { show.ok = true; }
-  function skip() { if (telling) { pace = 0.7; return endFilm(); } if (playing === 'play') { show.t = END; show.seen = true; } }
-  function replay() { if (focus[0] === INSIDE[0] && focus.length === 2 && !reduced && !moving) { told = false; encore = true; settled = -9; stageFilm(); return; } if (focus[0] !== 'unknown' || reduced || moving) return; show.t = 0; show.seen = false; settled = -9; }
+  function skip() { if (playing === 'play') { show.t = END; show.seen = true; } }
+  function replay() { if (focus[0] !== 'unknown' || reduced || moving) return; show.t = 0; show.seen = false; settled = -9; }
   const leaf = () => focus.length && focus.length === (FULL[focus[0]] ?? 1);
   const deepest = () => (leaf() ? focus.length + (onward(focus) ? 0 : 1) : focus.length);
   const pathNow = () => (aim < 0 ? UNIVERSE : focus.slice(0, Math.round(aim)));
 
   function goTo(path) {
     const to = depthOf(path), next = to < 0 ? [] : path, c = commonDepth(focus, next);
-    later = null; if (telling && !(to === 2 && path[0] === INSIDE[0])) endFilm(to > 2 ? 2 : 1.5);
+    later = null;
     if (busy()) { if (next[2] === focus[2]) return; settled = -9; if (next[2] === inside.from) focus = next; else { later = path; inside.hurry(); } return; }
     queue = null; wheelAt = -1e9;
     if (inside && c === 2 && next.length === 3 && focus.length === 3 && depth > 2.9) { focus = next; aim = 3; settled = -9; return; }
@@ -161,17 +154,16 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
   }
   function hurry() { if (train.flying) { train.hurry(); pace = Math.min(pace, 0.45); } }
   function jumpTo(path) {
-    ride = null; later = null; if (telling) endFilm(); inside?.reset(); train.stop();
+    ride = null; later = null; inside?.reset(); train.stop();
     depth = aim = settled = depthOf(path); vel = 0; queue = null; wheelAt = -1e9; born = 1; gain = 1; gate = null; spin.yaw = spin.pitch = spin.vx = spin.vy = 0;
     focus = depth < 0 ? [] : path;
-    sent = false; if (mustTell()) depth = 1.2; using = !!atlas;
+    sent = false; if (mustTell()) depth = 1.47; using = !!atlas;
     moving = mustPlay() || mustTell();
     if (moving) settled = -9;
     onState({ moving, path: pathNow() });
   }
   function zoomBy(d, x, y) {
     const now = performance.now();
-    if (telling) { if (d > 0) theater?.hurry(); return; }
     if (hold && now - wheelAt < 260) { wheelAt = now; return; }
     hold = false;
     if (atMaps()) { if (atlas.stroll(d, x, y, w, h)) { strolled = now; if (!atlas.over) onWalk(); return; } if (d > 0) { if (now - strolled > (atlas.over ? 260 : 90)) atlas.step(1, x, y, w, h); strolled = now; return; } if (now - strolled < 420) { strolled = now; return; } if (atlas.back()) { strolled = now; return; } }
@@ -199,16 +191,11 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
     if (!wheeling && wheelAt > 0) { if (origin !== 9) aim = snapDepth(origin, aim, deepest()); else if (!busy()) aim = Math.round(aim); pace = 0.42; wheelAt = -1e9; }
     if (later && !busy()) { const p = later; later = null; goTo(p); }
     if (ride && !queue) depart();
-    if (!moving && !told && !staging && !reduced && !wide && focus[0] === INSIDE[0] && depth > 0.9 && depth < 1.4) stageFilm();
-    const tale = !telling && mustTell() && (depth < 1.6 || encore); if (tale) {
-      stageFilm(); if (!sent && !encore && !ride && depth > 0.9) { sent = true; rider = INSIDE.join('/'); train.launch(1); }
-      waited = theater || train.flying || !sent && !encore ? 0 : waited + dt; if (waited > 0.7) onTitle({ load: share });
-      if (theater && !train.flying && (sent || encore) && depth > 1.46) curtain();
-    } else { sent = false; const late = !telling && lacks() && !shut && !train.flying && Math.abs(depth - (depth < 1.6 ? 1.3 : 2)) < 0.06, was = waited > 0.7; waited = late ? waited + dt : 0; if (waited > 0.7) onTitle({ load: drafting?.share ?? 0 }); else if (was) onTitle(null); if (theater && !telling && focus[0] !== INSIDE[0]) { theater.close(); theater = staging = null; } }
-    if (telling) { if (playing !== 'play') { playing = 'play'; onPlay('play', true); } if (!moving) { moving = true; onState({ moving, path: pathNow() }); } if (theater.step(dt)) { pace = 1.1; endFilm(); } return; }
-    const need = focus[0] === INSIDE[0] && aim > 1.001 && (tale ? (!theater || train.flying || !sent && !encore) && depth < 1.4 : lacks()), deep = need && depth < 1.6, stay = need && depth > 1.6 && lacks();
-    if (need) { if (shut) { focus = focus.slice(0, 1); aim = 1; } else if (focus.length > 2) open(); else if (!tale) openMap(); }
-    ({ value: depth, vel } = smoothDamp(depth, deep ? Math.min(aim, tale ? 1.2 : 1.3) : stay ? (focus.length > 2 ? 2 : 2.6) : aim, vel, pace * (focus[0] === INSIDE[0] && Math.max(depth, aim) > 1.02 ? (focus.length === 3 && focus[2] !== STOPS[0] && depth > 1.9 ? 2.3 : 1.7) : 1), dt));
+    const tale = depth < 1.6 && mustTell(); if (tale && !sent && !ride && depth > 0.9 && depth < 1.3) { sent = true; rider = INSIDE.join('/'); train.launch(1); }
+    if (tale && depth > 1.46 && !train.flying) { told = true; sent = false; onGate(); } else if (!tale) sent = false;
+    const need = !tale && lacks(), late = need && !shut && !train.flying && Math.abs(depth - (depth < 1.6 ? 1.3 : 2)) < 0.06, was = waited > 0.7; waited = late ? waited + dt : 0; if (waited > 0.7) onTitle({ load: drafting?.share ?? 0 }); else if (was) onTitle(null);
+    const deep = need && depth < 1.6, stay = need && depth > 1.6; if (need) { if (shut) { focus = focus.slice(0, 1); aim = 1; } else if (focus.length > 2) open(); else openMap(); }
+    ({ value: depth, vel } = smoothDamp(depth, deep || tale && train.flying ? Math.min(aim, 1.3) : stay ? (focus.length > 2 ? 2 : 2.6) : aim, vel, pace * (focus[0] === INSIDE[0] && Math.max(depth, aim) > 1.02 ? (focus.length === 3 && focus[2] !== STOPS[0] && depth > 1.9 ? 2.3 : 1.7) : 1), dt));
     if (queue && depth < aim + 0.03) { const p = queue; queue = null; focus = depthOf(p) < 0 ? [] : p; aim = depthOf(p); pace = 0.5 + 0.17 * Math.abs(aim - depth); }
     while (!queue && focus.length && aim <= depth && aim < focus.length && depth <= focus.length - 1 + 0.004) focus = focus.slice(0, -1);
     if (leaf() && depth > focus.length + EXIT[focus[0]]) {
@@ -241,7 +228,6 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
   }
 
   function draw(dt, output = null) {
-    if (telling) { time += dt; theater.draw(output); return; }
     if (!reduced) time += dt;
     gain = Math.min(1, gain + dt / 1.2); born = Math.min(1, born + dt / 1.7); wave.age += dt;
     look.x += (look.tx - look.x) * (1 - Math.exp(-dt * 2.6)); look.y += (look.ty - look.y) * (1 - Math.exp(-dt * 2.6));
@@ -253,7 +239,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
     const t0 = clamp(depth + 1), t1 = clamp(depth), t2 = clamp(depth - 1), e1 = smooth(0, 1, depth), e2 = smooth(1, 2, depth);
     const floor = leaf() ? focus.length : 9, portal = clamp(depth - floor);
     const isUnknown = section === 'unknown', isRing = section === 'amphoreus', cover = isUnknown && !show.seen && !reduced && !wide ? smooth(0.06, 0.5, depth) * (show.ok ? 1 - smooth(0.45, 1, hush.out) : 1) : 0, t = !isUnknown || show.seen || reduced || wide ? END : show.t;
-    if (isRing && depth > 0.3 && !preparing && !shut) { if (told || reduced || wide) openMap(); if (atlas && !moving && atlas.settled && !staging) open(); } if (depth < 1.5 || depth > 2.32) using = !!atlas && !(focus.length > 2 && !inside && depth > 2.32); else if (isRing && atlas && !using && !moving && !staging && !telling && focus.length === 2) using = true;
+    if (isRing && depth > 0.3 && !preparing && !shut) { openMap(); if (atlas && !moving && atlas.settled) open(); } if (depth < 1.5 || depth > 2.32) using = !!atlas && !(focus.length > 2 && !inside && depth > 2.32); else if (isRing && atlas && !using && !moving && focus.length === 2) using = true;
     if (isRing && using && depth >= 1.5 && depth <= 2.32) {
       spin.yaw = clamp(spin.yaw, -1.1, 1.1); spin.pitch = clamp(spin.pitch, -0.3, 0.5); if (!spin.held && Math.abs(atlas.pace) > 0.01) { const k = Math.exp(-dt * 1.6); spin.yaw *= k; spin.pitch *= k; } if (train.flying) train.stop(); if (paper !== atlas.over) { paper = atlas.over; count = slow = 0; resize(); }
       atlas.draw(output, { dt, w, h, px, clock: time, yaw: spin.yaw + look.x * 0.06, pitch: -spin.pitch * 0.8 - look.y * 0.03, flash: 1.7 * (Math.exp(-(((depth - 1.5) / 0.13) ** 2)) + Math.exp(-(((depth - 2.32) / 0.11) ** 2))) }); marks = {}; black.visible = false; onFrame(where, { depth, section, moving }); onSpots(atlas.labels(w, h)); return;
@@ -416,7 +402,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
     spin.yaw += dx; spin.pitch += dy; spin.vx = mix(spin.vx, dx / dt, 0.4); spin.vy = mix(spin.vy, dy / dt, 0.4);
     grab = { x: e.clientX, y: e.clientY, t: now, from };
   };
-  const letGo = (e) => { if (!grab) return; if (playing && !telling && !dragged && e.type === 'pointerup' && e.currentTarget === canvas) skip();
+  const letGo = (e) => { if (!grab) return; if (playing && !dragged && e.type === 'pointerup' && e.currentTarget === canvas) skip();
     if (reduced || performance.now() - grab.t > 90) spin.vx = spin.vy = 0; grab = null; spin.held = false; };
   addEventListener('pointerdown', hurry, on);
   for (const el of [canvas, labels]) {
@@ -438,8 +424,8 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
   return {
     goTo, jumpTo, zoomBy, begin, skip, replay, show,
     warm: () => { if (sections.includes('unknown')) return warm(); },
-    ready: (path) => (path[0] === 'unknown' ? warm() : path[0] === INSIDE[0] && path.length > 1 ? (path.length > 2 ? open() : told || reduced ? openMap() : null) : null),
-    setTitan(i) { picked = i; }, select(name) { atlas?.select(name); }, hint(name) { atlas?.hint(name); }, turn(on) { atlas?.turn(on); }, back() { return atMaps() && atlas.back(); }, tale(on) { atlas?.tale(on); }, get maps() { return atlas; },
+    ready: (path) => (path[0] === 'unknown' ? warm() : path[0] === INSIDE[0] && path.length > 1 ? (path.length > 2 ? open() : told || reduced ? openMap() : void openMap()) : null),
+    setTitan(i) { picked = i; }, select(name) { atlas?.select(name); }, hint(name) { atlas?.hint(name); }, turn(on) { atlas?.turn(on); }, back() { return atMaps() && atlas.back(); }, tale(on) { atlas?.tale(on); }, get maps() { return atlas; }, fresh() { atlas?.fresh(); },
     update(nextSections, nextProjects) {
       const was = projects, old = systems.projects, look = (p) => JSON.stringify([p.planet, p.status]);
       projects = nextProjects;
@@ -455,7 +441,6 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
       resize();
     },
     setWide(on) { wide = on; },
-    get film() { return telling ? { T: theater.T, end: theater.end } : null; }, seek(t) { if (telling) theater.T = t; },
     get ringClock() { return systems.amphoreus?.clock; },
     get riding() { return train.flying; },
     get memory() { return { ...renderer.info.memory, programs: renderer.info.programs.length }; },
@@ -497,7 +482,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
     dive() { if (leaf() && !busy()) { queue = null; aim = focus.length + 1; pace = 0.85; } },
     start: () => { paused = false; start(); },
     pause: () => { paused = true; running = false; },
-    dispose() { paused = true; running = false; off.abort(); sized.disconnect(); theater?.close(); drafting?.dispose(); inside?.dispose(); renderer.dispose(); },
+    dispose() { paused = true; running = false; off.abort(); sized.disconnect(); drafting?.dispose(); inside?.dispose(); renderer.dispose(); },
     setHover: (key) => { hovered = key; },
   };
 }

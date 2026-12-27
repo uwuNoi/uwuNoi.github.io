@@ -1,4 +1,3 @@
-import { HOUSE, PLACE_NAMES, spotOf, titleOf } from './scene/tour/names.js';
 import { BRANDS } from './brands.js';
 import { TITAN_GROUPS } from './content.js';
 import { t, pick } from './i18n.js';
@@ -34,11 +33,11 @@ export function wordmark(name) {
   return svg;
 }
 
-export function createUI({ content, sections, go, hover, replay, pickTitan, select, hint, turn, back, tale }) {
+export function createUI({ content, sections, go, hover, replay, refilm, pickTitan, select, hint, turn, back, tale }) {
   const $ = (id) => document.getElementById(id);
   let { site, projects } = content;
   const el = { crumbs: $('crumbs'), path: $('path'), caption: $('caption'), marks: $('marks'), panels: $('panels'), list: $('list'), dive: $('dive'), skip: $('skip'), ask: $('ask'), map: $('map'), scale: $('scale').firstElementChild, view: $('view'), lang: $('lang'), edit: $('edit'), notice: $('notice') };
-  const marks = new Map(), panels = new Map(), menu = createMenu($('atlas'), h, { select, hint, turn, back, tale, go, replay });
+  const marks = new Map(), panels = new Map(), menu = createMenu($('atlas'), h, { select, hint, turn, back, tale, go, replay: refilm });
   let lang = 'zh', build = null, marked = '', titan = -1;
 
   const nameOf = (path) => {
@@ -166,16 +165,10 @@ export function createUI({ content, sections, go, hover, replay, pickTitan, sele
     }));
   }
 
-  let shown = null, art = null, wane = 0;
-  const loadArt = () => import('./emblems.js').then((m) => { art = m; }).catch((e) => console.warn('字卡沒有載入', e));
+  let shown = null;
   function title(next) {
-    const p = $('title'), was = shown; shown = next; clearTimeout(wane);
-    if (!next) { p.classList.remove('is-on'); if (was?.who || was?.place) { p.classList.add('is-on', 'is-out'); wane = setTimeout(() => { p.className = ''; p.replaceChildren(); }, 260); } return; }
-    const load = next.load !== undefined; if (!art) loadArt();
-    p.className = `is-on ${load ? 'is-load' : next.who ? 'is-who' : 'is-place'}`;
-    if (load) { if (p.childElementCount !== 2) p.replaceChildren(h('b'), h('span')); p.style.setProperty('--load', next.load.toFixed(3)); p.children[0].textContent = t(lang, 'boarding'); p.children[1].textContent = ''; return; }
-    if (art) { p.replaceChildren(next.who ? art.card(next.who, lang) : art.sign(next.place, lang, halves(next.place, lang), HOUSE[spotOf(next.place)])); return; }
-    const [name, of] = next.who ? titleOf(next.who, lang) : [PLACE_NAMES[next.place][lang === 'en' ? 1 : 0], '']; p.replaceChildren(h('b', {}, name), h('span', {}, of));
+    const p = $('title'); shown = next; p.className = next ? 'is-on is-load' : ''; if (!next) return;
+    p.style.setProperty('--load', next.load.toFixed(3)); p.children[0].textContent = t(lang, 'boarding');
   }
   const tall = (entry) => document.body.style.setProperty('--panel-h', `${entry.offsetHeight}px`);
   const high = new ResizeObserver((all) => tall(all.at(-1).target));
