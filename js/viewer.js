@@ -4,7 +4,7 @@ const BASE = 'images/tour/', PASS = 1.5, clamp = (x, a = 0, b = 1) => Math.max(a
 export const ease = (x) => x * x * (3 - 2 * x);
 
 export function createViewer(h, { reduced = false, pose, onframe } = {}) {
-  const root = h('div', { class: 'view', 'aria-hidden': 'true' }), pics = new Map(); let lens = null, canvas = null, now = null, from = null, wait = 0, since = 0, pass = 1, clock = 0, last = 0, raf = 0, held = false, on = false, fine = 1, slow = 0, count = 0, before = 0, due = null, w = 1, height = 1, px = 0, py = 0, qx = 0, qy = 0;
+  const root = h('div', { class: 'view', 'aria-hidden': 'true' }), pics = new Map(); let lens = null, canvas = null, now = null, from = null, wait = 0, since = 0, pass = 1, clock = 0, last = 0, raf = 0, held = false, on = false, fine = 1, slow = 0, count = 0, before = 0, floor = 0, mixed = false, due = null, w = 1, height = 1, px = 0, py = 0, qx = 0, qy = 0;
   try { canvas = h('canvas', { class: 'lens' }); lens = createLens(canvas); } catch (e) { console.warn('圖片的立體效果開不起來，改用一般圖片', e); }
   if (lens) { root.append(canvas); canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lens = null; canvas.remove(); pics.clear(); from = null; const was = now; now = null; if (was && on && !due) show(was.id, was.look).catch(() => {}); }); }
   const small = () => Math.max(innerWidth, innerHeight) * Math.min(devicePixelRatio, 2) < 1500 || matchMedia('(pointer: coarse)').matches;
@@ -33,7 +33,7 @@ export function createViewer(h, { reduced = false, pose, onframe } = {}) {
   function frame(ms) {
     raf = requestAnimationFrame(frame); const raw = (ms - last) / 1000 || 0, dt = Math.min(0.05, raw); last = ms; clock += dt; if (now && !held) since += dt; if (from) { pass += dt / PASS; if (pass >= 1) from = null; }
     qx += (px - qx) * Math.min(1, dt * 2.5); qy += (py - qy) * Math.min(1, dt * 2.5); if (now && lens) draw(); onframe?.(dt);
-    if (raw < 0.3 && now && lens) { slow = slow ? slow * 0.92 + raw * 0.08 : raw; if (++count > 45 && before >= 0) { if (before && slow > before * 0.9) { fine /= 0.75; before = -1; } else if (slow > 0.026 && fine > 0.4) { before = slow; fine *= 0.75; } count = slow = 0; } }
+    if (raw < 0.3 && now && lens) { slow = slow ? slow * 0.92 + raw * 0.08 : raw; if (from) mixed = true; if (++count > 45) { if (before && !mixed) { if (slow > before * 0.9) { fine = 1; floor = slow; } before = 0; } else if (slow > Math.max(mixed ? 0.04 : 0.026, floor * 1.2) && fine > 0.4) { if (!mixed && !floor) before = slow; fine *= 0.75; } count = slow = 0; mixed = !!from; } }
   }
   const measure = () => { w = root.clientWidth || innerWidth; height = root.clientHeight || innerHeight; }; new ResizeObserver(measure).observe(root);
   return {

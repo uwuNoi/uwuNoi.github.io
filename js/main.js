@@ -259,7 +259,7 @@ else {
       live = true; run();
       body.classList.remove('is-loading');
       opening?.close();
-      setTimeout(() => scene?.warm(), 5000);
+      const warm = () => (film?.isOpen ? setTimeout(warm, 3000) : scene?.warm()); setTimeout(warm, 5000);
     }
     if (problem) ui.notify(problem); else if (store?.stale) ui.notify('githubFailed');
     if (store?.canEdit && read('draft')) openEditor().then((e) => e.offerDraft(), console.warn);

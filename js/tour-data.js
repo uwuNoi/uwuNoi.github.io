@@ -13,7 +13,7 @@ export const TOUR = {
   bloodbathed: { wide: ['bloodbathed-v1', 'bloodbathed-v2'], spots: [
     ['bloodbathed-01', '琢石區', 'Chisel Zone', '懸鋒城裡打磨和加工石材的區域，叮叮噹噹的鑿石聲整天迴盪，從早到晚不曾停歇。', 'Stone is polished and worked in this area, and the sounds of stonemasonry ring out all through the day.'],
     ['bloodbathed-02', '掘石場', 'Excavation Ground', '這裡是懸鋒城開採石材的場地，許多山之民在此日復一日地勞作，彷彿從不停歇。', 'This is where stone is excavated in Castrum Kremnos, and many Mountain Dwellers labor here without end.'],
-    ['bloodbathed-03', '紛爭正殿', 'Hall of Strife', '供奉尼卡多利的神殿。懸鋒最勇猛的戰士都聚集於此，盼望得到泰坦認可，成為受人敬仰的精銳部隊。', 'This temple is devoted to Nikador. The bravest warriors of Castrum Kremnos gather here, hoping to earn the Titan\'s approval and join the revered Royal Wing Elites.'],
+    ['bloodbathed-03', '紛爭正殿', 'Hall of Strife', '供奉尼卡多利的神殿。懸鋒最勇猛的戰士都聚集於此，盼望得到泰坦認可，加入受人敬仰的精銳部隊。', 'This temple is devoted to Nikador. The bravest warriors of Castrum Kremnos gather here, hoping to earn the Titan\'s approval and join the revered Royal Wing Elites.'],
     ['bloodbathed-04', '征伐行道', 'Path of Conquest', '懸鋒城正門大橋的入口，遠遠就能感受到城中吹來的征伐之風。懸鋒大軍出征與凱旋，走的都是這條路。', 'This is the entrance to the bridge at the main gate, where the winds of conquest can be felt from afar. The Kremnos army marches out and returns along this road.'],
     ['bloodbathed-05', '鑄魂儀門', 'Soul-Forging Gate', '通往鑄魂區的大門。尼卡多利神性的化身高踞區內，只有敢於承受祂凝視的人，才有勇氣穿門而入。', 'These doors lead to the Soul-Forging Zone, where the embodiment of Nikador\'s divinity stands tall. Only those brave enough to bear its gaze pass through.'],
   ] },
@@ -99,7 +99,7 @@ export const TOUR = {
     ['warbling-01', '湧泉歌庭', 'Ariose Fountain Courtyard', '圍繞王家噴泉而建的宮廷庭院，古往今來都是歡慶之地。泉水匯入海洋的喉嚨，帶著悠揚的曲調。', 'This royal courtyard around the fountain has long been a place of celebration. Its waters join the throat of the ocean, carrying sweet melodies.'],
     ['warbling-02', '藏珍甬道', 'Passage of Treasures', '這條甬道曾通往王宮寶庫。庫中餘下的珍寶已由逐火大軍取出，慷慨分贈給夢中的賓客。', 'This passage once led to the palace treasury. The Flame-Chase army has retrieved all the remaining treasures and shared them generously with guests in the dream.'],
     ['warbling-03', '宴都城關', 'Revelry\'s Keep', '這裡是虛幻盛宴的入口，位於妄想的邊界。一踏進城門，無盡的旋律便在耳畔迴響。', 'This is the entrance to an illusory feast at the border of delusion. Past the city gates, an endless melody echoes in the ears.'],
-    ['warbling-04', '瑩骨海床', 'Seabed of Luminous Remains', '泰坦的遺骨之上，是半神的舞台。唯有埋葬了一切孤獨、鮮血與淚水的海床，才能托起歡樂樂音的汪洋。', 'Upon the bones of Titans lies the stage of demigods. Only a seabed that has smothered all loneliness, blood and tears can lift an ocean of joyful song.'],
+    ['warbling-04', '瑩骨海床', 'Seabed of Luminous Remains', '泰坦的遺骨之上，是半神的舞台。唯有埋葬了一切孤獨、鮮血與淚水的海床，才能托起歡快樂音的汪洋。', 'Upon the bones of Titans lies the stage of demigods. Only a seabed that has smothered all loneliness, blood and tears can lift an ocean of joyful song.'],
     ['warbling-05', '眠宮長廊', 'Slumbering Palace Corridor', '斯緹科西亞王宮的長廊保存得相當完好，透過落地長窗，可以望見埋藏著過往的深海。', 'The corridors of the Styxia palace are remarkably well preserved. Tall windows offer glimpses of the deep sea where the past lies buried.'],
     ['warbling-06', '沮濘燭壇', 'Somber Altar of Candles', '在掩埋歷史的沉沒廢墟間，盛宴的主人立起一座石碑，四周擺滿白燭，紀念為這個世界獻出生命與信念的人。', 'Among sunken ruins that bury history, the master of the feast raised a stone monument ringed with white candles for those who gave their lives and faith to this world.'],
   ] },
@@ -122,7 +122,7 @@ export const TOUR = {
     ['universal-07', '靜域墓門', 'Tranquil Tomb Gate', '門前是神話與悲歡交織的永恆世界。門後則是一座靜默的大墓，數據與電訊在其中明滅閃爍。', 'Before this gate lies a timeless world of myths, joys and sorrows. Beyond it is a silent great tomb where data and electrical signals flicker.'],
   ] },
   nightmare: { wide: ['nightmare-v1'], spots: [
-    ['nightmare-01', '闕漏資料介面', 'Missing Data Port', '這是一片破敗的電漿循環區域，曾經傳輸資訊的介面，早已長久停止運作。', 'This is a dilapidated plasma circulation area, where the information ports have long since been disabled.'],
+    ['nightmare-01', '闕漏資料介面', 'Missing Data Port', '這是一片破敗的電漿循環區域，曾經傳輸資訊的介面，早已停止運作。', 'This is a dilapidated plasma circulation area, where the information ports have long since been disabled.'],
     ['nightmare-02', '遺境殘質渡台', 'Forsaken Realm Platform', '這座殘破的通行管制節點通往龐大儲存陣列的深處，卻已經許久無人造訪。', 'This run-down access control node leads deep into the massive storage array, yet no visitor has come in a very long time.'],
     ['nightmare-03', '廢宕無序矩陣', 'Abandoned Matrix of Disorder', '這座神秘的矩陣本應藏著第十三位泰坦。遺留的器物與數據實體，彷彿低聲訴說著曾在此發生的災禍。', 'This mysterious matrix should have concealed the thirteenth Titan. Its abandoned artifacts and data entities seem to whisper of the catastrophe that unfolded here.'],
     ['nightmare-04', '毀滅共振終端機', 'Destruction Resonance Terminal', '遭高能輻射與內部虛數能汙染佔據的終端機，持續與「毀滅」的命途能量高頻共振。', 'High-energy radiation and internal Imaginary contamination have taken over this terminal, which resonates constantly at high frequency with the Path energy of Destruction.'],

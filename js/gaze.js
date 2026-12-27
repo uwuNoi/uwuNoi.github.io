@@ -16,7 +16,10 @@ export function createGaze(h, { reduced = false, onrow } = {}) {
   }
   function look(i, auto = false) {
     turning = auto; const mine = ++asked, all = list(place), [id, x] = all[i % all.length], many = all.length > 1; at = i % all.length; pending = true; waited = 0;
-    make().show(id, { x, way: at, all: id === ALL[0], calm: many }).catch(() => false).then((ok) => { if (mine !== asked) return; pending = false; if (!ok && many && at + 1 < all.length) { look(at + 1, auto); return; } const next = many ? all[(at + 1) % all.length][0] : place === 'titans' && picked < 0 ? null : ALL[0]; if (next && (many ? !reduced : place === 'titans')) view.load(next).catch(() => {}); setTimeout(() => { if (mine === asked) view.keep([id, next]); }, 1700); });
+    make().show(id, { x, way: at, all: id === ALL[0], calm: many }).catch((e) => (/^40[34] /.test(e.message) ? false : null)).then((ok) => {
+      if (mine !== asked) return; if (ok === null) { setTimeout(() => { if (mine !== asked) return; const w = waited; look(at, auto); waited = w; }, 1500); return; }
+      pending = false; if (!ok && many && at + 1 < all.length) { look(at + 1, auto); return; } const next = many ? all[(at + 1) % all.length][0] : place === 'titans' && picked < 0 ? null : ALL[0]; if (next && (many ? !reduced : place === 'titans')) view.load(next).catch(() => {}); setTimeout(() => { if (mine === asked) view.keep([id, next]); }, 1700);
+    });
   }
   function frame(dt) { if (pending) waited += dt; else if (!reduced && !view.passing && list(place).length > 1 && view.since > STAY) look(at + 1, true); }
   function set(next) { if (next === place) return; place = next; root.dataset.place = next; look(0); }
