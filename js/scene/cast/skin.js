@@ -1,5 +1,6 @@
 import * as THREE from '../../../vendor/three/three.min.js';
 import { PAINT } from '../glsl.js';
+import { WEAR } from '../film/forge.js';
 
 const MOVE = `attribute vec3 hull, tint; attribute vec4 kind; uniform float time, wind; uniform vec4 neck; uniform vec2 turn; uniform vec3 drag; varying vec2 vUv; varying vec3 vN, vT, vP, vW; varying vec4 vK;
   vec3 drift(vec3 p){ float s = kind.z, k = kind.w*6.283; float a = time*1.25 + p.y*5. + k*.35, b = time*.83 + p.y*3.1 + k*.5; return p + drag*s*(.6+.4*sin(time*9.+p.y*7.+k)) + s*wind*vec3(sin(a)*.6+sin(b)*.5, sin(a*1.3)*.12, cos(a*.9+.6)*.7); }
@@ -25,13 +26,13 @@ export function skinOf(map, { blink, over, overAt, bones = 0 } = {}) {
     uniform float blaze;
     #endif
     ${PAINT} uniform float blink; uniform vec4 lids;
-    float h1(float x){ return fract(sin(x*127.1)*43758.5); } float n1(float x){ float i = floor(x), f = fract(x); f = f*f*(3.-2.*f); return mix(h1(i), h1(i+1.), f); }
+    ${WEAR} float h1(float x){ return fract(sin(x*127.1)*43758.5); } float n1(float x){ float i = floor(x), f = fract(x); f = f*f*(3.-2.*f); return mix(h1(i), h1(i+1.), f); }
     void main(){ if (vK.x > 5.5) discard; vec4 t = texture2D(map, vUv); if (vK.x > 4.5 && blink > .5) t = texture2D(map, vUv + lids.xy); if (t.a < .5) discard; vec3 alb = t.rgb*vT, N = normalize(vN), V = normalize(cameraPosition - vW), H = normalize(sun+V); if (!gl_FrontFacing) N = -N;
       float nl = dot(N, sun), nv = max(dot(N, V), 0.), rim = pow(1.-nv, 3.5)*smoothstep(-.35,.5, dot(N, normalize(vec3(-sun.x, .5, -.2)))); vec3 c;
       float lum = dot(alb, vec3(.3,.59,.11)); vec3 cool = alb*mix(vec3(.66,.6,.86), vec3(.74,.62,.8), lum)*mix(vec3(1.), alb/max(max(alb.r,max(alb.g,alb.b)),.05), .35);
       if (vK.x > 4.5) { float s = smoothstep(-.75,-.5, nl); c = mix(alb*vec3(.93,.8,.82), alb, s); }
       else if (vK.x > 3.5) { float f = pow(1.-nv, 1.5); c = alb*(1.05+.35*pow(max(dot(N,H),0.),12.)) + f*vec3(.25,.12,.3) + step(.93, dot(N,H))*.4*vK.y; }
-      else if (vK.x > 2.5) { vec3 R = reflect(-V, N); float e = R.y*.5+.5+R.x*.12; float b = smoothstep(.26,.4,e)*.5 + smoothstep(.5,.57,e)*.5 - smoothstep(.62,.7,e)*.22; c = mix(alb*vec3(.55,.45,.44), alb*1.02, b); c = mix(c, alb*.45+vec3(.53,.5,.45), smoothstep(.78,.86,e)*.62); c += pow(max(dot(N,H),0.), 40.)*vec3(1.,.95,.85)*.35; }
+      else if (vK.x > 2.5) { vec3 M = rough3(N, vP, 7.); float old = grime(vP, 7.); vec3 R = reflect(-V, M); float e = R.y*.5+.5+R.x*.12; float b = smoothstep(.26,.4,e)*.5 + smoothstep(.5,.57,e)*.5 - smoothstep(.62,.7,e)*.22; c = mix(alb*vec3(.55,.45,.44), alb*1.02, b); c = mix(c, alb*.45+vec3(.53,.5,.45), smoothstep(.78,.86,e)*.62*(.45+.55*old)); c *= .8+.22*old; c += pow(max(dot(M,H),0.), mix(18.,46.,old))*vec3(1.,.95,.85)*mix(.12,.38,old); }
       else if (vK.x > 1.5) { float s = smoothstep(-.12,.16, nl); c = mix(mix(cool, alb, .5), alb, s); vec3 q = normalize(vP-center), e = normalize(eye-center); float side = atan(q.x, q.z), jag = n1(side*26.)*.55 + n1(side*61.+3.)*.45, face = dot(normalize(q.xz), normalize(e.xz)), up = q.y - e.y*.35 - .1*(1.-face);
         float ring = smoothstep(.17,.185, up + jag*.15)*(1.-smoothstep(.2,.215, up - jag*.03))*smoothstep(.3,.8,face); c = mix(c, min(c*1.05+.07, vec3(1.)), ring*vK.y*(.35+.65*s)*smoothstep(.22,.5,n1(side*9.+1.7))); }
       else if (vK.x > .5) { float s = smoothstep(-.1,.1, nl), g = smoothstep(-.35,-.08, nl); vec3 sh = alb*vec3(.93,.81,.82); c = mix(mix(sh*vec3(.93,.88,.95), sh, g), alb, s); c += (1.-s)*s*4.*vec3(.03,-.008,-.012); }

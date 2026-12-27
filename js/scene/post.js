@@ -32,7 +32,7 @@ export function createPost(renderer, { samples }) {
       float n = h(gl_FragCoord.xy + fract(time)*61.);
       if (warp > .004) { float kept = 0.;
         for (int i=0;i<12;i++){ float s = 1. - warp*(float(i)+n)/12.; vec2 a = center + d*s;
-          vec3 one = vec3(texture2D(tex, center+d*s*(1.+warp*.05)).r, texture2D(tex, a).g, texture2D(tex, center+d*s*(1.-warp*.05)).b); if (sound(one) > .5) { c += one; kept += 1.; } }
+          vec3 one = vec3(texture2D(tex, center+d*s*(1.+warp*.018)).r, texture2D(tex, a).g, texture2D(tex, center+d*s*(1.-warp*.018)).b); if (sound(one) > .5) { c += one; kept += 1.; } }
         c /= max(kept, 1.);
       } else { float k = r*r*.0011; c = vec3(texture2D(tex, at+d*k).r, texture2D(tex, at).g, texture2D(tex, at-d*k).b); if (sound(c) < .5) c = vec3(0.); }
       vec3 b = texture2D(bloom, at).rgb;
