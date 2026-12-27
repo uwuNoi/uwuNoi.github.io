@@ -2,18 +2,20 @@ import * as THREE from '../../../vendor/three/three.min.js';
 import { PAINT } from '../glsl.js';
 import { WEAR } from '../film/forge.js';
 
-const MOVE = `attribute vec3 hull, tint; attribute vec4 kind; uniform float time, wind; uniform vec4 neck; uniform vec2 turn; uniform vec3 drag; varying vec2 vUv; varying vec3 vN, vT, vP, vW; varying vec4 vK;
-  vec3 drift(vec3 p){ float s = kind.z, k = kind.w*6.283; float a = time*1.25 + p.y*5. + k*.35, b = time*.83 + p.y*3.1 + k*.5; return p + drag*s*(.6+.4*sin(time*9.+p.y*7.+k)) + s*wind*vec3(sin(a)*.6+sin(b)*.5, sin(a*1.3)*.12, cos(a*.9+.6)*.7); }
+const MOVE = `attribute vec3 hull, tint; attribute vec4 kind; uniform float time, wind, whirl; uniform vec4 neck; uniform vec2 turn; uniform vec3 drag; varying vec2 vUv; varying vec3 vN, vT, vP, vW; varying vec4 vK;
+  vec3 drift(vec3 p){ float s = kind.z, k = kind.w*6.283, g = whirl*min(1.,s*1.3), gc = cos(g), gs = sin(g); p.xz = vec2(p.x*gc+p.z*gs, p.z*gc-p.x*gs); float a = time*1.25 + p.y*5. + k*.35, b = time*.83 + p.y*3.1 + k*.5; return p + drag*s*(.6+.4*sin(time*9.+p.y*7.+k)) + s*wind*vec3(sin(a)*.6+sin(b)*.5, sin(a*1.3)*.12, cos(a*.9+.6)*.7); }
   float held(vec3 p){ vec3 q = (p-neck.xyz)/neck.w; return smoothstep(-.15,.3,q.y)*(1.-smoothstep(1.5,2.4,length(q.xz))); }
   vec3 spun(vec3 q, float w){ float a = turn.x*w, b = turn.y*w, c = cos(b), s = sin(b); q.yz = vec2(q.y*c-q.z*s, q.y*s+q.z*c); c = cos(a); s = sin(a); q.xz = vec2(q.x*c+q.z*s, q.z*c-q.x*s); return q; }
   #ifdef RIG
-  attribute vec4 bone, weight; uniform vec4 rig[RIG*3]; uniform vec4 burst;
-  vec3 boned(vec4 p){ vec3 r = vec3(0.); for (int i=0;i<4;i++) { int b = int(bone[i]+.5)*3; r += weight[i]*vec3(dot(rig[b],p), dot(rig[b+1],p), dot(rig[b+2],p)); } return r; }
+  attribute vec4 bone, weight; uniform vec4 rig[RIG*3], calf[6]; uniform vec3 girth; uniform vec4 burst;
+  vec3 shove(vec3 p, vec3 o, vec4 a, vec4 b){ vec3 d = b.xyz-a.xyz; float t = clamp(dot(p-a.xyz,d)/dot(d,d),0.,1.), r = mix(a.w,b.w,t); vec3 u = normalize(d), q = p-a.xyz-d*t; float along = dot(q,u); q -= u*along; vec3 e = o-u*dot(o,u); float m = max(dot(e,e),.05), h = dot(q,e)/m, g = h*h-(dot(q,q)-r*r)/m; if (g <= 0.) return p; float s = -h+sqrt(g); return p+e*clamp(s,0.,.34)*smoothstep(r*1.2,0.,abs(along)); }
+  vec3 parted(vec3 p, vec3 rest){ vec3 o = vec3(rest.x*1.15, 0., rest.z-girth.z); o = normalize(o+vec3(0.,0.,sign(o.z)*.02)); o = vec3(dot(rig[0].xyz,o), dot(rig[1].xyz,o), dot(rig[2].xyz,o)); for (int i=0;i<2;i++) { p = shove(p, o, calf[i*3], calf[i*3+1]); p = shove(p, o, calf[i*3+1], calf[i*3+2]); } return p; }
+  vec3 boned(vec4 p){ vec3 r = vec3(0.); for (int i=0;i<4;i++) { int b = int(mod(bone[i]+.5,64.))*3; r += weight[i]*vec3(dot(rig[b],p), dot(rig[b+1],p), dot(rig[b+2],p)); } return r; }
   vec3 thrown(vec3 p){ if (burst.w <= 0.) return p; float a = kind.w*40., b = kind.w*91.; vec3 o = p-burst.xyz, d = normalize(normalize(o+1e-4)+vec3(sin(a),abs(cos(b)),cos(a))*.8); return p+d*burst.w*(1.+fract(kind.w*17.)*2.)-vec3(0.,1.,0.)*burst.w*burst.w*.22; }
   #else
   vec3 boned(vec4 p){ return p.xyz; } vec3 thrown(vec3 p){ return p; }
   #endif
-  vec3 posed(vec3 p, float w){ p = drift(p); p.y += .0032*sin(time*1.6)*smoothstep(.62,.95,p.y/neck.y); return thrown(boned(vec4(neck.xyz+spun(p-neck.xyz, w),1.))); } vec3 facing(vec3 n, float w){ return boned(vec4(spun(n, w),0.)); }`;
+  vec3 posed(vec3 p, float w){ p = drift(p); p.y += .0032*sin(time*1.6)*smoothstep(.62,.95,p.y/neck.y); vec3 q = boned(vec4(neck.xyz+spun(p-neck.xyz, w),1.)); SHOVE return thrown(q); } vec3 facing(vec3 n, float w){ return boned(vec4(spun(n, w),0.)); }`;
 const MELT = `
   #ifdef RIG
   uniform vec4 burst; void melt(vec2 u){ if (burst.w < 0. && fract(sin(dot(floor(u*150.), vec2(12.9898,78.233)))*43758.5453) < -burst.w) discard; }
@@ -22,7 +24,7 @@ const MELT = `
   #endif
   `;
 export function skinOf(map, { blink, over, overAt, bones = 0 } = {}) {
-  const uniforms = { map: { value: map }, time: { value: 0 }, wind: { value: 0.012 }, blink: { value: 0 }, sun: { value: new THREE.Vector3(0.45, 0.7, 0.75).normalize() }, sky: { value: new THREE.Vector3(0.8, 0.78, 1) }, dusk: { value: new THREE.Vector3(1, 1, 1) }, lids: { value: new THREE.Vector4(...(blink ?? [0, 0, 0, 0])) }, center: { value: new THREE.Vector3(0, 1.47, 0) }, band: { value: new THREE.Vector4(...(over ?? [0, 0, 1, 1])) }, line: { value: 0.0016 }, neck: { value: new THREE.Vector4(0, 1.36, 0, 0.226) }, turn: { value: new THREE.Vector2() }, far: { value: new THREE.Vector4(0, 0, 0, 0) }, drag: { value: new THREE.Vector3() }, eye: { value: new THREE.Vector3(0, 1.5, 4) }, glim: { value: new THREE.Vector4(0, -99, 0, 1) }, glimC: { value: new THREE.Vector3() }, heat: { value: new THREE.Vector4(0, 0, 0, 0) } }, defines = bones ? { RIG: bones } : {}; if (bones) Object.assign(uniforms, { rig: { value: Array.from({ length: bones * 3 }, (_, i) => new THREE.Vector4(...[0, 1, 2, 3].map((k) => (k === i % 3 ? 1 : 0)))) }, burst: { value: new THREE.Vector4(0, 0, 0, 0) }, blaze: { value: 0 } });
+  const uniforms = { map: { value: map }, time: { value: 0 }, wind: { value: 0.012 }, blink: { value: 0 }, sun: { value: new THREE.Vector3(0.45, 0.7, 0.75).normalize() }, sky: { value: new THREE.Vector3(0.8, 0.78, 1) }, dusk: { value: new THREE.Vector3(1, 1, 1) }, lids: { value: new THREE.Vector4(...(blink ?? [0, 0, 0, 0])) }, center: { value: new THREE.Vector3(0, 1.47, 0) }, band: { value: new THREE.Vector4(...(over ?? [0, 0, 1, 1])) }, line: { value: 0.0016 }, neck: { value: new THREE.Vector4(0, 1.36, 0, 0.226) }, turn: { value: new THREE.Vector2() }, far: { value: new THREE.Vector4(0, 0, 0, 0) }, drag: { value: new THREE.Vector3() }, whirl: { value: 0 }, eye: { value: new THREE.Vector3(0, 1.5, 4) }, glim: { value: new THREE.Vector4(0, -99, 0, 1) }, glimC: { value: new THREE.Vector3() }, heat: { value: new THREE.Vector4(0, 0, 0, 0) } }, defines = bones ? { RIG: bones, SHOVE: 'if (bone.w > 63.) q = parted(q, position);' } : { SHOVE: '' }; if (bones) Object.assign(uniforms, { rig: { value: Array.from({ length: bones * 3 }, (_, i) => new THREE.Vector4(...[0, 1, 2, 3].map((k) => (k === i % 3 ? 1 : 0)))) }, calf: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -9, 0, 0.01)) }, girth: { value: new THREE.Vector3(1, 0, 0) }, burst: { value: new THREE.Vector4(0, 0, 0, 0) }, blaze: { value: 0 } });
   const body = new THREE.ShaderMaterial({ defines, uniforms, vertexShader: `${MOVE} varying float vH; varying vec3 vF; void main(){ vH = 0.;
       #ifdef RIG
       vH = step(19.5, bone.x)*step(bone.x, 20.5);

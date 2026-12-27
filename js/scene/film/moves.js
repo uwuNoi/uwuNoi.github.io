@@ -16,9 +16,11 @@ export const P = {
   roar: { hip: [0, -0.1, 0.02], turn: [0, -0.1, 0], bend: [0, -0.35, 0], head: [0, -0.1, 0], R: [-0.7, -0.35, -0.1], L: [0.7, -0.35, -0.1], eR: [-0.3, 0.4, -1], eL: [0.3, 0.4, -1], gR: FIST, gL: FIST, fR: [-0.24, 0, 0, -0.4, 0], fL: [0.24, 0, 0, 0.4, 0] },
   slide: { hip: [0, -0.62, -0.1], turn: [-0.5, -0.5, 0.15], bend: [0, -0.1, 0], head: [0.4, 0.45, 0], R: [-0.5, -0.4, -0.65], L: [0.6, 0.1, 0.4], gR: OPEN, gL: OPEN, fR: [-0.05, 0.02, 0.72, 0.2, -0.3], fL: [0.2, 0.02, 0.05, 0.6, 0.5], kL: [0.7, 0.4, 0.6] },
 };
+const TAU = PI * 2, wrap = (x) => x - Math.floor(x), lerp = (rows, u) => { let i = 0; while (i < rows.length - 2 && u > rows[i + 1][0]) i++; const m = (j) => { const p = rows[max(0, j - 1)], q = rows[Math.min(rows.length - 1, j + 1)]; return q.map((x, c) => (x - p[c]) / (q[0] - p[0])); }, a = rows[i], b = rows[i + 1], h = b[0] - a[0], x = (u - a[0]) / h, y = x * x, z = y * x, ma = m(i), mb = m(i + 1); return a.map((v, c) => (2 * z - 3 * y + 1) * v + (z - 2 * y + x) * h * ma[c] + (3 * y - 2 * z) * b[c] + (z - y) * h * mb[c]); };
+const STEP = [[-0.12, 0.09, 0.64, -0.3], [0, 0, 0.42, -0.06], [0.1, 0, 0.02, 0.05], [0.21, 0.03, -0.44, 0.65], [0.32, 0.26, -0.7, 1.35], [0.46, 0.5, -0.5, 1.5], [0.6, 0.48, 0.02, 0.95], [0.74, 0.36, 0.5, 0.3], [0.88, 0.09, 0.64, -0.3], [1, 0, 0.42, -0.06]];
 export const run = (ph, k = 1) => {
-  const s = sin(ph), c = cos(ph), foot = (q, x) => { const a = sin(q), b = cos(q); return [x, max(0, b) * 0.34 * k + max(0, -a) * 0.18, a * 0.52 * k - 0.02, 0, max(0, -a) * 1.1 * k - max(0, a) * 0.25]; };
-  return { hip: [0, -0.13 - 0.03 * cos(ph * 2), 0], turn: [-s * 0.22, 0.26 * k, 0], bend: [s * 0.55, 0.16, 0], head: [-s * 0.32, -0.34, 0], R: [-0.16, -0.52 - 0.12 * s, -0.62 * s + 0.08], L: [0.16, -0.52 + 0.12 * s, 0.62 * s + 0.08], eR: [-0.5, -0.3, -1], eL: [0.5, -0.3, -1], gR: FIST, gL: FIST, fR: foot(ph, -0.07), fL: foot(ph + PI, 0.07) };
+  const s = sin(ph), foot = (q, x) => { const [, y, z, a] = lerp(STEP, wrap(q / TAU - 0.17)); return [x, y * k ** 1.3, z * k ** 0.6 * 0.94 - 0.02, 0, a * k]; }, b = cos(ph * 2 - 0.5), lag = sin(ph - 0.35);
+  return { hip: [0.012 * s, -0.1 - 0.045 * k + 0.036 * k * b, 0.012 * k * sin(ph * 2)], turn: [-s * 0.2 * k, 0.2 * k, 0.06 * s * k], bend: [lag * 0.46 * k, 0.17 * k + 0.03 * b, -0.07 * s * k], head: [-lag * 0.3 * k + s * 0.06 * k, -0.3 * k - 0.04 * b, 0.02 * s], R: [-0.2 - 0.1 * max(0, -lag), -0.56 - 0.1 * lag, -0.62 * lag * k + 0.06], L: [0.2 + 0.1 * max(0, lag), -0.56 + 0.1 * lag, 0.62 * lag * k + 0.06], eR: [-0.55, -0.35, -1], eL: [0.55, -0.35, -1], gR: FIST, gL: FIST, fR: foot(ph, -0.07), fL: foot(ph + PI, 0.07) };
 };
 export { blend, flip };
 
