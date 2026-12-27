@@ -22,12 +22,13 @@ export function createMason(rnd, detail) {
     out.position.push(at.x + x * at.c + z * at.s, at.y + y, at.z - x * at.s + z * at.c); out.normal.push(a * at.c + c * at.s, b, c * at.c - a * at.s); out.info.push(kind, u, v, seed);
     return out.position.length / 3 - 1;
   };
+  const mark = (v) => { seed = v; };
   const face = (list, n, kind, uv) => { const ids = list.map((p, i) => put(p, n, kind, ...(uv?.[i] ?? [p[0] + p[2], p[1]]))); for (let i = 2; i < ids.length; i++) index.push(ids[0], ids[i - 1], ids[i]); };
   const box = (x, y, z, w, h, d, kind, top = kind) => {
-    const a = w / 2, b = d / 2, q = (s) => [[0, 0], [s, 0], [s, h], [0, h]];
+    const a = w / 2, b = d / 2, q = (s) => (kind === 14 && h > s ? [[0, 0], [0, s], [h, s], [h, 0]] : [[0, 0], [s, 0], [s, h], [0, h]]), o = w >= d ? [[0, 0], [w, 0], [w, d], [0, d]] : [[0, 0], [0, w], [d, w], [d, 0]];
     face([[x - a, y, z + b], [x + a, y, z + b], [x + a, y + h, z + b], [x - a, y + h, z + b]], [0, 0, 1], kind, q(w)); face([[x + a, y, z - b], [x - a, y, z - b], [x - a, y + h, z - b], [x + a, y + h, z - b]], [0, 0, -1], kind, q(w));
     face([[x + a, y, z + b], [x + a, y, z - b], [x + a, y + h, z - b], [x + a, y + h, z + b]], [1, 0, 0], kind, q(d)); face([[x - a, y, z - b], [x - a, y, z + b], [x - a, y + h, z + b], [x - a, y + h, z - b]], [-1, 0, 0], kind, q(d));
-    face([[x - a, y + h, z + b], [x + a, y + h, z + b], [x + a, y + h, z - b], [x - a, y + h, z - b]], [0, 1, 0], top);
+    face([[x - a, y + h, z + b], [x + a, y + h, z + b], [x + a, y + h, z - b], [x - a, y + h, z - b]], [0, 1, 0], top, o);
   };
   const lathe = (x, z, line, kind, { sides = round, from = 0, to = TURN, shape = () => 1 } = {}) => {
     for (let k = 0; k < line.length - 1; k++) {
@@ -99,5 +100,5 @@ export function createMason(rnd, detail) {
   };
   const stairs = (w, rise, run, n) => { for (let i = 0; i < n; i++) box(0, 0, run - ((i + 0.5) * run) / n, w, (rise * (i + 1)) / n, run / n + 0.01, KIND.stone); for (const s of [1, -1]) face([[s * (w / 2 + 0.05), 0.12, run], [s * (w / 2 - 0.02), 0.12, run], [s * (w / 2 - 0.02), rise + 0.12, 0], [s * (w / 2 + 0.05), rise + 0.12, 0]], [0, 0.8, 0.6], KIND.blue); };
   const build = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(out.position, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(out.normal, 3)); g.setAttribute('info', new THREE.Float32BufferAttribute(out.info, 4)); g.setIndex(index); return g; };
-  return { rnd, detail, round, n1, place, put, face, box, lathe, column, arch, gable, hip, temple, house, blob, tree, cypress, bush, cliff, sweep, blade, stairs, build, index, get count() { return index.length / 3; } };
+  return { rnd, detail, round, n1, place, put, mark, face, box, lathe, column, arch, gable, hip, temple, house, blob, tree, cypress, bush, cliff, sweep, blade, stairs, build, index, get count() { return index.length / 3; } };
 }

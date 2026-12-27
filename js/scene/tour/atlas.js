@@ -11,6 +11,7 @@ import { hire, shapeOf } from './crew.js';
 import { hourOf, spotOf } from './names.js';
 import { airOf, createAir, createDome } from './sky.js';
 import { createShade, stoneMaterial } from './stone.js';
+import { paper } from './paper.js';
 import { ORDER, WORLD as MAPS } from './world.js';
 
 const { PI, sin, cos, tan, min, max, exp, hypot, atan2, abs } = Math, mix = (a, b, t) => a + (b - a) * t, V = (p = [0, 0, 0]) => new THREE.Vector3(...p), WALK = 24, KEEP = 3;
@@ -31,7 +32,7 @@ export function createAtlas(renderer, tier, post, { start = null, still = false,
   const stages = new Map(); let cur = null, want = start, age = 0, walk = 0, gait = 0, fade = 1, last = null, dead = false, over = !start, leave = false, share = 0, meet = -1, close = 0, pose = null, lead = 1, rest = 0, told = false, lean = 0; const eye = V(), seen = V();
 
   async function build(name, detail, folk) {
-    const def = MAPS[name], s = { name, def, air: airOf(def.air), group: new THREE.Group(), heirs: [], used: performance.now(), rough: !folk }, made = await crew.ask({ map: name, detail, bare: true }); if (folk) share = max(share, 0.5); await nap(); if (dead) return null;
+    const def = MAPS[name], s = { name, def, air: airOf(def.air), group: new THREE.Group(), heirs: [], used: performance.now(), rough: !folk }, [made] = await Promise.all([crew.ask({ map: name, detail, bare: true }), paper(fine === 1 ? 512 : 256)]); if (folk) share = max(share, 0.5); await nap(); if (dead) return null;
     const m = stoneMaterial(air, s.air, def.look), put = (p) => { const o = new THREE.Mesh(shapeOf(p), m); o.frustumCulled = false; s.group.add(o); return o; }; made.lamps.slice(0, 6).forEach(([x, y, z, r, c], i) => { m.uniforms.lamp.value[i].set(x, y, z, r); m.uniforms.tint.value[i].set(...c); });
     s.mesh = put(made); if (made.back) put(made.back); s.glow = createGlows(made.fx.sort((p, q) => p.z - q.z), air, { next: airOf(MAPS[ORDER[(ORDER.indexOf(name) + 1) % ORDER.length]].air) }); s.group.add(s.glow); s.group.visible = false; scene.add(s.group);
     for (const h of folk ? def.heirs ?? [] : []) { const got = await crew.ask({ who: h.who, size: job.size, quality: job.quality }); await nap(); if (dead) { free(s); return null; } stand(s, h, got); }

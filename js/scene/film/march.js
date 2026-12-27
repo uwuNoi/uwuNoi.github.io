@@ -6,6 +6,7 @@ import { hire, shapeOf } from '../tour/crew.js';
 import { WORLD as MAPS } from '../tour/world.js';
 import { createPortal, gateOn, through } from './portal.js';
 import { airOf, createAir, createDome } from '../tour/sky.js';
+import { paper } from '../tour/paper.js';
 import { createShade, stoneMaterial } from '../tour/stone.js';
 import { shift } from './blows.js';
 import { lookOf } from '../clay/flesh.js';
@@ -34,7 +35,7 @@ export function createMarch(renderer, tier, reel) {
     s.q = { spot(who, part, t) { const c = s.cast[who]; place(c, t); return out(c, c.puppet.at[part]).toArray(); }, lance(who, at, t) { const c = s.cast[who]; place(c, t); const o = c.puppet.at; return out(c, o.prop.clone().addScaledVector(o.propDir, at * o.propS)).toArray(); }, pos: (who, t) => s.cast[who].def.at(t, s.q).p, face(who, t, up = 0, front = 0) { const c = s.cast[who]; place(c, t); const o = c.puppet.at; return out(c, V([0, c.brow + up, 0.05 + front]).applyQuaternion(o.headQ).add(o.head)).toArray(); } }; return s; });
 
   async function loadMap(s) {
-    const made = await crew.ask({ map: s.map, detail: job.detail, bare: true }); if (dead || s.gone) return; const m = (s.stone = stoneMaterial(air, s.air, { ...s.def.look, ...s.stoneLook })), put = (p) => { const o = new THREE.Mesh(thin(shapeOf(p)), m); o.frustumCulled = false; s.group.add(o); return o; };
+    const [made] = await Promise.all([crew.ask({ map: s.map, detail: job.detail, bare: true }), paper(fine === 1 ? 512 : 256)]); if (dead || s.gone) return; const m = (s.stone = stoneMaterial(air, s.air, { ...s.def.look, ...s.stoneLook })), put = (p) => { const o = new THREE.Mesh(thin(shapeOf(p)), m); o.frustumCulled = false; s.group.add(o); return o; };
     made.lamps.slice(0, 5).forEach(([x, h, k, r, c], i) => { m.uniforms.lamp.value[i].set(x + s.o[0], h + s.o[1], k + s.o[2], r); m.uniforms.tint.value[i].set(...c); }); s.mesh = put(made); if (made.back) s.back = put(made.back); s.glow = createGlows(made.fx.sort((p, q) => p.z - q.z), air, { next: stages[stages.indexOf(s) + 1]?.air ?? s.air }); s.group.add(s.glow);
     s.group.updateMatrixWorld(true); s.mesh.geometry.userData.lone = true; if (s.back) s.back.geometry.userData.lone = true;
   }
