@@ -1,3 +1,4 @@
+import { trim } from './fit.js';
 import { KIND, abs, add, clamp, cross, dot, hypot, max, min, step, sub, unit } from './doll.js';
 
 export const BONES = ['hip', 'waist', 'chest', 'head', 'upR', 'loR', 'haR', 'upL', 'loL', 'haL', 'thR', 'shR', 'ftR', 'thL', 'shL', 'ftL', 'fiR', 'tiR', 'fiL', 'tiL', 'prop', 'halo'];
@@ -11,8 +12,8 @@ export function jointsOf({ limbs, hands, chin, h }) {
   for (const n of ['arm', 'leg']) for (const [k, o] of [['R', 'L'], ['L', 'R']]) J[n + k] ??= J[n + o]?.map(([x, y, z]) => [-x, y, z]);
   const top = J.legL[0][1], sh = J.armL[0][1]; const palms = {}; for (const [k, q] of Object.entries(hands)) palms[k] = { dir: unit(q.dir), axis: unit(cross(q.dir, q.palm)), size: q.size }; return { ...J, palms, neck, hip: [0, top + 0.02, 0], waist: [0, top + (sh - top) * 0.28, -0.005], chest: [0, top + (sh - top) * 0.56, -0.01], tall: chin[1] };
 }
-export function bind(made, tags = {}) {
-  const { position: [P], kind: [K] } = made.attrs, n = P.length / 3, J = jointsOf(made), at = new Uint8Array(n * 4), by = new Uint8Array(n * 4), k = J.tall / 1.5, R = { arm: 0.045 * k, leg: 0.075 * k }, sheets = [...made.sheets, [n]];
+export function bind(made, tags = {}, fit = {}) {
+  const { position: [P], kind: [K] } = made.attrs, n = P.length / 3, J = jointsOf(made), at = new Uint8Array(n * 4), by = new Uint8Array(n * 4), k = J.tall / 1.5, R = { arm: 0.045 * k, leg: 0.075 * k }, sheets = [...made.sheets, [n]], legs = [], skirts = [];
   const set = (i, list) => { const m = {}; for (const [b, w] of list) if (w > 0.004) m[b] = (m[b] ?? 0) + w; const l = Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 4), t = l.reduce((s, e) => s + e[1], 0); let left = 255; l.forEach(([b, w], q) => { const v = q === l.length - 1 ? left : Math.round((w / t) * 255); at[i * 4 + q] = B[b]; by[i * 4 + q] = v; left -= v; }); };
   const trunk = (p) => { const a = step(J.hip[1] - 0.01, J.waist[1] + 0.05 * k, p[1]), b = step(J.waist[1], J.chest[1] + 0.05 * k, p[1]), c = step(J.neck[1] - 0.035 * k, J.neck[1] + 0.03 * k, p[1]) * (1 - step(0.07 * k, 0.13 * k, hypot(p[0], p[2] - J.neck[2]))); return [['hip', 1 - a], ['waist', a * (1 - b)], ['chest', a * b * (1 - c)], ['head', a * b * c]]; };
   const mixed = (l, m, t) => [...l.map(([b, w]) => [b, w * (1 - t)]), ...m.map(([b, w]) => [b, w * t])];
@@ -24,9 +25,11 @@ export function bind(made, tags = {}) {
     const [from, tag] = sheets[s], to = sheets[s + 1][0]; if (to <= from) continue; if (tag && tags[tag] !== undefined) { for (let i = from; i < to; i++) set(i, [[tags[tag], 1]]); continue; } if (tag && B[tag] !== undefined) { for (let i = from; i < to; i++) set(i, [[tag, 1]]); continue; }
     const votes = { armR: 0, armL: 0, legR: 0, legL: 0, body: 0, head: 0 }, gap = max(1, Math.floor((to - from) / 60)); let count = 0, sway = 0, x0 = 9, x1 = -9, y0 = 9, y1 = -9;
     for (let i = from; i < to; i += gap) { const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]; count++; sway += K[i * 4 + 2]; x0 = min(x0, p[0]); x1 = max(x1, p[0]); y0 = min(y0, p[1]); y1 = max(y1, p[1]); let best = 'body', d = p[1] < J.hip[1] - 0.1 * k ? hypot(p[0], p[2]) - 0.03 * k : max(0, hypot(p[0], p[2]) - 0.13 * k) * 1.05; for (const l of ['armR', 'armL', 'legR', 'legL']) { const [S, E, W] = J[l], q = min(near(p, S, E)[0], near(p, E, W)[0]) - (l[0] === 'a' ? R.arm : R.leg); if (q < d) { d = q; best = l; } } if (p[1] > J.neck[1] - 0.01 && hypot(p[0], p[2]) < 0.2 * k && K[i * 4] !== KIND.cloth) best = 'head'; votes[best]++; }
-    const top = Object.entries(votes).sort((a, b) => b[1] - a[1])[0], kind = K[from * 4], share = top[1] / count, wide = x1 - x0 > 0.24 * k || sway / count > 0.03; let f;
-    if (tag === 'armR' || tag === 'armL') f = (p) => armed(p, tag[3]); else if (kind === KIND.hair || kind === KIND.face) f = locks; else if (top[0][0] === 'a' && share > 0.55) f = (p) => armed(p, top[0][3]); else if (top[0][0] === 'l' && share > 0.55 && !wide) f = (p) => legged(p, top[0][3]); else if (y0 > J.neck[1] + 0.01 && top[0] !== 'body') f = () => [['head', 1]]; else if (y0 < J.hip[1] - 0.06 * k) f = skirt; else f = (p) => { const s = p[0] < 0 ? 'R' : 'L', S = J[`arm${s}`][0], x = (p[0] - S[0]) * (s === 'R' ? -1 : 1), t = step(-0.035 * k, 0.07 * k, x) * step(S[1] - 0.2 * k, S[1] - 0.06 * k, p[1]) * 0.85; return t ? mixed(trunk(p), [[`up${s}`, 1]], t) : trunk(p); };
+    const top = Object.entries(votes).sort((a, b) => b[1] - a[1])[0], kind = K[from * 4], share = top[1] / count, wide = x1 - x0 > 0.24 * k || sway / count > 0.03, shoe = y1 < J.legL[2][1] + 0.05 * k && x1 - x0 < 0.2 * k && tag !== 'halo', foot = shoe ? (x0 + x1 < 0 ? 'R' : 'L') : null; let f;
+    if (foot) f = (p) => legged(p, foot); else if (tag === 'armR' || tag === 'armL') f = (p) => armed(p, tag[3]); else if (kind === KIND.hair || kind === KIND.face) f = locks; else if (top[0][0] === 'a' && share > 0.55) f = (p) => armed(p, top[0][3]); else if (top[0][0] === 'l' && share > 0.55 && !wide) f = (p) => legged(p, top[0][3]); else if (y0 > J.neck[1] + 0.01 && top[0] !== 'body') f = () => [['head', 1]]; else if (y0 < J.hip[1] - 0.06 * k) f = skirt; else f = (p) => { const s = p[0] < 0 ? 'R' : 'L', S = J[`arm${s}`][0], x = (p[0] - S[0]) * (s === 'R' ? -1 : 1), t = step(-0.035 * k, 0.07 * k, x) * step(S[1] - 0.2 * k, S[1] - 0.06 * k, p[1]) * 0.85; return t ? mixed(trunk(p), [[`up${s}`, 1]], t) : trunk(p); };
+    if (f === skirt) skirts.push([from, to]); else if (foot) legs.push([from, to, foot]); else if (kind !== KIND.hair && kind !== KIND.face && tag !== 'armR' && tag !== 'armL' && top[0][0] === 'l' && share > 0.55 && !wide) legs.push([from, to, top[0][3]]);
     for (let i = from; i < to; i++) set(i, f([P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]));
   }
+  trim(made, J, fit, { legs, skirts, head: (i) => { let w = 0; for (let q = 0; q < 4; q++) if (at[i * 4 + q] === B.head) w += by[i * 4 + q] / 255; return w; } });
   return { bone: [at, 4], weight: [by, 4, true], joints: J };
 }
