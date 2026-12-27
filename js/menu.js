@@ -7,6 +7,8 @@ export const LIVES = { okhema: ['aglaea'], strife: ['mydei'], abyss: ['tribbie']
 const ALSO = { okhema: ['tribbie', 'phainon'], bloodbathed: ['mydei', 'castorice'], sanctum: ['tribbie'], demigod: ['aglaea', 'phainon', 'anaxa'], fortress: ['hyacine', 'phainon'], lightless: ['hyacine', 'danheng'], fallen: ['danheng'], aedes: ['cyrene'], universal: ['danheng'], memortis: ['phainon'] };
 export const heirsAt = (map) => [...(LIVES[map] ?? []), ...(ALSO[map] ?? [])];
 export const heirOf = (who, lang) => HEIRS[who].slice(lang === 'en' ? 2 : 0, lang === 'en' ? 4 : 2);
+export const LEGAL = ['© All rights reserved by miHoYo', 'Other properties and any right, title, and interest thereof and therein (intellectual property rights included) not derived from Honkai: Star Rail belong to their respective owners.'];
+export const legal = (h, lang) => [h('p', { class: 'fan' }, t(lang, 'fanWork')), ...LEGAL.map((s) => h('p', { lang: 'en' }, s)), h('p', {}, t(lang, 'musicCredit')), h('p', {}, t(lang, 'fontCredit'))];
 const HOURS = ['sun', 'moon', 'loop'], WORDS = ['dawn', 'night', 'beyond'], OUTER = ['aedes', 'memortis', 'vortex'], mapAt = (spot, hour) => CITY[spot][hour === 1 && CITY[spot][1] ? 1 : 0], nameOf = (map, lang) => PLACE_NAMES[map][lang === 'en' ? 1 : 0];
 
 export function createMenu(root, h, { select, hint, turn, back, go, replay, reduced }) {
@@ -17,7 +19,9 @@ export function createMenu(root, h, { select, hint, turn, back, go, replay, redu
   const about = h('div', { class: 'about' }, h('div', {}, powers, words, heirs, film)), here = h('div', { class: 'here' }, h('div', { class: 'heading' }, name, region, sign), about, h('div', { class: 'moves' }, fold, out, flip)), ways = h('ul', { class: 'ways' }), said = h('p', { class: 'said', role: 'status' });
   for (const spot of Object.keys(CITY)) { const pickMap = () => mapAt(spot, at.hour), b = h('button', { type: 'button', class: 'spot', 'data-spot': spot, onclick: (e) => { keyed = !e.detail; select(pickMap()); }, onpointerenter: () => hint(pickMap()), onpointerleave: () => hint(null), onfocus: () => hint(pickMap()), onblur: () => hint(null) }, h('span', {}, h('b', {}), h('small', {}))); spots.set(spot, b); chart.append(b); }
   HOURS.forEach((n, i) => { const b = h('button', { type: 'button', class: 'hour', 'data-hour': n, onclick: () => turn(i) }, h('span', {})); hours.set(n, b); chart.append(b); });
-  root.append(top, chart, here, ways, said);
+  const rights = h('dialog', { class: 'legal', onkeydown: (e) => e.stopPropagation(), onclick: (e) => { if (e.target === rights) rights.close(); } }); for (const n of ['wheel', 'touchmove']) rights.addEventListener(n, (e) => e.stopPropagation(), { passive: true });
+  root.append(top, chart, here, ways, said, rights);
+  let foot = 0; new ResizeObserver(() => { foot = ways.offsetHeight; }).observe(ways);
   const leave = () => { const from = at.place && spotOf(at.place), keys = root.contains(document.activeElement); if (back() && keys && from) home = from; };
   const guide = () => (touring ??= import('./tour.js').then(({ createTour }) => {
     tour = createTour(h, { reduced, busy: () => book.isOpen, change(e) {
@@ -52,10 +56,11 @@ export function createMenu(root, h, { select, hint, turn, back, go, replay, redu
     spots(all) {
       root.classList.toggle('is-tall', !!all?.tall); if (!all) return; root.classList.toggle('is-free', all.free); if (all.free && home) { spots.get(home).focus({ preventScroll: true }); home = null; }
       for (const [n, b] of [...spots, ...hours]) { const p = all.spots[n]; if (!p) continue; const key = `${p.x.toFixed(1)} ${p.y.toFixed(1)} ${p.r.toFixed(0)} ${p.lx.toFixed(1)} ${p.ly.toFixed(1)}`; if (seen.get(n) === key) continue; seen.set(n, key); b.style.cssText = `--x:${p.x.toFixed(1)}px;--y:${p.y.toFixed(1)}px;--r:${Math.max(22, p.r).toFixed(0)}px;--lx:${p.lx.toFixed(1)}px;--ly:${p.ly.toFixed(1)}px`; b.dataset.side = p.side; }
+      return foot;
     },
     render(next, names, given) {
-      lang = next; lore = given; drawn = crested = ''; top.textContent = t(lang, 'mapsLabel'); out.textContent = t(lang, 'toChart'); HOURS.forEach((n, i) => { hours.get(n).firstChild.textContent = t(lang, WORDS[i]); }); write(); tour?.render(lang); book.render(lang, lore);
-      ways.replaceChildren(...[lore && h('button', { type: 'button', class: 'to-book', onclick: () => book.open() }, t(lang, 'book')), ...names.map(([path, label]) => h('button', { type: 'button', onclick: () => go(path) }, label)), replay && h('button', { type: 'button', onclick: replay }, t(lang, 'againFilm'))].filter(Boolean).map((b) => h('li', {}, b)));
+      lang = next; lore = given; drawn = crested = ''; top.textContent = t(lang, 'mapsLabel'); out.textContent = t(lang, 'toChart'); HOURS.forEach((n, i) => { hours.get(n).firstChild.textContent = t(lang, WORDS[i]); }); write(); tour?.render(lang); book.render(lang, lore); rights.setAttribute('aria-label', t(lang, 'credits')); rights.replaceChildren(h('div', {}, h('h2', {}, t(lang, 'credits')), legal(h, lang), h('button', { type: 'button', class: 'open', onclick: () => rights.close() }, t(lang, 'close'))));
+      ways.replaceChildren(...[lore && h('button', { type: 'button', class: 'to-book', onclick: () => book.open() }, t(lang, 'book')), ...names.map(([path, label]) => h('button', { type: 'button', onclick: () => go(path) }, label)), h('button', { type: 'button', class: 'to-legal', lang: 'en', 'aria-haspopup': 'dialog', onclick: () => rights.showModal() }, LEGAL[0]), replay && h('button', { type: 'button', onclick: replay }, t(lang, 'againFilm'))].filter(Boolean).map((b) => h('li', {}, b)));
     },
     show(on) { if (on === open) return; open = on; root.hidden = !on; },
   };

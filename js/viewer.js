@@ -1,6 +1,6 @@
 import { createLens } from './lens.js';
 
-const BASE = 'images/tour/', PASS = 1.5, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t;
+const BASE = 'images/tour/', PASS = 1.5, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 export const ease = (x) => x * x * (3 - 2 * x);
 
 export function createViewer(h, { reduced = false, pose, onframe } = {}) {
@@ -19,11 +19,15 @@ export function createViewer(h, { reduced = false, pose, onframe } = {}) {
     if (now?.id === id) { now.look = look; return true; } from = lens && now && !reduced ? now : null; pass = from ? 0 : 1; now = { id, pic, look, born: clock }; since = 0; root.classList.add('is-lit');
     if (!lens) { const im = pic.im.cloneNode(); im.style.objectPosition = `${(look.x ?? 0.5) * 100}% ${(look.y ?? 0.5) * 100}%`; root.append(im); void im.offsetWidth; im.className = 'is-on'; setTimeout(() => { while (root.firstElementChild !== im && im.isConnected && root.childElementCount > 1) root.firstElementChild.remove(); }, reduced ? 0 : 1100); } return true;
   }
-  const shape = (s, age) => { const p = pose(s, age, { tall: height > w, qx: reduced ? 0 : qx, qy: reduced ? 0 : qy, still: reduced }), R = w / height, a = Math.min(1, s.pic.ar / R), b = Math.max(1, s.pic.ar / R); return { pic: s.pic, x: 0.5, y: 0.5, walk: 0, sx: 0, sy: 0, ...p, zoom: ((p.zoom ?? 1) * a) / mix(a, b, p.fit ?? 0) }; };
+  function shape(s, age) {
+    const R = w / height, ar = s.pic.ar, p = { pic: s.pic, x: 0.5, y: 0.5, zoom: 1, walk: 0, sx: 0, sy: 0, ...pose(s, age, { tall: height > w, w, h: height, qx: reduced ? 0 : qx, qy: reduced ? 0 : qy, still: reduced }) }; if (!p.box) return p;
+    const [x0, x1, y0, y1] = p.box, f = R * (x1 - x0), g = y1 - y0, base = Math[p.whole ? 'max' : 'min'](ar / f, 1 / g) / p.zoom, inner = (v, half, all) => (p.whole || half * 2 >= all ? all / 2 : clamp(v, half, all - half));
+    return { ...p, x: (inner(p.x * ar, (f * base) / 2, ar) - ((x0 + x1) / 2 - 0.5) * R * base) / ar, y: inner(p.y, (g * base) / 2, 1) - ((y0 + y1) / 2 - 0.5) * base, zoom: Math.min(1, ar / R) / base };
+  }
   function draw() {
     const cap = small() ? 1.5e6 : 3.7e6, k = Math.min(devicePixelRatio, 2) * fine, s = Math.min(1, Math.sqrt(cap / (w * height * k * k))); lens.size(Math.max(2, Math.round(w * k * s)), Math.max(2, Math.round(height * k * s))); const lit = reduced ? 0.5 : 0.5 + 0.5 * Math.sin(clock * 0.5);
     if (!from) { lens.draw(shape(now, since), null, 0, clock, reduced ? 0 : 1, lit); return; }
-    const e = ease(clamp(pass)), a = shape(from, clock - from.born), b = shape(now, since), rush = from.look.wide ? 0.08 : 0.4; a.walk += e * e * rush; a.zoom *= 1 + e * e * (from.look.wide ? 1.3 : 0.9); b.zoom *= 1 + (1 - e) ** 2 * 0.22; b.walk = Math.max(0, b.walk - (1 - e) ** 2 * 0.12); lens.draw(a, b, clamp(pass), clock, 1, lit);
+    const e = ease(clamp(pass)), a = shape(from, clock - from.born), b = shape(now, since), rush = from.look.calm ? 0.05 : from.look.wide ? 0.08 : 0.4; a.walk += e * e * rush; a.zoom *= 1 + e * e * (from.look.calm ? 0.18 : from.look.wide ? 1.3 : 0.9); b.zoom *= 1 + (1 - e) ** 2 * (now.look.calm ? 0.06 : 0.22); b.walk = Math.max(0, b.walk - (1 - e) ** 2 * 0.12); lens.draw(a, b, clamp(pass), clock, 1, lit);
   }
   function frame(ms) {
     raf = requestAnimationFrame(frame); const raw = (ms - last) / 1000 || 0, dt = Math.min(0.05, raw); last = ms; clock += dt; if (now && !held) since += dt; if (from) { pass += dt / PASS; if (pass >= 1) from = null; }
@@ -32,8 +36,8 @@ export function createViewer(h, { reduced = false, pose, onframe } = {}) {
   }
   const measure = () => { w = root.clientWidth || innerWidth; height = root.clientHeight || innerHeight; }; new ResizeObserver(measure).observe(root);
   return {
-    root, load, show, keep, get id() { return now?.id ?? null; }, get since() { return since; }, get passing() { return !!from; }, get flat() { return !lens; }, hold(k) { held = k; }, move(x, y) { px = x; py = y; }, rewind() { since = 0; },
-    spot(x, y) { if (!now) return null; const s = shape(now, since), R = w / height, ar = now.pic.ar, base = Math.min(1, ar / R) / s.zoom, H = [R * base * 0.5, base * 0.5], c = [clamp(s.x * ar, Math.min(H[0], ar / 2), Math.max(ar - H[0], ar / 2)), clamp(s.y, Math.min(H[1], 0.5), Math.max(1 - H[1], 0.5))]; return { x: ((x * ar - c[0]) / base + R / 2) * height, y: ((y - c[1]) / base + 0.5) * height, k: height / base }; },
+    root, load, show, keep, get id() { return now?.id ?? null; }, get since() { return since; }, get passing() { return !!from; }, get pass() { return from ? pass : 1; }, get flat() { return !lens; }, hold(k) { held = k; }, move(x, y) { px = x; py = y; }, rewind() { since = 0; },
+    spot(x, y) { if (!now) return null; const s = shape(now, since), R = w / height, ar = now.pic.ar, base = Math.min(1, ar / R) / s.zoom, H = [R * base * 0.5, base * 0.5], c = s.soft ? [s.x * ar, s.y] : [clamp(s.x * ar, Math.min(H[0], ar / 2), Math.max(ar - H[0], ar / 2)), clamp(s.y, Math.min(H[1], 0.5), Math.max(1 - H[1], 0.5))]; return { x: ((x * ar - c[0]) / base + R / 2) * height, y: ((y - c[1]) / base + 0.5) * height, k: height / base }; },
     start() { if (on) return; on = true; measure(); last = performance.now(); raf = requestAnimationFrame(frame); }, stop() { on = false; cancelAnimationFrame(raf); },
     clear() { wait++; now = from = null; since = 0; keep([]); root.classList.remove('is-lit'); if (!lens) root.replaceChildren(); },
   };

@@ -2,6 +2,7 @@ import { loadFiles, parseContent, sectionsOf } from './content.js';
 import { chooseLang, t } from './i18n.js';
 import { startOpening } from './opening.js';
 import { createFilm } from './film.js';
+import { createGaze } from './gaze.js';
 import { INSIDE, UNIVERSE, depthOf, onward, parentPath, parseHash, samePath, toHash } from './router.js';
 import { createUI, h, markForCanvas, wordmark } from './ui.js';
 
@@ -50,6 +51,7 @@ const film = reduced ? null : createFilm(h, { onclose: () => { if (!again) scene
 const land = () => { if (!landing || moving || view !== 'map' || film.root.open) return; landing = false; ui.focusPlace(path); };
 const showFilm = (more = false) => { told = true; again = more; if (film?.open(more)) scene?.pause(); };
 const ui = createUI({ content, sections, go, hover: (key) => scene?.setHover(key), replay: reduced ? null : () => scene?.replay(), refilm: film && (() => showFilm(true)), pickTitan: (i) => scene?.setTitan(i), select: (name) => name && scene?.select(name), hint: (name) => scene?.hint(name), turn: (on) => scene?.turn(on), back: () => !!scene?.back(), reduced });
+const gaze = createGaze(h, { reduced, onrow: (on) => ui.el.marks.classList.toggle('is-row', on) }); document.getElementById('map').prepend(gaze.root);
 const render = () => { ui.render({ path, lang, view, hasMap: canMap }); film?.render(lang); ui.el.edit.classList.toggle('is-signin', canSignIn); ui.el.edit.textContent = t(lang, canSignIn ? 'signIn' : editor?.on ? 'done' : 'edit'); ui.el.edit.hidden = !(canSignIn || store?.canEdit) || !scene || view === 'list' || failed; widths.clear(); };
 const canSignIn = !!login?.ready && !store;
 let editor = null;
@@ -210,7 +212,7 @@ function onPlay(state) {
   body.classList.toggle('is-playing', !!state); body.classList.toggle('is-void', state === 'void' || state === 'ask'); ui.el.skip.hidden = state !== 'play'; ui.el.ask.hidden = state !== 'ask';
   if (state === 'ask') ui.el.ask.querySelector('.open').focus({ preventScroll: true });
 }
-const options = () => ({ sections, projects: content.projects, reduced, onFrame, onState, onPlay, quality, told, onGate: () => showFilm(), onTitle: ui.title, onPlace, onSpots: ui.menu.spots, arm: ui.menu.arm, onLost, labels: ui.el.marks });
+const options = () => ({ sections, projects: content.projects, reduced, onFrame, onState, onPlay, quality, told, onGate: () => showFilm(), onTitle: ui.title, onPlace, onSpots: ui.menu.spots, arm: ui.menu.arm, gaze, onLost, labels: ui.el.marks });
 const lost = [];
 let build = 0;
 function onLost() {

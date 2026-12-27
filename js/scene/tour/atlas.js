@@ -18,7 +18,7 @@ export function createAtlas(renderer, tier, post, { still = false, arm, onPlace 
     zoomBy: (d, x, y, w, h) => !!want || chart.zoomBy(d, w ? chart.at(x, y, w, h) : null),
     step(x, y, w, h) { if (want || !w) return; const [spot, far] = chart.under(x, y, w, h); if (far <= 2.2) this.select(ORDER.find((n) => spotOf(n) === spot && (hourOf(n) < 0 || hourOf(n) === chart.hour))); },
     fresh() { chart.surface(0); chart.born(still ? 12 : 0); }, labels: (w, h) => chart.labels(w, h),
-    draw(output, { dt, w, h, clock, yaw, pitch, flash }) { if (want && !place && armed && (still || chart.deep >= 0.985)) land(); const shot = chart.draw({ dt, w, h, clock, yaw, pitch, still }), u = post.uniforms; chart.grade(u, clock); u.flash.value = flash; post.render(shot, output); u.film.value = 0; },
+    draw(output, { dt, w, h, clock, yaw, pitch, flash, foot }) { if (want && !place && armed && (still || chart.deep >= 0.985)) land(); const shot = chart.draw({ dt, w, h, clock, yaw, pitch, still, foot }), u = post.uniforms; chart.grade(u, clock); u.flash.value = flash; post.render(shot, output); u.film.value = 0; },
     dispose: () => chart.dispose(),
   };
 }

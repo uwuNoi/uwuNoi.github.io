@@ -1,11 +1,10 @@
 import * as THREE from '../../vendor/three/three.min.js';
-import { INSIDE, PLACES as STOPS, UNIVERSE, commonDepth, depthOf, onward } from '../router.js';
+import { INSIDE, UNIVERSE, commonDepth, depthOf, onward } from '../router.js';
 import { createAmphoreus } from './amphoreus.js';
 import { createBeacon, createMeteor } from './beacon.js';
 import { createBlackHole } from './blackhole.js';
 import { createGalaxy, createSwarm } from './galaxy.js';
 import { compileFull, drawFull, smooth, target } from './glsl.js';
-import { createInside } from './inside.js';
 import { createPost } from './post.js';
 import { createSky } from './sky.js';
 import { createSystem } from './system.js';
@@ -30,7 +29,7 @@ const mix = (a, b, t) => a + (b - a) * t;
 const show = { t: 0, end: END, ok: false, seen: false };
 const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
 
-export function createScene(canvas, { sections, projects, reduced, quality, told = true, onFrame, onState, onPlay, onGate, onTitle, onPlace, onSpots, onLost, arm, labels }) {
+export function createScene(canvas, { sections, projects, reduced, quality, told = true, onFrame, onState, onPlay, onGate, onTitle, onPlace, onSpots, onLost, arm, gaze, labels }) {
   const small = Math.min(innerWidth, innerHeight) < 700 || matchMedia('(pointer: coarse)').matches;
   const tier = TIERS[quality] || (small ? TIERS.phone : TIERS.high);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
@@ -102,18 +101,8 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
     }
     small.dispose(); systems.unknown = made; made.group.visible = false; scene.add(made.group);
   })().catch((e) => { console.warn('彩蛋準備失敗', e); show.t = END; show.seen = true; }));
-  let inside = null, opening = null, shut = false, later = null, hold = false, picked = -1;
-  const open = () => (opening ??= (async () => {
-    const made = await createInside(renderer, tier, nextFrame), small = target(16, 16, { samples: tier.msaa, depthBuffer: true });
-    try {
-      if (off.signal.aborted) return made.dispose();
-      const worlds = made.scene.children; worlds.forEach((o) => { o.visible = true; });
-      if (renderer.extensions.has('KHR_parallel_shader_compile')) await Promise.race([renderer.compileAsync(made.scene, made.camera), new Promise((r) => setTimeout(r, 8000))]);
-      for (const place of ['', 'journey']) { await nextFrame(); if (off.signal.aborted) return made.dispose(); made.update({ ...framing(), clock: 0, dt: 0, depth: place ? 3 : 2, place, yaw: 0, pitch: 0, hovered: -1, picked: -1, fast: true }); const was = renderer.getRenderTarget(); renderer.setRenderTarget(small); renderer.render(made.scene, made.camera); renderer.setRenderTarget(was); }
-      made.reset(); inside = made;
-    } finally { small.dispose(); }
-  })().catch((e) => { console.warn('翁法羅斯裡面沒有準備好', e); shut = true; }));
-  let atlas = null, mapping = null, drafting = null, using = false;
+  let shut = false, hold = false;
+  let atlas = null, mapping = null, drafting = null, gazing = false, foot = 0;
   const openMap = () => (mapping ??= import('./tour/atlas.js').then(async ({ createAtlas }) => {
     if (off.signal.aborted) return; const made = drafting = createAtlas(renderer, tier, post, { still: reduced, arm, onPlace });
     await made.ready; if (off.signal.aborted) return made.dispose(); atlas = made;
@@ -121,14 +110,13 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
   const atMaps = () => !!atlas && focus[0] === INSIDE[0] && focus.length === 2 && depth > 1.9 && aim > 1.9 && !queue;
   let sent = false, waited = 0;
   const mustTell = () => !told && !reduced && !wide && !queue && !shut && focus.length > 1 && focus[0] === INSIDE[0] && aim > 1.5;
-  const framing = () => { const narrow = w <= 760; return { w, h, px: (px * Math.tan(((FOV / 2) * Math.PI) / 180)) / Math.tan((26 * Math.PI) / 180), offset: [0, 0], wide: { wide: (w / h) * 0.94, high: narrow ? 0.54 : 0.96 }, frame: { wide: ((w - panel[0] * 2) / h) * 0.94, high: narrow ? 0.44 : 0.9 } }; };
-  const busy = () => !!inside && focus.length === 3 && focus[0] === INSIDE[0] && depth > 2.6 && inside.at !== '' && (inside.gliding || inside.at !== focus[2]);
+  const busy = () => focus.length === 3 && focus[0] === INSIDE[0] && depth > 2.6 && (gaze.busy || gaze.at !== focus[2]);
   let playing = false;
   const hush = { dark: 0, out: 1 };
   const black = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { a: { value: 0 } }, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform float a; void main(){ gl_FragColor = vec4(0., 0., 0., a); }' }));
   black.frustumCulled = false; black.renderOrder = 90; black.visible = false; scene.add(black);
   if (reduced) { show.t = END; show.seen = true; }
-  const lacks = () => focus[0] === INSIDE[0] && focus.length > 1 && aim > 1.001 && !(focus.length > 2 && depth > 1.6 ? inside : focus.length > 2 ? inside || atlas : atlas);
+  const lacks = () => focus[0] === INSIDE[0] && focus.length > 1 && aim > 1.001 && !atlas && (aim < 2.4 || depth < 2.32);
   const mustPlay = () => focus[0] === 'unknown' && aim === 1 && !queue && !show.seen && !reduced && !wide;
   function tellPlay(on) { const state = on && (show.ok ? 'play' : hush.dark > 2.3 ? 'ask' : 'void'); if (state !== playing) { playing = state; onPlay(state); } }
   function begin() { show.ok = true; }
@@ -140,10 +128,8 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
 
   function goTo(path) {
     const to = depthOf(path), next = to < 0 ? [] : path, c = commonDepth(focus, next);
-    later = null;
-    if (busy()) { if (next[2] === focus[2]) return; settled = -9; if (next[2] === inside.from) focus = next; else { later = path; inside.hurry(); } return; }
     queue = null; wheelAt = -1e9;
-    if (inside && c === 2 && next.length === 3 && focus.length === 3 && depth > 2.9) { focus = next; aim = 3; settled = -9; return; }
+    if (c === 2 && next.length === 3 && focus.length === 3 && depth > 2.9) { focus = next; aim = 3; settled = -9; return; }
     if (c < focus.length && c < next.length && depth > c + 0.02) { queue = path; aim = c; } else { if (next.length > focus.length || c < focus.length && depth <= c + 0.02) focus = next; aim = to; }
     pace = 0.5 + 0.17 * Math.abs(aim - depth);
     if (!reduced && !wide && to > 0 && (to > depth + 0.3 || queue) && !(path[0] === INSIDE[0] && focus[0] === INSIDE[0] && depth > 1.2)) ride = path; else { ride = null; train.hurry(); }
@@ -154,10 +140,10 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
   }
   function hurry() { if (train.flying) { train.hurry(); pace = Math.min(pace, 0.45); } }
   function jumpTo(path) {
-    ride = null; later = null; inside?.reset(); train.stop();
+    ride = null; train.stop();
     depth = aim = settled = depthOf(path); vel = 0; queue = null; wheelAt = -1e9; born = 1; gain = 1; gate = null; spin.yaw = spin.pitch = spin.vx = spin.vy = 0;
     focus = depth < 0 ? [] : path;
-    sent = false; if (mustTell()) depth = 1.47; using = !!atlas;
+    sent = false; if (mustTell()) depth = 1.47;
     moving = mustPlay() || mustTell();
     if (moving) settled = -9;
     onState({ moving, path: pathNow() });
@@ -168,7 +154,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
     hold = false;
     if (atMaps()) { if (atlas.zoomBy(d, x, y, w, h)) { strolled = now; return; } if (d > 0) { if (now - strolled > 260) atlas.step(x, y, w, h); strolled = now; return; } if (now - strolled < 420) { strolled = now; return; } if (atlas.back()) { strolled = now; return; } }
     if (now - wheelAt > 260) origin = busy() ? 9 : Math.round(settled === -9 ? aim : settled);
-    if (busy()) { wheelAt = now; origin = 9; if (d > 0) inside.hurry(); return; }
+    if (busy()) { wheelAt = now; origin = 9; return; }
     wheelAt = now; queue = null; pace = 0.24; ride = null; train.hurry();
     let next = aim + d;
     if (d > 0 && next > 0 && !focus.length) focus = [nearest(sections, x, y)];
@@ -189,13 +175,12 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
   function advance(dt, now) {
     const wheeling = now - wheelAt < 260;
     if (!wheeling && wheelAt > 0) { if (origin !== 9) aim = snapDepth(origin, aim, deepest()); else if (!busy()) aim = Math.round(aim); pace = 0.42; wheelAt = -1e9; }
-    if (later && !busy()) { const p = later; later = null; goTo(p); }
     if (ride && !queue) depart();
     const tale = depth < 1.6 && mustTell(); if (tale && !sent && !ride && depth > 0.9 && depth < 1.3) { sent = true; rider = INSIDE.join('/'); train.launch(1); }
     if (tale && depth > 1.46 && !train.flying) { told = true; sent = false; onGate(); } else if (!tale) sent = false;
-    const need = !tale && lacks(), late = need && !shut && !train.flying && Math.abs(depth - (depth < 1.6 ? 1.3 : 2)) < 0.06, was = waited > 0.7; waited = late ? waited + dt : 0; if (waited > 0.7) onTitle({ load: drafting ? 0.7 : 0.3 }); else if (was) onTitle(null);
-    const deep = need && depth < 1.6, stay = need && depth > 1.6; if (need) { if (shut) { focus = focus.slice(0, 1); aim = 1; } else if (focus.length > 2) open(); else openMap(); }
-    ({ value: depth, vel } = smoothDamp(depth, deep || tale && train.flying ? Math.min(aim, 1.3) : stay ? (focus.length > 2 ? 2 : 2.6) : aim, vel, pace * (focus[0] === INSIDE[0] && Math.max(depth, aim) > 1.02 ? (focus.length === 3 && focus[2] !== STOPS[0] && depth > 1.9 ? 2.3 : 1.7) : 1), dt));
+    const need = !tale && lacks(), late = need && !shut && !train.flying && Math.abs(depth - (depth < 1.6 ? 1.3 : 2.45)) < 0.06, was = waited > 0.7; waited = late ? waited + dt : 0; if (waited > 0.7) onTitle({ load: drafting ? 0.7 : 0.3 }); else if (was) onTitle(null);
+    const deep = need && depth < 1.6, stay = need && depth > 1.6; if (need) { if (shut) { focus = focus.slice(0, 1); aim = 1; } else openMap(); }
+    ({ value: depth, vel } = smoothDamp(depth, deep || tale && train.flying ? Math.min(aim, 1.3) : stay ? 2.45 : aim, vel, pace * (focus[0] === INSIDE[0] && Math.max(depth, aim) > 1.02 ? 1.7 : 1), dt));
     if (queue && depth < aim + 0.03) { const p = queue; queue = null; focus = depthOf(p) < 0 ? [] : p; aim = depthOf(p); pace = 0.5 + 0.17 * Math.abs(aim - depth); }
     while (!queue && focus.length && aim <= depth && aim < focus.length && depth <= focus.length - 1 + 0.004) focus = focus.slice(0, -1);
     if (leaf() && depth > focus.length + EXIT[focus[0]]) {
@@ -208,7 +193,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
     if (play && !show.ok) { hush.out = 0; if (depth > 0.92 && systems.unknown && (hush.dark < 1.6 || systems.unknown.doom.ready)) hush.dark += dt; }
     else if (hush.out < 1) { hush.out = Math.min(1, hush.out + dt / 1.3); if (hush.out === 1) hush.dark = 0; }
     tellPlay(play && !show.seen && (!show.ok || depth > 0.6));
-    if (!wheeling && !queue && Math.abs(depth - aim) < 0.025 && (!gate || born > 0.62) && !mustPlay() && !busy() && !later && !tale) settled = aim;
+    if (!wheeling && !queue && Math.abs(depth - aim) < 0.025 && (!gate || born > 0.62) && !mustPlay() && !busy() && !tale) settled = aim;
     const now2 = Math.abs(depth - settled) > 0.06 || Math.abs(aim - settled) > 0.06;
     if (now2 !== moving) { moving = now2; onState({ moving, path: pathNow() }); }
   }
@@ -239,14 +224,13 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
     const t0 = clamp(depth + 1), t1 = clamp(depth), t2 = clamp(depth - 1), e1 = smooth(0, 1, depth), e2 = smooth(1, 2, depth);
     const floor = leaf() ? focus.length : 9, portal = clamp(depth - floor);
     const isUnknown = section === 'unknown', isRing = section === 'amphoreus', cover = isUnknown && !show.seen && !reduced && !wide ? smooth(0.06, 0.5, depth) * (show.ok ? 1 - smooth(0.45, 1, hush.out) : 1) : 0, t = !isUnknown || show.seen || reduced || wide ? END : show.t;
-    if (isRing && depth > 0.3 && !preparing && !shut) { openMap(); if (atlas && !moving && atlas.settled) open(); } if (depth < 1.5 || depth > 2.32) using = !!atlas && !(focus.length > 2 && !inside && depth > 2.32); else if (isRing && atlas && !using && !moving && focus.length === 2) using = true;
-    if (isRing && using && depth >= 1.5 && depth <= 2.32) {
+    if (isRing && depth > 0.3 && !preparing && !shut) openMap();
+    gazing = isRing && focus.length > 2 && depth > 2.32; if (gazing) { if (train.flying) train.stop(); marks = {}; black.visible = false; gaze.draw(focus[2], depth, dt, [w, h, panel[0] * 2]); if (focus[2] === 'titans') gaze.spots.forEach((p, i) => { marks[[...INSIDE, 'titans', i].join('/')] = p; }); onFrame(where, { depth, section, moving }); return; }
+    gaze.hide(); if (isRing && atlas && depth >= 1.5 && depth <= 2.32) {
       spin.yaw = clamp(spin.yaw, -1.1, 1.1); spin.pitch = clamp(spin.pitch, -0.3, 0.5); if (train.flying) train.stop(); if (!paper) { paper = true; count = slow = 0; resize(); }
-      atlas.draw(output, { dt, w, h, clock: time, yaw: spin.yaw + look.x * 0.06, pitch: -spin.pitch * 0.8 - look.y * 0.03, flash: 1.7 * (Math.exp(-(((depth - 1.5) / 0.13) ** 2)) + Math.exp(-(((depth - 2.32) / 0.11) ** 2))) }); marks = {}; black.visible = false; onFrame(where, { depth, section, moving }); onSpots(atlas.labels(w, h)); return;
+      atlas.draw(output, { dt, w, h, foot, clock: time, yaw: spin.yaw + look.x * 0.06, pitch: -spin.pitch * 0.8 - look.y * 0.03, flash: 1.7 * (Math.exp(-(((depth - 1.5) / 0.13) ** 2)) + Math.exp(-(((depth - 2.32) / 0.11) ** 2))) }); marks = {}; black.visible = false; onFrame(where, { depth, section, moving }); foot = onSpots(atlas.labels(w, h)) ?? 0; return;
     }
     if (paper) { paper = false; count = slow = 0; resize(); }
-    const within = isRing && !!inside && depth > 1.5;
-    if (within) { spin.yaw = clamp(spin.yaw, -0.62, 0.62); spin.pitch = clamp(spin.pitch, -0.12, 0.42); if (train.flying) train.stop(); }
     const shift = (inProjects ? e2 : e1) * (1 - smooth(0, 0.5, portal)) * (isUnknown ? smooth(8.3, END, t) : isRing ? 1 - smooth(1, 1.4, depth) : 1);
     const down = low && !wide && !isUnknown && !isRing && (!inProjects || projects.find((p) => p.id === focus[1])?.status === 'building') ? low : panel[1] * (isRing ? 1.07 : 1);
     if (shift > 1e-4 && section) camera.setViewOffset(w, h, panel[0] * shift, down * shift, w, h); else camera.clearViewOffset();
@@ -254,7 +238,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
     const tall = w < h, pitch0 = tall ? 0.98 : 0.6;
     const base = mix(mix(mix(0.42, pitch0, smooth(-1, 0, depth)), inProjects ? (tall ? 0.66 : 0.4) : isHole ? 0.115 : 0.1, e1), inProjects ? 0.13 : isHole ? 0.115 : 0.1, e2) + look.y * 0.045;
     const pitch = clamp(base + spin.pitch, mix(0.14, -1.2, e1), 1.45);
-    if (!within) spin.pitch = pitch - base;
+    spin.pitch = pitch - base;
     const yaw = spin.yaw + look.x * 0.075 + (reduced ? 0 : Math.sin(time * 0.06) * 0.045);
     camera.position.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(DIST);
     camera.up.set(Math.sin(mix(0.13, 0, e1) * smooth(-1, 0, depth)), 1, 0).normalize();
@@ -338,19 +322,9 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
       const home = bent ? stage : scene; if (train.group.parent !== home) home.add(train.group);
     }
 
-    let went = null, aside = [panel[0] * shift, down * shift];
-    if (within) {
-      const place = focus[2] ?? '', on = place ? smooth(2, 3, depth) * (1 - smooth(0, 0.5, portal)) : 0, frames = framing(), idx = hovered.startsWith(`${INSIDE.join('/')}/titans/`) ? Number(hovered.split('/')[3]) : -1;
-      aside = [panel[0] * on, panel[1] * on + (w <= 760 ? h * 0.09 * (1 - on) * smooth(1.5, 2, depth) * (place && portal ? 0 : 1) : 0)];
-      went = inside.update({ ...frames, offset: aside, clock: time, dt, depth, place, yaw: spin.yaw + look.x * 0.05, pitch: spin.pitch + look.y * 0.02, hovered: idx, picked, fast: reduced });
-      const spot = (at, r) => { v.set(...at).project(inside.camera); return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h, r }; };
-      for (const p of STOPS) marks[[...INSIDE, p].join('/')] = spot(inside.places[p], 34);
-      const size = went.vault ? Math.abs(spot([inside.titans[0][0], inside.titans[0][1] + 1, inside.titans[0][2]]).y - spot(inside.titans[0]).y) : 24;
-      inside.titans.forEach((at, i) => { marks[[...INSIDE, 'titans', i].join('/')] = spot(at, size * 1.25); });
-    }
     renderer.setRenderTarget(post.main);
     renderer.clear();
-    renderer.render(within ? inside.scene : scene, within ? inside.camera : camera);
+    renderer.render(scene, camera);
     if (kept > 1 || trash.length > 12) { trash.splice(0).forEach((free) => free()); kept = 0; }
     let shown = post.main;
     if (bent) {
@@ -364,10 +338,10 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
       shown = post.lens;
     }
     const u = post.uniforms;
-    warp += (clamp(Math.abs(vel) * (within ? 0.05 : 0.13) + (1 - born) * 0.25 - 0.012, 0, 0.32) * (reduced ? 0 : 1) - warp) * (1 - Math.exp(-dt * 12));
-    u.warp.value = warp * (1 - 0.86 * train.close); u.center.value.set(0.5 - aside[0] / w, 0.5 + aside[1] / h);
-    u.iris.value = gate && born < 1 ? 0.02 + 1.7 * born ** 2.2 : 9; if (gate) u.rim.value.set(...gate); u.time.value = time; u.veil.value = veil; u.glow.value = went ? (went.vault ? 0.1 : 0.035) : isHole ? mix(0.2, 0.15, e1) : fx?.glow ?? 0.2;
-    u.flash.value = isRing && depth > 1.02 ? 1.7 * (Math.exp(-(((depth - 1.5) / 0.13) ** 2)) + (using ? Math.exp(-(((depth - 2.32) / 0.11) ** 2)) : 0)) : fx?.flash ?? 0; u.shock.value.set(...(!within && fx?.shock || [0, 0]));
+    warp += (clamp(Math.abs(vel) * 0.13 + (1 - born) * 0.25 - 0.012, 0, 0.32) * (reduced ? 0 : 1) - warp) * (1 - Math.exp(-dt * 12));
+    u.warp.value = warp * (1 - 0.86 * train.close); u.center.value.set(0.5 - (panel[0] * shift) / w, 0.5 + (down * shift) / h);
+    u.iris.value = gate && born < 1 ? 0.02 + 1.7 * born ** 2.2 : 9; if (gate) u.rim.value.set(...gate); u.time.value = time; u.veil.value = veil; u.glow.value = isHole ? mix(0.2, 0.15, e1) : fx?.glow ?? 0.2;
+    u.flash.value = isRing && depth > 1.02 ? 1.7 * Math.exp(-(((depth - 1.5) / 0.13) ** 2)) : fx?.flash ?? 0; u.shock.value.set(...(fx?.shock ?? [0, 0]));
     post.render(shown, output);
     onFrame(where, { depth, section, moving });
   }
@@ -380,7 +354,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
     const dt = clamp(raw, 0, 0.066);
     advance(dt, performance.now());
     draw(dt);
-    if (quality || raw > 0.4) return;
+    if (quality || gazing || raw > 0.4) return;
     slow = slow ? slow * 0.94 + raw * 0.06 : raw;
     if (++count > 70 && slow > 0.0205 && (paper ? crisp > budget : budget > 0.2)) { if (paper) crisp *= 0.68; else budget *= 0.68; count = 0; slow = 0; resize(); }
   }
@@ -424,8 +398,8 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
   return {
     goTo, jumpTo, zoomBy, begin, skip, replay, show,
     warm: () => { if (sections.includes('unknown')) return warm(); },
-    ready: (path) => (path[0] === 'unknown' ? warm() : path[0] === INSIDE[0] && path.length > 1 ? (path.length > 2 ? open() : told || reduced ? openMap() : void openMap()) : null),
-    setTitan(i) { picked = i; }, select(name) { atlas?.select(name); }, hint(name) { atlas?.hint(name); }, turn(on) { atlas?.turn(on); }, back() { return atMaps() && atlas.back(); }, leave() { atlas?.leave(); }, get maps() { return atlas; }, fresh() { atlas?.fresh(); },
+    ready: (path) => (path[0] === 'unknown' ? warm() : path[0] !== INSIDE[0] || path.length < 2 ? null : !told ? void openMap() : path.length > 2 ? gaze.ready(path[2]) : openMap()),
+    setTitan(i) { gaze.pick(i); }, select(name) { atlas?.select(name); }, hint(name) { atlas?.hint(name); }, turn(on) { atlas?.turn(on); }, back() { return atMaps() && atlas.back(); }, leave() { atlas?.leave(); }, get maps() { return atlas; }, fresh() { atlas?.fresh(); },
     update(nextSections, nextProjects) {
       const was = projects, old = systems.projects, look = (p) => JSON.stringify([p.planet, p.status]);
       projects = nextProjects;
@@ -481,8 +455,8 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
     },
     dive() { if (leaf() && !busy()) { queue = null; aim = focus.length + 1; pace = 0.85; } },
     start: () => { paused = false; start(); },
-    pause: () => { paused = true; running = false; },
-    dispose() { paused = true; running = false; off.abort(); sized.disconnect(); drafting?.dispose(); inside?.dispose(); renderer.dispose(); },
+    pause: () => { paused = true; running = false; gaze.rest(); },
+    dispose() { paused = true; running = false; off.abort(); sized.disconnect(); drafting?.dispose(); gaze.hide(); renderer.dispose(); },
     setHover: (key) => { hovered = key; },
   };
 }

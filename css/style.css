@@ -80,8 +80,14 @@ body:not(.is-loading) #loader { opacity: 0; pointer-events: none; visibility: hi
 .mark-titan[aria-pressed="true"] .mark-text { color: var(--hue); }
 @media (hover: hover) { .mark-titan:hover .mark-note { opacity: 1; } }
 [data-group="fate"] { --hue: #cbb6ff; } [data-group="pillars"] { --hue: #8fdcec; } [data-group="creation"] { --hue: #ffd795; } [data-group="calamity"] { --hue: #ff9f9a; }
+.mark-titan .glyph { position: absolute; inset: 9px; opacity: 0; color: var(--star); filter: drop-shadow(0 0 4px rgb(var(--night) / .95)) drop-shadow(0 0 12px rgb(var(--night) / .9)); transition: opacity .4s, color .25s; } .glyph .emblem { display: block; width: 100%; height: 100%; }
+.is-row .glyph { opacity: .9; } .is-row .mark-titan[aria-pressed="true"] .glyph { opacity: 1; color: var(--hue); } .is-row .mark-text { pointer-events: none; top: auto; bottom: calc(50% + var(--r) * .9); opacity: 0; transition: opacity .25s; } .is-row .mark-titan:is(.is-hot, [aria-pressed="true"], :focus-visible) .mark-text { opacity: 1; } .is-row .mark-titan[aria-pressed="true"]::before { opacity: .8; transform: none; }
+.mark-titan.is-hot::before { opacity: 1; transform: none; } .mark-titan.is-hot .mark-text { color: var(--gold); } .mark-titan.is-hot .mark-note { opacity: 1; }
+@media (hover: hover) { .is-row .mark-titan:hover .mark-text { opacity: 1; z-index: 1; } }
 .mark-planet .mark-text { top: calc(100% + var(--drop, 6px)); left: 50%; transform: translateX(calc(-50% + var(--nudge, 0px))); text-align: center; padding: 2px 10px; }
 
+.gaze { position: fixed; z-index: 0; inset: 0; overflow: hidden; background: rgb(6 10 35); cursor: default; } .gaze[hidden] { display: none; } .gaze > i { position: absolute; inset: 0; pointer-events: none; }
+.gaze::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgb(var(--night, 7 12 44) / .62), transparent 24%); pointer-events: none; }
 #shade { position: fixed; z-index: 1; inset: 0; pointer-events: none; opacity: 0; transition: opacity .8s; background: linear-gradient(270deg, rgb(0 0 0 / .8) 0, rgb(0 0 0 / .62) 24%, transparent 52%); }
 .has-panel:not(.is-flying) #shade { opacity: 1; }
 .panel { position: fixed; z-index: 3; right: var(--edge); top: 50%; width: var(--panel); max-height: calc(100dvh - var(--bar) * 1.9); transform: translateY(-50%); overflow: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 4px 4px 30px; margin: -4px; visibility: hidden; transition: opacity .3s; -webkit-mask: linear-gradient(#000 calc(100% - 30px), transparent); mask: linear-gradient(#000 calc(100% - 30px), transparent); }
@@ -248,6 +254,9 @@ body[data-at^="#/amphoreus/inside"] { --dim: rgb(244 241 234 / .84); --night: 7 
 .maps { margin: 14px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 30px 28px; }
 .lore h2 { margin-top: 22px; font-size: 1rem; font-weight: 400; color: var(--gold); }
 .ways .to-book { color: var(--gold); }
+.ways li:has(.to-legal) { order: 1; } .ways .to-legal { font-size: .75rem; opacity: .82; } @media (max-width: 760px) { .ways { column-gap: 22px; } :lang(en) .ways { column-gap: 16px; } :lang(en) .ways button { font-size: .8125rem; letter-spacing: 0; } .ways .to-legal, :lang(en) .ways .to-legal { font-size: .6875rem; } }
+.legal { pointer-events: auto; position: fixed; inset: 0; margin: auto; padding: 0; border: 0; width: min(38rem, 100vw - 2 * var(--edge)); height: fit-content; max-height: 84dvh; overflow: auto; overscroll-behavior: contain; background: rgb(10 14 40 / .97); color: var(--star); border-radius: 6px; } .legal::backdrop { background: rgb(4 7 16 / .72); } .legal > div { display: grid; gap: 14px; padding: clamp(22px, 5vw, 38px); } .legal h2 { font-size: 1.375rem; font-weight: 400; letter-spacing: .06em; } .legal p { font-size: .9375rem; line-height: 1.7; color: var(--dim); } .legal .fan { color: var(--star); font-size: 1.0625rem; } .legal .open { justify-self: start; min-height: 48px; padding: 0 26px; margin-top: 6px; border-radius: 24px; background: var(--star); color: #0a0c12; font-weight: 500; }
+.note > p + p { margin-top: 8px; }
 .maps h4 { margin: 0; font-weight: 400; } .maps p { margin-top: 6px; font-size: .875rem; line-height: 1.7; color: var(--dim); } .maps img { display: block; width: min(100%, 240px); height: auto; margin-bottom: 10px; }
 .maps small { display: block; color: var(--dim); font-size: .8125rem; line-height: 1.6; }
 .is-told:not(.is-walking) .tour::before { background: linear-gradient(90deg, rgb(4 7 16 / .72), rgb(4 7 16 / .46) 30%, transparent 58%), linear-gradient(0deg, rgb(4 7 16 / .55), transparent 20%); }
@@ -357,6 +366,7 @@ body[data-at^="#/amphoreus/inside"] { --dim: rgb(244 241 234 / .84); --night: 7 
   [data-at="#/amphoreus/inside"] #dive { bottom: max(64px, calc(env(safe-area-inset-bottom) + 48px)); }
   [data-at="#/amphoreus/inside"] #caption::before { inset: -70px -80px -110px -60px; background: linear-gradient(0deg, rgb(var(--night) / .86) 30%, transparent); }
   [data-at$="/titans"] .panel { max-height: 52dvh; }
+  .gaze .view { bottom: 40dvh; background: none; -webkit-mask: linear-gradient(#000 76%, transparent); mask: linear-gradient(#000 76%, transparent); } [data-at$="/okhema"] .gaze .view { bottom: 22dvh; } .is-row .mark-titan .mark-text { opacity: 0 !important; }
   .titans button { min-height: 46px; }
   #list > section { grid-template-columns: 1fr; margin-top: 80px; }
   #list > h1 { height: 72vh; }
