@@ -1,4 +1,5 @@
-import { come, createBlows, horde, keys, poses, span, step, TIDE, W } from './kit.js';
+import { tome } from '../tale.js';
+import { come, createBlows, flock, horde, poses, prop, span, step, TIDE, W } from './kit.js';
 
 const { sin, cos, PI } = Math;
 const C = [0, 0.02, -42], PINK = [3, 1.4, 2.2], PALE = [2.6, 1.7, 2.3], RINGS = [3.0, 3.35, 3.7, 4.05];
@@ -11,6 +12,8 @@ export default {
   make(q) {
     const b = createBlows(181, 0), { out, R } = b; b.boom(0.9, [4, 0.4, -19], 1.1); b.quake(0.9, [4, 0, -19], 0.5, PINK);
     RINGS.forEach((t, i) => { for (const [y, r] of [[0.1, 14 + i * 7], [1.2, 9 + i * 5]]) out.decals.push({ t: t + (y > 1 ? 0.08 : 0), at: [0, y, -42], r, c: PINK, kind: 'wave', life: 1.1, w: y > 1 ? 0.04 : 0.08 }); out.lights.push({ t, at: [0, 2.5, -42], r: 14 + i * 5, c: [1.6, 0.8, 1.2], life: 0.4 }); });
+    for (let i = 0; i < 4; i++) { const t = 0.5 + i * 0.55; out.decals.push({ t, at: [0, 6, -78 + i * 3], r: 34, c: [2.8, 0.3, 0.4], kind: 'wave', life: 1.4, w: 0.05, x: [1, 0, 0], y: [0, 1, 0] }); out.lights.push({ t, at: [0, 5, -62], r: 26, c: [1.6, 0.2, 0.26], life: 0.9 }); } out.particles.push({ kind: 'ember', n: 260, t: 0.3, over: 2.6, at: [0, 4, -58], box: [12, 7, 30], dir: [0, 0.15, 1], wide: 0.25, speed: [5, 14], life: [0.8, 1.6], size: [0.03, 0.09], c: [3.6, 0.5, 0.4] });
+    out.things.push(...tome((t) => { const p = q.pos('cyrene', t); return [p[0], p[1] + 1.04 + 0.42 * step(2.9, 3.7, t), p[2] + 0.42 + 0.1 * step(2.9, 3.7, t)]; }, (t) => step(2.2, 2.9, t), (t) => 0.2 * (1 - step(5.2, 5.8, t)), { t: 1.2, end: 5.9, hot: (t) => 0.5 * step(2.6, 3.1, t) }), prop('laurel', { t: 2.6, end: 5.9, at: (t) => { const p = q.face('cyrene', t); return [p[0], p[1] + 0.08, p[2] - 0.22]; }, size: (t) => 0.36 * step(2.6, 3.2, t) * (1 - step(5.3, 5.8, t)) }), flock('butterfly', { n: 16, t: 2.9, life: 3.4, way: 'ring', at: (t) => { const p = q.pos('cyrene', t); return [p[0], p[1] + 1.2, p[2]]; }, box: [2, 1.7, 0], speed: 1.2, spin: 0.4, size: [0.13, 0.25] }));
     out.decals.push({ t: 2.6, at: [0, 0.08, -42], r: 5, c: PINK, kind: 'sigil', life: 3 }); b.splash(3.0, q.spot('cyrene', 'chest', 3.0), [0, 1, 0], 60, PALE, 0.28);
     for (let i = 0; i < 40; i++) { const g = (i / 40) * PI * 2 + 0.2 * R(), d = span(R, 3.4, 12), x = Math.max(-6, Math.min(6, sin(g) * d)), z = -42 + cos(g) * d; out.particles.push({ kind: 'petal', n: 16, t: 3.15 + d / 30, at: [x, 1.1, z], box: [0.8, 1.6, 0.8], dir: [0, 1, 0], wide: 0.7, speed: [0.3, 2.4], life: [1.6, 3], size: [0.05, 0.12], c: i % 3 ? PALE : PINK, drag: 0.9, grav: -0.25 }); }
     out.particles.push({ kind: 'petal', n: 500, t: 3.5, over: 1.4, at: [0, 3, -52], box: [13, 6, 34], dir: [0, 0.3, -0.4], wide: 0.7, speed: [0.3, 1.6], life: [2, 3.8], size: [0.04, 0.11], c: PALE, drag: 0.6, grav: -0.1 }, { kind: 'glow', n: 240, t: 3.1, over: 3, at: [0, 2.4, -50], box: [12, 4, 30], dir: [0, 1, 0], wide: 0.4, speed: [0.2, 1], life: [1, 2.4], size: [0.03, 0.08], c: PINK }, { kind: 'petal', n: 260, t: 5.5, over: 1.6, at: [0, 7, -80], box: [8, 7, 22], dir: [0, 0.2, -1], wide: 0.3, speed: [2, 7], life: [1, 2], size: [0.04, 0.1], c: PALE, drag: 0.3 });
