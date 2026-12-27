@@ -55,8 +55,8 @@ export function createDoll({ size = 2048, regions, quality = 1, shape }) {
     solid(o.nu ?? 16, nv, f, o); return f;
   }
   function lock(path, w, o = {}) {
-    const c = typeof path === 'function' ? path : curve(path), r = along(w), nu = o.nu ?? 10, nv = o.nv ?? 24, out = o.out, th = o.thick ?? 0.34;
-    solid(nu, nv, (u, v) => { const p = c(v), t = unit(sub(c(min(1, v + 0.02)), c(max(0, v - 0.02)))), O = out(p, v), z = unit(sub(O, mul(t, dot(O, t)))), x = cross(t, z), a = u * TAU, R = r(v)[0], s = sin(a), q = cos(a); return add(add(p, x, R * s), z, R * (q > 0 ? th * pow(q, 0.8) : th * 0.45 * q) - R * 0.16 * s * s); }, { kind: KIND.hair, uv: 'hair', soft: out, swell: (v) => r(v)[0] / 0.0165, ...o });
+    const c = typeof path === 'function' ? path : curve(path), r = typeof w === 'function' ? w : along(w), nu = o.nu ?? 10, nv = o.nv ?? 24, out = o.out, th = o.thick ?? 0.34;
+    solid(nu, nv, (u, v) => { const p = c(v), t = unit(sub(c(min(1, v + 0.02)), c(max(0, v - 0.02)))), O = out(p, v), z = unit(sub(O, mul(t, dot(O, t)))), x = cross(t, z), a = u * TAU, R = r(v)[0] * (o.blunt ? 1 : mix(1, 0.68, step(0.5, 0.92, v))), s = sin(a), q = cos(a); return add(add(p, x, R * s), z, R * (q > 0 ? th * pow(q, 0.8) : th * 0.45 * q) - R * 0.16 * s * s); }, { kind: KIND.hair, uv: 'hair', soft: out, swell: (v) => r(v)[0] / 0.0165, ...o });
   }
   function gem(o, [w, h, d], { spin = 0, tilt = 0, ...m } = {}) {
     sheets.push([P.length / 3, api.tag]);

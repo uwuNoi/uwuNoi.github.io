@@ -1,0 +1,11 @@
+const NEAR = [[2.1, 1], [3.4, 0.86], [5, 0.62], [7.4, 0.36]], { sqrt, min, max, abs } = Math;
+export function nook({ attrs: { position: [P], normal: [N], kind: [K] }, index: I }, tall = 1.7) {
+  const n = P.length / 3, cell = 0.0155 * (tall / 1.7), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < n; i++) if (K[i * 4] < 3.6 || K[i * 4] > 4.5 && K[i * 4] < 5.5) for (let k = 0; k < 3; k++) { const x = P[i * 3 + k]; if (x < lo[k]) lo[k] = x; if (x > hi[k]) hi[k] = x; }
+  const o = lo.map((x) => x - cell * 9), S = hi.map((x, k) => Math.min(360, Math.ceil((x - o[k]) / cell) + 9)), full = new Uint8Array(S[0] * S[1] * S[2]), at = (x, y, z) => { const a = ((x - o[0]) / cell) | 0, b = ((y - o[1]) / cell) | 0, c = ((z - o[2]) / cell) | 0; return a < 0 || b < 0 || c < 0 || a >= S[0] || b >= S[1] || c >= S[2] ? -1 : a + S[0] * (b + S[1] * c); }, mark = (x, y, z) => { const q = at(x, y, z); if (q >= 0) full[q] = 1; };
+  for (let t = 0; t < I.length; t += 3) { const a = I[t], b = I[t + 1], c = I[t + 2]; if (K[a * 4] > 3.5 && K[a * 4] < 4.5 || K[a * 4] > 5.5) continue; const A = a * 3, B = b * 3, C = c * 3; for (const [u, v, w] of [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0.5, 0.5, 0], [0, 0.5, 0.5], [0.5, 0, 0.5], [0.34, 0.33, 0.33]]) mark(P[A] * u + P[B] * v + P[C] * w, P[A + 1] * u + P[B + 1] * v + P[C + 1] * w, P[A + 2] * u + P[B + 2] * v + P[C + 2] * w); }
+  for (let i = 0; i < n; i++) {
+    const k = K[i * 4]; if (k > 3.5) continue; const j = i * 3, x = N[j], y = N[j + 1], z = N[j + 2], q = abs(y) > 0.9 ? [1, 0, 0] : [0, 1, 0]; let ax = q[1] * z - 0 * y, ay = 0 * x - q[0] * z, az = q[0] * y - q[1] * x; const l = sqrt(ax * ax + ay * ay + az * az) || 1; ax /= l; ay /= l; az /= l; const bx = y * az - z * ay, by = z * ax - x * az, bz = x * ay - y * ax; let dark = 0;
+    for (let d = 0; d < 5; d++) { const e = d === 0 ? [0, 0, 1, 0.32] : d === 1 ? [0.72, 0, 0.7, 0.17] : d === 2 ? [-0.72, 0, 0.7, 0.17] : d === 3 ? [0, 0.72, 0.7, 0.17] : [0, -0.72, 0.7, 0.17], dx = ax * e[0] + bx * e[1] + x * e[2], dy = ay * e[0] + by * e[1] + y * e[2], dz = az * e[0] + bz * e[1] + z * e[2]; for (const [r, w] of NEAR) { const h = at(P[j] + dx * r * cell, P[j + 1] + dy * r * cell, P[j + 2] + dz * r * cell); if (h >= 0 && full[h]) { dark += w * e[3]; break; } } }
+    K[i * 4] = Math.round(k) + 0.4 * min(1, max(0, dark));
+  }
+}
