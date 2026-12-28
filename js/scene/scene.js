@@ -267,7 +267,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
 
     const dim = fx?.dim ?? 1;
     sky.set((inProjects ? 1.15 : 0.95) * smooth(0.55, 0.95, depth) * dim, mix(0.38, 1, e1) * smooth(-1, -0.3, depth) * dim, px);
-    universe.update({ depth, scale: world.universe * (0.72 + 0.28 * smooth(0, 1, born)), px, time, gain: light });
+    universe.update({ depth, scale: world.universe * (0.72 + 0.28 * smooth(0, 1, born)), px, time, gain: light, dt });
     galaxy.group.scale.setScalar(world.galaxy.scale * fit.galaxy);
     galaxy.group.position.set(...world.galaxy.pos);
     galaxy.update({ depth, px, time, gain: light });
@@ -287,6 +287,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
 
     marks = {};
     if (depth < 0.5) { const p = project(0, 0, 0); marks.galaxy = { ...p, r: 44 }; }
+    if (depth < -0.6) for (const [id, at, r] of universe.spots(seek)) marks[`~${id}`] = { ...project(...at), r: (r * h) / (2 * HALF_H) };
     for (const s of sections) {
       const at = star(s).map((c, i) => c * world.galaxy.scale + world.galaxy.pos[i]);
       marks[s] = { ...project(...at), r: 30 };
@@ -446,6 +447,6 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
     start: () => { paused = false; start(); },
     pause: () => { paused = true; running = false; gaze.rest(); },
     dispose() { paused = true; running = false; off.abort(); sized.disconnect(); drafting?.dispose(); gaze.hide(); renderer.dispose(); },
-    setHover: (key) => { hovered = key; },
+    setHover: (key) => { hovered = key; }, setNear: (id) => universe.pick(id),
   };
 }

@@ -3,6 +3,7 @@ import { TITAN_GROUPS } from './content.js';
 import { t, pick } from './i18n.js';
 import { layout } from './letters.js';
 import { createMenu } from './menu.js';
+import { NEIGHBOURS } from './neighbours.js';
 import { drawOrb } from './orb.js';
 import { INSIDE, onward, PLACES } from './router.js';
 import { TITANS } from './scene/tour/names.js';
@@ -33,12 +34,19 @@ export function wordmark(name) {
   return svg;
 }
 
-export function createUI({ content, sections, go, hover, replay, refilm, pickTitan, select, hint, turn, back, reduced }) {
+const wide = (s) => [...s].reduce((n, c) => n + (c > '\u2e80' ? 1 : 0.5), 0);
+export function opener(text, most = 75) {
+  const s = text.trim(), first = s.match(/^[^\n]*?(?:[。！？!?]+[」』）)"”]*|\.(?=\s|$)|(?=\n|$))/)?.[0] ?? s;
+  return wide(first) > most ? ['', s] : [first, s.slice(first.length).trim()];
+}
+const LOOP = 'M46 5C22 2 3 14 3 39c0 24 20 34 49 33 28-1 46-12 46-35C98 13 78 3 40 7c-9 1-16 3-22 7';
+
+export function createUI({ content, sections, go, hover, replay, refilm, pickTitan, pickNear, select, hint, turn, back, reduced }) {
   const $ = (id) => document.getElementById(id);
   let { site, projects } = content;
   const el = { crumbs: $('crumbs'), path: $('path'), caption: $('caption'), marks: $('marks'), panels: $('panels'), list: $('list'), dive: $('dive'), skip: $('skip'), ask: $('ask'), map: $('map'), scale: $('scale').firstElementChild, view: $('view'), lang: $('lang'), edit: $('edit'), notice: $('notice') };
   const marks = new Map(), panels = new Map(), menu = createMenu($('atlas'), h, { select, hint, turn, back, go, replay: refilm, reduced });
-  let lang = 'zh', build = null, marked = '', titan = -1;
+  let lang = 'zh', view = 'map', build = null, marked = '', titan = -1, near = '';
 
   const nameOf = (path) => {
     if (!path.length) return t(lang, 'galaxy');
@@ -54,8 +62,12 @@ export function createUI({ content, sections, go, hover, replay, refilm, pickTit
     const pics = after.map((a, i) => h('img', { class: i ? 'after' : 'after is-on', src: a.src, alt: pick(a.label, lang), decoding: 'async' }));
     const stage = h('div', { class: 'stage' }, pics, h('img', { class: 'before', src: before, alt: t(lang, 'original') }),
       h('input', { type: 'range', min: 0, max: 100, step: 0.1, value: 50, 'aria-label': t(lang, 'compareLabel'), oninput: (e) => stage.style.setProperty('--x', `${e.target.value}%`) }), h('span', { class: 'knob' }));
-    const buttons = after.map((a, i) => h('button', { type: 'button', role: 'radio', 'aria-checked': i ? 'false' : 'true', tabindex: i ? '-1' : '0', onclick: () => choose(i) }, pick(a.label, lang)));
-    const choose = (i) => { pics.forEach((x, k) => x.classList.toggle('is-on', k === i)); buttons.forEach((b, k) => { b.setAttribute('aria-checked', String(k === i)); b.tabIndex = k === i ? 0 : -1; }); };
+    const buttons = after.map((a, i) => {
+      const loop = svgEl('svg', { viewBox: '0 0 100 76', class: 'loop', 'aria-hidden': 'true' }); loop.append(svgEl('path', { d: LOOP, pathLength: 1 }));
+      return h('button', { type: 'button', role: 'radio', 'aria-checked': i ? 'false' : 'true', tabindex: i ? '-1' : '0', onclick: () => choose(i) }, h('img', { src: a.src, alt: '', decoding: 'async', loading: 'lazy' }), loop, h('span', {}, pick(a.label, lang)));
+    });
+    const chosen = h('p', { class: 'chosen', 'aria-hidden': 'true' }, pick(after[0].label, lang));
+    const choose = (i) => { chosen.textContent = pick(after[i].label, lang); pics.forEach((x, k) => x.classList.toggle('is-on', k === i)); buttons.forEach((b, k) => { b.setAttribute('aria-checked', String(k === i)); b.tabIndex = k === i ? 0 : -1; }); };
     const styles = h('div', { class: 'styles', role: 'radiogroup', 'aria-label': t(lang, 'styleLabel'), onkeydown: (e) => {
       const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
       if (!d) return;
@@ -63,28 +75,38 @@ export function createUI({ content, sections, go, hover, replay, refilm, pickTit
       const i = (buttons.indexOf(e.target) + d + buttons.length) % buttons.length;
       choose(i); buttons[i].focus();
     } }, buttons);
-    return h('figure', { class: 'compare' }, stage, styles, pick(p.credit, lang) && h('figcaption', {}, pick(p.credit, lang)));
+    return h('figure', { class: 'compare' }, stage, styles, chosen, pick(p.credit, lang) && h('figcaption', {}, pick(p.credit, lang)));
   }
 
   const picture = (p, lazy) => (p.compare ? compare(p) : p.image && h('figure', {}, h('img', { src: p.image, alt: pick(p.imageAlt, lang), loading: lazy ? 'lazy' : undefined }),
     pick(p.credit, lang) && h('figcaption', {}, pick(p.credit, lang))));
 
   function projectEntry(p, H) {
-    return h('div', { class: 'entry', id: H === 'h3' ? `list-${p.id}` : undefined },
-      h(H, { tabindex: '-1' }, pick(p.title, lang)),
+    const [first, rest] = opener(pick(p.summary, lang)), listed = H === 'h3';
+    return h('div', { class: `entry work${p.compare || p.image ? '' : ' is-bare'}`, id: listed ? `list-${p.id}` : undefined },
+      h(H, { tabindex: '-1' }, pick(p.title, lang) || t(lang, 'untitled')),
       p.status === 'building' && h('p', { class: 'status' }, t(lang, 'building')),
-      picture(p, H === 'h3'),
-      h('p', {}, pick(p.summary, lang)),
+      first && h('p', { class: 'first' }, first),
       p.open && h('p', {}, h('a', { class: 'open', href: p.open, target: '_blank', rel: 'noopener' }, t(lang, 'open'))),
+      picture(p, listed),
+      rest && h('p', {}, rest),
       pick(p.note, lang) && h('p', { class: 'note' }, pick(p.note, lang)),
-      p.tags.length > 0 && h('ul', { class: 'tags' }, p.tags.map((s) => h('li', {}, s))));
+      p.tags.length > 0 && h('ul', { class: 'tags' }, p.tags.map((s) => h('li', {}, s))),
+      !listed && further(projects.indexOf(p) + 1));
+  }
+  function further(i) {
+    const p = projects[i], to = p ? ['projects', p.id] : site.contacts.length ? ['contact'] : null;
+    return to && h('p', { class: 'further' }, h('button', { type: 'button', onclick: () => go(to) }, p ? t(lang, 'next', { to: nameOf(to) }) : t(lang, 'nextContact')));
   }
   function story(lead, sections, H) {
     const parts = sections.filter((s) => pick(s.text, lang).trim());
     return [pick(lead, lang) && h('p', { class: `lead${parts.length ? ' is-big' : ''}` }, pick(lead, lang)),
       parts.map((s) => h('section', { class: 'part' }, pick(s.title, lang) && h(H ? 'h2' : 'h3', {}, pick(s.title, lang)), h('p', {}, pick(s.text, lang))))];
   }
-  const aboutEntry = (H) => h('div', { class: 'entry' }, H && h(H, { tabindex: '-1' }, t(lang, 'about')), story(site.about, site.sections, H), H && h('p', { class: 'note' }, t(lang, 'aboutNote')));
+  function aboutEntry(H) {
+    const [lead, parts] = story(site.about, site.sections, H);
+    return h('div', { class: 'entry' }, H && h(H, { tabindex: '-1' }, t(lang, 'about')), lead, parts.length > 0 && h('div', { class: 'bio' }, parts), H && h('p', { class: 'note' }, t(lang, 'aboutNote')), H && further(0));
+  }
   const unknownEntry = (H) => h('div', { class: 'entry' }, h(H, { tabindex: '-1' }, t(lang, 'unknown')), story(site.unknown.lead, site.unknown.sections, H),
     h('div', { class: 'acts' }, site.unknown.link && h('a', { class: 'open', href: site.unknown.link, target: '_blank', rel: 'noopener' }, t(lang, 'seeFilm')), replay && h('button', { type: 'button', class: 'again', onclick: replay }, t(lang, 'again'))));
   const amphoreusEntry = (H) => h('div', { class: 'entry' }, h(H, { tabindex: '-1' }, t(lang, 'amphoreus')), story(site.amphoreus.lead, site.amphoreus.sections, H));
@@ -108,12 +130,20 @@ export function createUI({ content, sections, go, hover, replay, refilm, pickTit
       place === 'titans' && titanChart(), ending.length > 0 && h('details', { class: 'spoiler' }, h('summary', {}, t(lang, 'spoiler')), h('div', {}, ending)), h('p', { class: 'note' }, t(lang, 'artCredit')));
   }
   const contactEntry = (H) => h('div', { class: 'entry' }, H && h(H, { tabindex: '-1' }, t(lang, 'contact')), h('p', { class: 'lead' }, t(lang, 'contactText')),
-    h('ul', { class: 'contacts' }, site.contacts.map((c) => { const own = pick(c.label, lang), small = [own && c.name, c.handle].filter(Boolean).join('  ');
-      return h('li', {}, h('a', { href: c.url, target: '_blank', rel: 'noopener' }, brand(c.site), h('span', { class: 'who' }, own || c.name, small && h('small', {}, small)), h('span', { class: 'go' }, t(lang, c.add ? 'addMe' : 'visit')))); })));
+    h('ul', { class: 'contacts' }, site.contacts.map((c) => { const own = pick(c.label, lang).trim(), named = own.toLowerCase() !== c.name.toLowerCase() && own, big = named || c.handle || c.name, small = [big !== c.name && c.name, named && c.handle !== big && c.handle].filter(Boolean).join(' ');
+      return h('li', {}, h('a', { href: c.url, target: '_blank', rel: 'noopener' }, brand(c.site), h('span', { class: 'who' }, big, small && h('small', {}, small)), h('span', { class: 'go' }, t(lang, c.add ? 'addMe' : 'visit')))); })));
+
+  const away = (n) => t(lang, 'farAway', { n: lang === 'zh' ? (n.mly * 100).toLocaleString('en-US') : n.mly });
+  const saying = () => { const n = NEIGHBOURS.find((x) => x.id === near); return n ? [h('b', {}, pick(n.name, lang)), `${away(n)}${lang === 'zh' ? '。' : '. '}${pick(n.text, lang)}`] : [t(lang, 'universeText')]; };
+  function visit(n) {
+    near = n && n.id !== near ? n.id : ''; pickNear(near);
+    for (const [key, b] of marks) if (key[0] === '~') b.setAttribute('aria-pressed', String(key === `~${near}`));
+    el.caption.querySelector('.said-of')?.replaceChildren(...saying());
+  }
 
   function renderMarks() {
     const focused = document.activeElement?.dataset?.key;
-    const list = [[[], 'star'], ...sections.map((s) => [[s], 'star', s === 'projects' && t(lang, projects.length === 1 ? 'planet' : 'planets', { n: projects.length })]), ...projects.map((p) => [['projects', p.id], 'planet', p.status === 'building' && t(lang, 'building')]),
+    const list = [[[], 'star'], ...NEIGHBOURS.map((n) => [[`~${n.id}`], 'near', '', n]), ...sections.map((s) => [[s], 'star', s === 'projects' && t(lang, projects.length === 1 ? 'planet' : 'planets', { n: projects.length })]), ...projects.map((p) => [['projects', p.id], 'planet', p.status === 'building' && t(lang, 'building')]),
       ...(sections.includes('amphoreus') ? [[INSIDE, 'gate'], ...site.amphoreus.inside.titans.list.map((s, i) => [[...INSIDE, 'titans', i], 'titan', pick(s.of, lang), s])] : [])];
     const labelOf = (path, s) => (s ? pick(s.name, lang) : fromOutside(path));
     const now = JSON.stringify(list.map(([path, , note]) => [path, !!note]));
@@ -124,10 +154,10 @@ export function createUI({ content, sections, go, hover, replay, refilm, pickTit
     marked = now;
     marks.clear();
     const make = ([path, kind, note, s]) => {
-      const key = path.join('/') || 'galaxy', i = path[3], extra = kind === 'gate' ? { tabindex: '-1', 'aria-hidden': 'true' } : s ? { 'data-titan': i, 'data-group': s.group, 'aria-pressed': String(i === titan) } : {};
-      const b = h('button', { type: 'button', class: `mark mark-${kind}`, 'data-key': key, ...extra, onclick: () => (s ? choose(i) : go(path)),
+      const key = path.join('/') || 'galaxy', i = path[3], extra = kind === 'gate' ? { tabindex: '-1', 'aria-hidden': 'true' } : kind === 'near' ? { 'aria-pressed': String(s.id === near), 'data-right': !!s.right } : s ? { 'data-titan': i, 'data-group': s.group, 'aria-pressed': String(i === titan) } : {};
+      const b = h('button', { type: 'button', class: `mark mark-${kind}`, 'data-key': key, ...extra, onclick: () => (kind === 'near' ? visit(s) : s ? choose(i) : go(path)),
         onpointerenter: () => hover(key), onpointerleave: () => hover(''), onfocus: () => hover(key), onblur: () => hover('') },
-      s && h('span', { class: 'glyph', 'aria-hidden': 'true' }), h('span', { class: 'mark-text' }, h('span', { class: 'mark-name' }, labelOf(path, s)), note && h('span', { class: 'mark-note' }, note)));
+      kind === 'titan' && h('span', { class: 'glyph', 'aria-hidden': 'true' }), h('span', { class: 'mark-text' }, h('span', { class: 'mark-name' }, labelOf(path, s)), note && h('span', { class: 'mark-note' }, note)));
       marks.set(key, b);
       return b;
     };
@@ -139,7 +169,7 @@ export function createUI({ content, sections, go, hover, replay, refilm, pickTit
     const entries = { about: aboutEntry, contact: contactEntry, amphoreus: amphoreusEntry, unknown: unknownEntry };
     const all = [...sections.filter((s) => entries[s]).map((s) => [s, entries[s]('h1')]), ...projects.map((p) => [`projects/${p.id}`, projectEntry(p, 'h1')]), ...(sections.includes('amphoreus') ? PLACES.map((p) => [[...INSIDE, p].join('/'), placeEntry(p, 'h1')]) : [])];
     panels.clear();
-    for (const [key, entry] of all) panels.set(key, h('article', { class: 'panel' }, build?.panel(key) ?? entry));
+    for (const [key, entry] of all) panels.set(key, h('article', { class: 'panel', 'data-key': key }, build?.panel(key) ?? entry));
     el.panels.replaceChildren(...panels.values());
   }
   function orbFor(p, i) {
@@ -156,7 +186,24 @@ export function createUI({ content, sections, go, hover, replay, refilm, pickTit
       ...(site.contacts.length ? [part('contact', contactEntry())] : []));
   }
 
+  let here = '';
+  const shelf = () => [...el.list.querySelectorAll(':scope > section')];
+  function markSection() {
+    const line = innerHeight * 0.4, end = scrollY + innerHeight >= document.documentElement.scrollHeight - 4 && scrollY > 0, all = shelf();
+    const at = end ? all.at(-1) : all.filter((s) => s.getBoundingClientRect().top < line).at(-1), next = at?.id.slice(5) ?? '';
+    if (next === here && el.crumbs.dataset.at === next) return;
+    here = el.crumbs.dataset.at = next;
+    for (const b of el.crumbs.querySelectorAll('button')) if (b.dataset.to === next) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+  }
+  addEventListener('scroll', () => { if (view === 'list') markSection(); }, { passive: true });
+  function renderJumps() {
+    el.path.setAttribute('aria-label', t(lang, 'jump')); delete el.crumbs.dataset.at;
+    el.crumbs.replaceChildren(...shelf().map((s) => h('li', {}, h('button', { type: 'button', 'data-to': s.id.slice(5), onclick: () => { s.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }); s.firstElementChild.focus({ preventScroll: true }); } }, s.firstElementChild.textContent))));
+    markSection();
+  }
+
   function renderCrumbs(path, flying = false) {
+    if (view === 'list') { renderJumps(); return; }
     el.path.setAttribute('aria-label', t(lang, 'path'));
     const steps = path[0] === 'universe' ? [path] : [['universe'], ...[...path.keys(), path.length].map((n) => path.slice(0, n))];
     el.crumbs.replaceChildren(...steps.map((p, i) => {
@@ -165,6 +212,8 @@ export function createUI({ content, sections, go, hover, replay, refilm, pickTit
     }));
   }
 
+  const works = () => h('ul', { class: 'works' }, projects.map((p) => { const say = opener(pick(p.summary, lang))[0], key = `projects/${p.id}`;
+    return h('li', {}, h('button', { type: 'button', onclick: () => go(['projects', p.id]), onpointerenter: () => hover(key), onpointerleave: () => hover('') }, h('span', {}, nameOf(['projects', p.id])), say && h('small', {}, say))); }));
   let shown = null;
   function title(next) {
     const p = $('title'); shown = next; p.className = next ? 'is-on is-load' : ''; if (!next) return;
@@ -173,15 +222,15 @@ export function createUI({ content, sections, go, hover, replay, refilm, pickTit
   const tall = (entry) => document.body.style.setProperty('--panel-h', `${entry.offsetHeight}px`);
   const high = new ResizeObserver((all) => tall(all.at(-1).target));
   function renderPlace(path) {
-    const entry = panels.get(path.join('/'));
+    const entry = panels.get(path.join('/')); if (near && path[0] !== 'universe') visit();
     if (titan >= 0 && path[2] !== 'titans') choose(titan); if (path[2] === 'titans') engrave();
     high.disconnect();
     if (entry) { tall(entry); high.observe(entry); }
     label(path);
     const touch = matchMedia('(pointer: coarse)').matches;
-    const caption = build?.caption(path) ?? (path[0] === 'universe' ? [h('h1', { tabindex: '-1' }, t(lang, 'universe')), h('p', {}, t(lang, 'universeText'))] : path.length === 0
+    const caption = build?.caption(path) ?? (path[0] === 'universe' ? [h('h1', { tabindex: '-1' }, t(lang, 'universe')), h('p', { class: 'said-of', role: 'status' }, saying())] : path.length === 0
       ? [h('h1', { tabindex: '-1' }, wordmark(site.name)), h('p', {}, t(lang, 'tagline')), h('p', {}, t(lang, touch ? 'hintTouch' : 'hintMouse'))]
-      : path.length === 1 && path[0] === 'projects' ? [h('h1', { tabindex: '-1' }, t(lang, 'projects')), h('p', {}, t(lang, 'planetsHint'))]
+      : path.length === 1 && path[0] === 'projects' ? [h('h1', { tabindex: '-1' }, t(lang, 'projects')), projects.length > 0 && projects.length < 4 ? works() : h('p', {}, t(lang, 'planetsHint'))]
       : []);
     el.caption.replaceChildren(...caption);
     el.caption.hidden = caption.length === 0; menu.show(path.length === 2 && path[0] === INSIDE[0]);
@@ -203,8 +252,9 @@ export function createUI({ content, sections, go, hover, replay, refilm, pickTit
     update(content, nextSections, path) { ({ site, projects } = content); sections = nextSections; renderMarks(); label(path); },
     setBuilder(b) { build = b; },
     get panel() { return el.panels.querySelector('.is-open'); },
-    render({ path, lang: next, view, hasMap }) {
-      lang = next; el.bar = 0;
+    get reading() { return here; },
+    render({ path, lang: next, view: mode, hasMap }) {
+      lang = next; view = mode; el.bar = 0;
       document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en';
       document.body.dataset.view = view;
       $('map').hidden = view === 'list';
@@ -217,7 +267,7 @@ export function createUI({ content, sections, go, hover, replay, refilm, pickTit
       el.lang.setAttribute('aria-label', t(lang, 'langLabel'));
       renderMarks();
       renderPanels(); menu.render(lang, site.amphoreus ? PLACES.map((p) => [[...INSIDE, p], nameOf([...INSIDE, p])]) : [], site.amphoreus && { maps: site.amphoreus.maps, heirs: site.amphoreus.heirs, titans: site.amphoreus.inside.titans.list });
-      if (view === 'list') renderList(); else el.list.replaceChildren();
+      if (view === 'list') renderList(); else { el.list.replaceChildren(); here = ''; }
       renderPlace(path); if (shown) title(shown);
     },
     renderPlace, renderCrumbs, title,

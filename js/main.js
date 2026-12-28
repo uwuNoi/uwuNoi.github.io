@@ -1,5 +1,5 @@
 import { loadFiles, parseContent, sectionsOf } from './content.js';
-import { chooseLang, t } from './i18n.js';
+import { chooseLang, pick, t } from './i18n.js';
 import { startOpening } from './opening.js';
 import { createFilm } from './film.js';
 import { createGaze } from './gaze.js';
@@ -50,12 +50,14 @@ const run = () => { if (live && scene && view === 'map' && !film?.isOpen && !ui.
 const film = reduced ? null : createFilm(h, { onclose: () => { if (!again) scene?.fresh(); run(); }, onend: () => { landing = !again; land(); } });
 const land = () => { if (!landing || moving || view !== 'map' || film.root.open) return; landing = false; ui.focusPlace(path); };
 const showFilm = (more = false) => { told = true; again = more; if (film?.open(more)) scene?.pause(); };
-const ui = createUI({ content, sections, go, hover: (key) => scene?.setHover(key), replay: reduced ? null : () => scene?.replay(), refilm: film && (() => showFilm(true)), pickTitan: (i) => scene?.setTitan(i), select: (name) => name && scene?.select(name), hint: (name) => scene?.hint(name), turn: (on) => scene?.turn(on), back: () => !!scene?.back(), reduced });
+const ui = createUI({ content, sections, go, hover: (key) => scene?.setHover(key), replay: reduced ? null : () => scene?.replay(), refilm: film && (() => showFilm(true)), pickTitan: (i) => scene?.setTitan(i), pickNear: (id) => scene?.setNear(id), select: (name) => name && scene?.select(name), hint: (name) => scene?.hint(name), turn: (on) => scene?.turn(on), back: () => !!scene?.back(), reduced });
 const gaze = createGaze(h, { reduced, onrow(on, two) { ui.el.marks.classList.toggle('is-row', on); ui.el.marks.classList.toggle('is-two', two); } }); document.getElementById('map').prepend(gaze.root);
 const render = () => { ui.render({ path, lang, view, hasMap: canMap }); film?.render(lang); ui.el.edit.classList.toggle('is-signin', canSignIn); ui.el.edit.textContent = t(lang, canSignIn ? 'signIn' : editor?.on ? 'done' : 'edit'); ui.el.edit.hidden = !(canSignIn || store?.canEdit) || !scene || view === 'list' || failed; widths.clear(); };
 const canSignIn = !!login?.ready && !store;
 let editor = null;
 const widths = new Map();
+document.fonts?.load('400 20px Huninn', [...sections.map((s) => t(lang, s)), ...content.projects.map((p) => pick(p.title, lang)), t(lang, 'universe')].join('')).catch(() => {});
+document.fonts?.addEventListener?.('loadingdone', () => widths.clear());
 
 addEventListener('hashchange', () => {
   const { path: next, exact } = parseHash(location.hash, known);
@@ -108,11 +110,22 @@ addEventListener('popstate', () => {
   if (!map) ui.menu.leave(); else if (inMaps()) scene?.select(map);
 });
 
+let taken = [];
+const clash = (a) => taken.some((b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]);
+function settle(key, el, p, r) {
+  if (!widths.has(key)) widths.set(key, el.lastElementChild.offsetWidth);
+  const long = r + widths.get(key), onRight = p.x + long < innerWidth, onLeft = p.x > long, left = p.x < innerWidth / 2 - 40 && el.dataset.right === undefined ? onLeft : !onRight;
+  const box = left ? [p.x - long, p.y - 13, p.x - r, p.y + 13] : [p.x + r, p.y - 13, p.x + long, p.y + 13], shy = clash(box);
+  el.classList.toggle('is-flipped', left); el.classList.toggle('is-shy', shy);
+  if (!shy) taken.push(box);
+}
+
 function onFrame(where, { depth, section, fit }) {
   ui.showScale(depth, section, fit);
   const here = depthOf(path), under = `${path.join('/')}/`;
+  if (here < 0 && !moving) { const c = ui.el.caption, g = where('galaxy'); taken = [[c.offsetLeft, c.offsetTop + 6, c.offsetLeft + c.offsetWidth, innerHeight], ...(g ? [[g.x + 24, g.y - 74, g.x + 120, g.y - 24], [g.x - 44, g.y - 16, g.x + 44, g.y + 16]] : [])]; }
   for (const [key, el] of ui.marks) {
-    const at = key === 'galaxy' ? -1 : key.split('/').length - 1;
+    const far = key[0] === '~', at = key === 'galaxy' || far ? -1 : key.split('/').length - 1;
     const on = !moving && at === here && (at < 1 || key.startsWith(under));
     if (el.classList.contains('is-on') !== on) el.classList.toggle('is-on', on);
     const p = on && where(key);
@@ -124,7 +137,8 @@ function onFrame(where, { depth, section, fit }) {
       if (!widths.has(key)) widths.set(key, el.firstElementChild.offsetWidth / 2 + 10);
       const half = widths.get(key), n = Math.round(Math.max(half - p.x, 0) + Math.min(innerWidth - half - p.x, 0));
       if (el.dataset.n !== String(n)) { el.dataset.n = n; el.style.setProperty('--nudge', `${n}px`); }
-    } else el.classList.toggle('is-flipped', p.x > innerWidth * (key === 'about' ? 0.3 : key === 'unknown' && innerWidth < innerHeight ? 0.15 : 0.64));
+    } else if (far) settle(key, el, p, r);
+    else el.classList.toggle('is-flipped', p.x > innerWidth * (key === 'about' ? 0.3 : key === 'unknown' && innerWidth < innerHeight ? 0.15 : 0.64));
   }
 }
 
@@ -175,6 +189,7 @@ ui.el.ask.querySelector('.open').addEventListener('click', () => scene?.begin())
 ui.el.ask.querySelector('.is-later').addEventListener('click', () => go([]));
 ui.el.dive.addEventListener('click', () => { const next = onward(path); if (next) go(next); else if (reduced) go(UNIVERSE); else scene?.dive(); });
 function setView(next) {
+  const at = ui.reading; if (next === 'map' && at && at !== path[0]) { path = [at]; history.replaceState(null, '', toHash(path)); }
   view = next; film?.close(true); ui.menu.shut(); scene?.leave();
   if (view === 'list') { scene?.pause(); render(); ui.scrollList(path); } else if (!scene) { ui.notify(''); lost.length = 0; rebuild(); } else { render(); scrollTo(0, 0); ui.notify(''); scene.jumpTo(path); run(); }
 }
