@@ -127,7 +127,7 @@ body:not(.is-loading) #loader { opacity: 0; pointer-events: none; visibility: hi
 .titans :is(button, li) { line-height: 1.4; text-align: left; }
 .titans button { width: 100%; min-height: 52px; scroll-margin: 48px 0 20px; transition: color .2s; }
 .titans small { display: block; color: var(--dim); font-size: .8125rem; }
-.titans button:hover, .titans [aria-pressed="true"], .titans [aria-pressed="true"] small { color: var(--hue); }
+.titans [aria-pressed="true"], .titans [aria-pressed="true"] small { color: var(--hue); } @media (hover: hover) { .titans button:hover { color: var(--hue); } }
 .entry .again { min-height: 44px; color: var(--dim); transition: color .2s; }
 .entry .again:hover { color: var(--gold); }
 :is(.entry, #ask) .open:hover { background: var(--gold); box-shadow: 0 0 44px rgb(255 190 110 / .5); }
