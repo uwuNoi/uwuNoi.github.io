@@ -1,5 +1,6 @@
 import * as THREE from '../../vendor/three/three.min.js';
 import { NOISE, SQ, gauss, seeded, smooth } from './glsl.js';
+import { load, loadMap } from './maps.js';
 import { createPoints } from './points.js';
 import { createDoom } from './doom.js';
 
@@ -267,7 +268,6 @@ function createLights(shared) {
 }
 
 const MAPS = [['earthMap', 'earth-*'], ['cloudMap', 'clouds-*', true], ['nightMap', 'night', true], ['planetMap', 'planet-*'], ['glowMap', 'glow-*'], ['heightMap', 'height', true]];
-const load = (url) => (typeof createImageBitmap === 'function' ? new THREE.ImageBitmapLoader().loadAsync(url).then((img) => new THREE.Texture(img)) : new THREE.TextureLoader().loadAsync(url));
 
 export async function createUnknown({ shards, rocks, swarm, stars, maps }, renderer, rest) {
   const group = new THREE.Group(), stage = new THREE.Group(), body = new THREE.Group();
@@ -281,7 +281,6 @@ export async function createUnknown({ shards, rocks, swarm, stars, maps }, rende
   const core = always(new THREE.Mesh(new THREE.SphereGeometry(0.82, 48, 32), new THREE.ShaderMaterial({ uniforms: shared, vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec3 p; uniform float time; ${NOISE} void main(){ float n = noise(p*4.+time*.2)*.6+noise(p*11.-time*.1)*.4; gl_FragColor = vec4(vec3(.04,.7,.26)*(.06+1.7*n*n*n*2.),1.); }` })));
   body.add(world, shell); earths.forEach((e, i) => e.add(skies[i])); stage.add(sky, wood, tree, ...earths, core, stones, sparks, glow, tail, sun);
   let asked = false, gone = false, idle = 0;
-  const loaded = [];
 
   return {
     group, doom, planets: [], reach: 1.7,
@@ -292,14 +291,11 @@ export async function createUnknown({ shards, rocks, swarm, stars, maps }, rende
       const done = () => { this.ready = true; };
       setTimeout(done, 9000);
       Promise.all(MAPS.map(async ([name, file, single]) => {
-        const tex = await load(`images/unknown/${file.replace('*', maps)}.webp`);
-        Object.assign(tex, { wrapS: THREE.RepeatWrapping, flipY: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: single ? 1 : 3, needsUpdate: true }, single && { format: THREE.RedFormat });
-        loaded.push(tex); if (gone) throw new Error('gone');
-        await new Promise((r) => requestAnimationFrame(r)); renderer.initTexture(tex);
+        const tex = await loadMap(renderer, file.replace('*', maps), single); if (gone) throw new Error('gone');
         return [name, tex];
       })).then((all) => { if (!this.ready) { for (const [name, tex] of all) shared[name].value = tex; shared.hasMap.value = 1; } }).catch(() => {}).then(done);
     },
-    dispose() { gone = true; doom.dispose(); group.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); for (const tex of loaded) tex.dispose(); },
+    dispose() { gone = true; doom.dispose(); group.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); },
     sync() {},
     update({ time, dt, px, depth, t, tall }) {
       const lean = tall ? 1.02 : 0.2, show = smooth(0.3, 0.8, depth), done = t >= END;

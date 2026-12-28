@@ -12,7 +12,7 @@ export function createSky(renderer, { size, count }) {
       vec3 axis = normalize(vec3(.52,.80,-.30)), heart = normalize(vec3(-.62,.10,-.78)); heart = normalize(heart - axis*dot(heart,axis));
       vec3 w = d + .24*(vec3(fbm(d*2.6+3.), fbm(d*2.6+17.), fbm(d*2.6+31.))-.5) + .05*(vec3(fbm(d*11.+3.), fbm(d*11.+17.), fbm(d*11.+31.))-.5);
       float y = dot(w, axis), mid = smoothstep(.1,1.,dot(d,heart)); vec3 z = w + axis*y*1.3;
-      float cloud = fbm(w*3.1+6.), fine = fbm(w*12.+2.), grain = fbm(w*52.+8.), specks = pow(noise(d*230.), 5.);
+      float cloud = fbm(w*3.1+6.), fine = fbm(w*12.+2.), grain = fbm(mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6)*w*52.+8.), specks = pow(noise(mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6)*d*230.)*.5 + noise(mat3(.60,-.64,.48,.80,.48,-.36,0.,.60,.80)*d*317.+9.)*.5, 5.)*1.7;
       float band = exp(-sq(y*(8.4-3.6*mid))), wide = exp(-sq(y*(3.4-1.*mid)));
       float lit = (.004 + wide*.034 + band*(.15+.42*mid*mid))*(.20+1.9*cloud*cloud)*(.10+.95*fine*fine*2.+.9*grain*grain+1.5*specks*band);
       float lane = smoothstep(.55,.86, ridge(z*2.5+2.)+.16*(fine-.5))*exp(-sq(y*5.6)), thread = smoothstep(.60,.93, ridge(z*7.2+9.)+.2*(grain-.5))*exp(-sq(y*3.4));

@@ -37,7 +37,7 @@ function bakeHaze(renderer, size) {
       c = pow(max(c,0.), vec3(1.42))*1.75;
 
       float a = log(.29)*${TWIST.toFixed(2)}; vec2 b = mat2(cos(a),-sin(a),sin(a),cos(a))*p;
-      c += vec3(1.,.60,.27) * (exp(-pow(b.x*b.x/.052 + b.y*b.y/.0040, .72)) * .62 + exp(-r*r/.0009)*2.2 + exp(-r*26.)*.6);
+      c += vec3(1.,.60,.27) * (exp(-pow(b.x*b.x/.040 + b.y*b.y/.0040, 1.1)) * .5 + exp(-r*r/.0009)*2.2 + exp(-r*26.)*.6);
       gl_FragColor = vec4(c*edge, 1.);
     }`);
   drawFull(renderer, mat, rt);

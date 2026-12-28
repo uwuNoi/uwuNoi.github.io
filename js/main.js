@@ -124,7 +124,7 @@ function onFrame(where, { depth, section, fit }) {
       if (!widths.has(key)) widths.set(key, el.firstElementChild.offsetWidth / 2 + 10);
       const half = widths.get(key), n = Math.round(Math.max(half - p.x, 0) + Math.min(innerWidth - half - p.x, 0));
       if (el.dataset.n !== String(n)) { el.dataset.n = n; el.style.setProperty('--nudge', `${n}px`); }
-    } else el.classList.toggle('is-flipped', p.x > innerWidth * (key === 'about' ? 0.4 : 0.64));
+    } else el.classList.toggle('is-flipped', p.x > innerWidth * (key === 'about' ? 0.3 : key === 'unknown' && innerWidth < innerHeight ? 0.15 : 0.64));
   }
 }
 

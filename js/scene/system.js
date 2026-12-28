@@ -17,7 +17,7 @@ function createSun(tint) {
           float mu = sqrt(max(0.,1.-r*r)); vec3 s = vec3(p, mu); float turn = time*.02; s.xz = mat2(cos(turn),-sin(turn),sin(turn),cos(turn))*s.xz;
           vec3 w = s*3.2 + .9*fbm(s*3.+time*.04); float g = fbm(w*2.6 - time*.03), cell = pow(1.-abs(2.*noise(w*7.+time*.06)-1.), 2.);
           float heat = clamp(.18 + .62*mu + (g-.5)*1.5 + cell*.16, 0., 1.4);
-          c = mix(tint*tint*vec3(.9,.22,.05), tint*vec3(1.7,1.15,.66), smoothstep(.1,.75,heat)); c = mix(c, vec3(2.6,2.3,1.9), smoothstep(.72,1.3,heat));
+          c = mix(tint*tint*vec3(.9,.22,.05), tint*vec3(1.7,1.15,.66), smoothstep(.1,.75,heat)); float cool = 1.-smoothstep(.5,.75,tint.g); c = mix(c, vec3(2.6,2.3,1.9)*mix(vec3(1.), tint, cool), smoothstep(.72,1.3,heat)); c *= 1.-.4*cool;
           c *= 1.-smoothstep(.985,1.008,r);
         }
         float o = max(r-1.,0.), ray = fbm(vec3(d*2.4, r*.55-time*.06)), hair = fbm(vec3(d*9., r*1.2-time*.1));

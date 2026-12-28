@@ -74,7 +74,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
     if (narrow) fit.system = Math.min(1.55, (halfW * 0.8) / (reach - 1.5));
     fit.boost = (narrow ? 1.22 : 1) / clamp(fit.system, 0.5, 1);
     const side = narrow ? 0 : Math.min(460, w * 0.36) + clamp(w * 0.04, 20, 72);
-    panel = narrow ? [0, h * 0.25] : [side / 2, 0]; low = narrow ? h * 0.15 : 0;
+    panel = narrow ? [0, h * 0.25] : [side / 2, 0]; low = narrow ? h * 0.235 : 0;
     fit.close = narrow ? Math.min(1.5, halfW * 0.5) : Math.min(2.75, ((w - side) / h) * HALF_H * 0.4);
     fit.ring = narrow ? Math.min(halfW * 0.86, HALF_H * 0.48) : Math.min(HALF_H * (h < 480 ? 0.78 : 0.94), ((w - side) / h) * HALF_H * 0.86);
   }
@@ -262,19 +262,19 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
       depth, star: section ? star(section) : [0, 0, 0], planet: goal ? goal.pos.map((c) => c * sysFit) : [0, 0, 0],
       k0: K0, k1: K1, k2: goal ? fit.close / (goal.radius * fit.boost * sysFit) : inProjects ? 1 : K_DIVE, k3: K_PLANET,
     });
-    const veil = section ? smooth(EXIT[section] - (isRing ? 0.1 : isHome ? 0.14 : 0.26), EXIT[section] - 0.01, portal) : 0;
+    const veil = section ? smooth(EXIT[section] - (isRing ? 0.1 : isHome ? 0.14 : 0.26), (isHome ? Math.min(EXIT.about, Math.log(DIST / fit.close) / Math.log(K_DIVE)) : EXIT[section]) - 0.01, portal) : 0;
     const light = gain * (gate ? 1 : 0.15 + 0.85 * smooth(0, 1, born));
 
     const dim = fx?.dim ?? 1;
-    sky.set(mix(0.12, inProjects ? 1.15 : 0.95, e1) * smooth(-1, -0.4, depth) * dim, mix(0.38, 1, e1) * smooth(-1, -0.3, depth) * dim, px);
+    sky.set((inProjects ? 1.15 : 0.95) * smooth(0.55, 0.95, depth) * dim, mix(0.38, 1, e1) * smooth(-1, -0.3, depth) * dim, px);
     universe.update({ depth, scale: world.universe * (0.72 + 0.28 * smooth(0, 1, born)), px, time, gain: light });
     galaxy.group.scale.setScalar(world.galaxy.scale * fit.galaxy);
     galaxy.group.position.set(...world.galaxy.pos);
     galaxy.update({ depth, px, time, gain: light });
-    swarm.visible = !!section && depth > 0.02 && depth < 1.6 && dim > 0.3;
+    swarm.visible = !!section && !isHome && depth > 0.02 && depth < 1.6 && dim > 0.3;
     if (swarm.visible) {
       swarm.scale.setScalar(world.galaxy.scale); swarm.position.set(...world.system.pos);
-      swarm.material.uniforms.uPx.value = px; swarm.material.uniforms.uFade.value = smooth(0.02, 0.3, depth) * (1 - smooth(1.05, 1.6, depth)) * (isUnknown || isRing || isHome ? 1 - smooth(0.6, 0.95, depth) : 1);
+      swarm.material.uniforms.uPx.value = px; swarm.material.uniforms.uFade.value = smooth(0.02, 0.3, depth) * (1 - smooth(1.05, 1.6, depth)) * (isUnknown || isRing ? 1 - smooth(0.6, 0.95, depth) : 1);
     }
 
     const near = 1 - smooth(0.05, 0.4, Math.abs(depth));
@@ -292,7 +292,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
       marks[s] = { ...project(...at), r: 30 };
       const u = beacons[s].material.uniforms, mine = s === section;
       beacons[s].position.set(...at);
-      u.fade.value = (s === 'unknown' ? 0.3 : 1) * light * smooth(-0.45, -0.05, depth) * (mine ? (isHome ? sunlight(at, world.system.scale * sysFit) * (1 - smooth(1.05, 1.25, depth)) : 1 - smooth(0.5, 0.85, depth)) : 1 - smooth(0.02, 0.3, depth));
+      u.fade.value = (s === 'unknown' ? 0.3 : 1) * light * smooth(-0.45, -0.05, depth) * (mine ? (isHome ? sunlight(at, world.system.scale * sysFit * Math.max(1e-4, smooth(0, 0.3, depth))) * (1 - smooth(1.05, 1.25, depth)) : 1 - smooth(0.5, 0.85, depth)) : 1 - smooth(0.02, 0.3, depth));
       u.size.value = (tall ? 0.1 : 0.15) * (hovered === s ? 1.5 : 1) * (1 + (mine ? e1 * 1.6 : 0)); u.aspect.value = w / h; u.time.value = time;
       beacons[s].visible = u.fade.value > 0.001;
       if (s === 'amphoreus') {
@@ -319,7 +319,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
 
     if (train.flying || train.group.visible) {
       const m = seek.set(...(rider.includes('/') && goal ? goal.pos.map((c, j) => c * world.system.scale * sysFit + world.system.pos[j]) : world.system.pos));
-      train.update({ dt, time, target: m.applyMatrix4(camera.matrixWorldInverse), tint: TINT[rider.split('/')[0]], tall, aspect: w / h, px, quiet: rider === 'unknown' });
+      train.update({ dt, time, target: m.applyMatrix4(camera.matrixWorldInverse), tint: TINT[rider.split('/')[0]], tall, aspect: w / h, px, quiet: rider === 'unknown' || rider === 'about' });
     }
 
     renderer.setRenderTarget(post.main);

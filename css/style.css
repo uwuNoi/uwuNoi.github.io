@@ -34,7 +34,7 @@ h1:focus { outline: none; }
 #loader-bar { width: 120px; height: 1px; background: var(--star); transform: scaleX(var(--p, 0)); transform-origin: 0 50%; transition: transform .3s; }
 body:not(.is-loading) #loader { opacity: 0; pointer-events: none; visibility: hidden; }
 
-.bar { position: fixed; z-index: 4; inset: 0 0 auto; height: var(--bar); padding: 0 calc(var(--edge) - 10px); display: flex; align-items: center; justify-content: space-between; gap: 16px; pointer-events: none; font-size: .9375rem; transition: opacity .8s; }
+.bar { position: fixed; z-index: 4; inset: 0 0 auto; height: var(--bar); padding: 0 calc(var(--edge) - 10px); display: flex; align-items: center; justify-content: space-between; gap: 16px; pointer-events: none; font-size: .9375rem; text-shadow: 0 0 4px rgb(0 0 0 / .8), 0 0 12px #000; transition: opacity .8s; }
 .is-loading .bar, .is-loading #scale { opacity: 0; }
 .bar > * { pointer-events: auto; }
 #crumbs { display: flex; min-width: 0; }
@@ -65,7 +65,7 @@ body:not(.is-loading) #loader { opacity: 0; pointer-events: none; visibility: hi
 .mark:focus-visible .mark-text { color: var(--gold); }
 .mark-name { display: block; font-size: 1.3125rem; font-weight: 400; letter-spacing: .05em; }
 .mark-note { display: block; font-size: .8125rem; color: rgb(244 241 234 / .88); }
-.mark-star .mark-text { left: calc(50% + 46px); bottom: calc(50% + 34px); padding: 6px 14px 5px 2px; border-bottom: 1px solid var(--hair); }
+.mark-star .mark-text { left: calc(50% + 46px); bottom: calc(50% + 34px); padding: 6px 14px 5px 2px; border-bottom: 1px solid var(--hair); text-shadow: 0 0 3px #000, 0 0 8px #000, 0 0 20px #000, 0 0 30px #000; }
 .mark-star .mark-text::after { content: ""; position: absolute; left: 0; bottom: -1px; width: 38px; height: 1px; background: linear-gradient(90deg, var(--hair), transparent 96%); transform-origin: 0 50%; transform: rotate(143deg); }
 .mark-star.is-flipped .mark-text { left: auto; right: calc(50% + 46px); padding: 6px 2px 5px 14px; text-align: right; }
 .mark-star.is-flipped .mark-text::after { left: 100%; transform: rotate(37deg); }
@@ -165,8 +165,8 @@ body:not(.is-loading) #loader { opacity: 0; pointer-events: none; visibility: hi
 #dive { position: fixed; z-index: 3; left: calc((100vw - var(--panel) - var(--edge)) / 2); bottom: max(28px, env(safe-area-inset-bottom)); transform: translateX(-50%); min-height: 44px; padding: 0 12px 14px; font-size: .875rem; color: var(--dim); text-shadow: 0 0 12px #000, 0 0 4px #000; transition: color .2s, opacity .6s; }
 #dive:hover { color: var(--gold); }
 body[data-at^="#/amphoreus/inside"] { --dim: rgb(244 241 234 / .84); --night: 7 12 44; }
-.bar::before { content: ""; position: absolute; z-index: -1; inset: 0 0 auto; height: 116px; pointer-events: none; opacity: 0; transition: opacity .8s; background: linear-gradient(180deg, rgb(7 12 44 / .74), transparent); }
-[data-at^="#/amphoreus/inside"][data-view="map"] .bar::before { opacity: 1; }
+.bar::before { content: ""; position: absolute; z-index: -1; inset: 0 0 auto; height: 116px; pointer-events: none; opacity: 0; transition: opacity .8s; background: linear-gradient(180deg, rgb(var(--night, 0 0 0) / .74), transparent); }
+[data-view="map"]:is([data-at^="#/amphoreus/inside"], :not(.has-panel)) .bar::before { opacity: 1; }
 [data-at^="#/amphoreus/inside"] #shade { background: linear-gradient(270deg, rgb(var(--night) / .9) 0, rgb(var(--night) / .74) calc(var(--panel) + var(--edge)), transparent calc(var(--panel) + var(--edge) + 28vw)); }
 [data-at^="#/amphoreus/inside"] :is(.mark-text, #dive, #scale, .bar) { text-shadow: 0 0 2px rgb(var(--night) / .9), 0 0 6px rgb(var(--night) / .9), 0 0 16px rgb(var(--night)); }
 [data-at^="#/amphoreus/inside"] #dive { color: var(--star); }
