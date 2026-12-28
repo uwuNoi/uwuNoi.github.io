@@ -96,7 +96,7 @@ body:not(.is-loading) #loader { opacity: 0; pointer-events: none; visibility: hi
 
 .gaze { position: fixed; z-index: 0; inset: 0; overflow: hidden; background: rgb(6 10 35); cursor: default; } .gaze[hidden] { display: none; } .gaze > i { position: absolute; inset: 0; pointer-events: none; } .gaze, .gaze .view { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .gaze::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgb(var(--night, 7 12 44) / .62), transparent 24%); pointer-events: none; }
-#shade { position: fixed; z-index: 1; inset: 0; pointer-events: none; opacity: 0; transition: opacity .8s; background: linear-gradient(270deg, rgb(0 0 0 / .8) 0, rgb(0 0 0 / .62) 24%, transparent 52%); }
+#shade { position: fixed; z-index: 1; inset: 0; pointer-events: none; opacity: 0; transition: opacity .8s; background: linear-gradient(270deg, rgb(0 0 0 / .95) 0, rgb(0 0 0 / .92) calc(var(--panel) + var(--edge)), rgb(0 0 0 / .5) calc(var(--panel) + var(--edge) + 9vw), transparent calc(var(--panel) + var(--edge) + 20vw)); }
 .has-panel:not(.is-flying) #shade { opacity: 1; }
 .panel { position: fixed; z-index: 3; right: var(--edge); top: 50%; width: var(--panel); max-height: calc(100dvh - var(--bar) * 1.9); transform: translateY(-50%); overflow: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 4px 4px 30px; margin: -4px; visibility: hidden; transition: opacity .3s; -webkit-mask: linear-gradient(#000 calc(100% - 30px), transparent); mask: linear-gradient(#000 calc(100% - 30px), transparent); }
 .panel.is-open { visibility: visible; }
@@ -116,11 +116,9 @@ body:not(.is-loading) #loader { opacity: 0; pointer-events: none; visibility: hi
 .entry .part + .part { margin-top: 24px; }
 .entry .part:first-child { margin-top: 0; }
 .entry > p, .part p { white-space: pre-line; }
-.bio { display: grid; grid-template-columns: fit-content(6.5rem) minmax(0, 1fr); gap: 16px 22px; }
-.bio .part, .bio .part + .part { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; margin: 0; }
-.bio .part > p:only-child { grid-column: 1 / -1; }
-.bio .part :is(h2, h3) { font-size: .9375rem; line-height: 1.85rem; letter-spacing: 0; color: var(--dim); } :lang(en) .bio .part :is(h2, h3) { line-height: 1.6rem; }
-@media (min-width: 761px) and (max-width: 1100px) { .panel .bio, .panel .bio .part { display: block; } .panel .bio .part + .part { margin-top: 18px; } }
+.bio .part + .part { margin-top: 30px; }
+.bio .part :is(h2, h3) { font: 400 1.1875rem/1.5 var(--hand); letter-spacing: .02em; color: var(--star); }
+.bio .part p { margin-top: 6px; line-height: 1.75; color: rgb(224 229 241 / .88); } .bio .part p + p { margin-top: 10px; }
 .entry .first { font-size: 1.0625rem; line-height: 1.6; }
 .work > * + * { margin-top: 14px; } .work > :is(h1, h3) + * { margin-top: 10px; } .work > figure, .work > figure + * { margin-top: 22px; }
 .entry .further { margin-top: 26px; border-top: 1px solid var(--hair); }
@@ -351,7 +349,7 @@ body[data-at^="#/amphoreus/inside"] { --dim: rgb(244 241 234 / .84); --night: 7 
 
 [data-view="list"] #sky, [data-view="list"] #shade { display: none; }
 [data-view="list"] { position: relative; isolation: isolate; background: #000; }
-[data-view="list"]::before { content: ""; position: absolute; z-index: -1; inset: 0 0 auto; height: calc(min(62svh, 620px) + 140px); background: url(../images/galaxy.webp) 50% -140px / max(100vw, 1571px) auto no-repeat; -webkit-mask: linear-gradient(#000 30%, transparent 96%); mask: linear-gradient(#000 30%, transparent 96%); }
+[data-view="list"]::before { content: ""; position: absolute; z-index: -1; inset: 0 0 auto; height: calc(min(62svh, 620px) + 70px); background: url(../images/galaxy.webp) 50% -140px / max(100vw, 1571px) auto no-repeat; -webkit-mask: linear-gradient(#000 30%, transparent 96%); mask: linear-gradient(#000 30%, transparent 96%); }
 [data-view="list"] .bar::before { opacity: 1; height: calc(var(--bar) + 26px); background: linear-gradient(#000 0, rgb(0 0 0 / .94) 52%, transparent); }
 [data-view="list"] #crumbs li + li::before { display: none; }
 [data-view="list"] #crumbs [aria-current] { color: var(--star); text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 1.5px; text-underline-offset: 8px; }
@@ -362,7 +360,6 @@ body[data-at^="#/amphoreus/inside"] { --dim: rgb(244 241 234 / .84); --night: 7 
 #list > section { display: grid; grid-template-columns: minmax(0, 340fr) minmax(0, 656fr); gap: 0 40px; margin-top: 144px; scroll-margin-top: calc(var(--bar) + 24px); }
 #list > h1 + section { margin-top: 88px; }
 #list > section > h2 { align-self: start; position: sticky; top: calc(var(--bar) + 24px); font-size: 2.5rem; line-height: 1.2; } #list > section > h2:focus { outline: none; }
-#list .bio { grid-template-columns: fit-content(9rem) minmax(0, 1fr); gap: 20px 32px; padding-top: 8px; }
 #list .bio p, #list .entry > p { max-width: 38em; }
 #list > #list-projects { display: block; } #list > #list-projects > h2 { position: static; margin-bottom: 40px; }
 #list .work { display: grid; grid-template-columns: minmax(0, 340fr) minmax(0, 656fr); grid-template-rows: repeat(8, auto) 1fr; column-gap: 40px; scroll-margin-top: calc(var(--bar) + 16px); }
@@ -378,7 +375,7 @@ body[data-at^="#/amphoreus/inside"] { --dim: rgb(244 241 234 / .84); --night: 7 
 @media (max-width: 760px) {
   :root { --bar: 62px; }
   .panel { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 56dvh; transform: none; margin: 0; padding: 44px var(--edge) max(28px, env(safe-area-inset-bottom)); -webkit-mask: linear-gradient(transparent, #000 40px); mask: linear-gradient(transparent, #000 40px); }
-  #shade { background: linear-gradient(0deg, rgb(0 0 0 / .94) 0, rgb(0 0 0 / .84) 42%, transparent 64%); }
+  #shade { background: linear-gradient(0deg, #000 0, rgb(0 0 0 / .96) 46%, rgb(0 0 0 / .72) 54%, transparent 68%); }
   .bar { font-size: .875rem; }
   #crumbs button, #crumbs span { padding: 10px 6px; }
   #crumbs li + li::before { width: 8px; flex: none; }
@@ -413,8 +410,7 @@ body[data-at^="#/amphoreus/inside"] { --dim: rgb(244 241 234 / .84); --night: 7 
   #list > section > h2 { position: static; font-size: 2rem; } #list > #list-projects > h2 { margin-bottom: 20px; }
   #list .work { display: block; } #list .work > figure { margin-top: 22px; } #list .work + .work { margin-top: 72px; }
   #list .orb { display: block; }
-  .bio, #list .bio { grid-template-columns: fit-content(5.75rem) minmax(0, 1fr); gap: 14px 16px; }
-  [data-view="list"]::before { height: 520px; background-position: 50% -90px; background-size: auto 640px; }
+  [data-view="list"]::before { height: calc(50svh + 50px); background-position: 50% -90px; background-size: auto 640px; }
   [data-view="list"] #crumbs button { padding: 10px 7px; }
   [data-view="list"] #crumbs li:nth-child(n) { display: flex; } [data-view="list"] .bar:has(#edit:not([hidden])) #crumbs { visibility: hidden; }
   .compare .styles { gap: 6px; }

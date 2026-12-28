@@ -1,3 +1,4 @@
+import { refresh } from './boot.js';
 import { loadFiles, parseContent, sectionsOf } from './content.js';
 import { chooseLang, pick, t } from './i18n.js';
 import { startOpening } from './opening.js';
@@ -280,6 +281,6 @@ else {
     if (problem) ui.notify(problem); else if (store?.stale) ui.notify('githubFailed');
     if (store?.canEdit && read('draft')) openEditor().then((e) => e.offerDraft(), console.warn);
   } catch (e) {
-    if (mine === build) { console.info('3D 無法啟動，改用列表。', e); useList('noWebgl'); }
+    if (mine === build) { console.info('3D 無法啟動，改用列表。', e); if (!document.createElement('canvas').getContext('webgl2') || !(await refresh())) useList('noWebgl'); }
   }
 }

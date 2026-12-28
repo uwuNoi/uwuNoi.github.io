@@ -98,13 +98,13 @@ export function createUI({ content, sections, go, hover, replay, refilm, pickTit
     const p = projects[i], to = p ? ['projects', p.id] : site.contacts.length ? ['contact'] : null;
     return to && h('p', { class: 'further' }, h('button', { type: 'button', onclick: () => go(to) }, p ? t(lang, 'nextTo', { to: nameOf(to) }) : t(lang, 'nextContact')));
   }
-  function story(lead, sections, H) {
+  function story(lead, sections, H, split) {
     const parts = sections.filter((s) => pick(s.text, lang).trim());
     return [pick(lead, lang) && h('p', { class: `lead${parts.length ? ' is-big' : ''}` }, pick(lead, lang)),
-      parts.map((s) => h('section', { class: 'part' }, pick(s.title, lang) && h(H ? 'h2' : 'h3', {}, pick(s.title, lang)), h('p', {}, pick(s.text, lang))))];
+      parts.map((s) => h('section', { class: 'part' }, pick(s.title, lang) && h(H ? 'h2' : 'h3', {}, pick(s.title, lang)), split ? pick(s.text, lang).split('\n').filter((l) => l.trim()).map((l) => h('p', {}, l)) : h('p', {}, pick(s.text, lang))))];
   }
   function aboutEntry(H) {
-    const [lead, parts] = story(site.about, site.sections, H);
+    const [lead, parts] = story(site.about, site.sections, H, true);
     return h('div', { class: 'entry' }, H && h(H, { tabindex: '-1' }, t(lang, 'about')), lead, parts.length > 0 && h('div', { class: 'bio' }, parts), H && h('p', { class: 'note' }, t(lang, 'aboutNote')), H && further(0));
   }
   const unknownEntry = (H) => h('div', { class: 'entry' }, h(H, { tabindex: '-1' }, t(lang, 'unknown')), story(site.unknown.lead, site.unknown.sections, H),
