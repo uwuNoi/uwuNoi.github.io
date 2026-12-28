@@ -11,7 +11,7 @@ export function createGaze(h, { reduced = false, onrow } = {}) {
   const list = (p) => (p === 'titans' ? [picked < 0 ? ALL : TITANS[picked]] : WALKS[p]);
   function pose(s, age, { w: cw, h: ch, qx, qy, still }) {
     const narrow = side === 0, u = still ? 0 : age / STAY, d = s.look.way % 2 ? 1 : -1, right = narrow ? 1 : Math.min(1, 1 - side / cw + 0.05);
-    if (s.look.all) return { box: narrow ? [-0.1, 1.1, 60 / ch, Math.max(200, high * 0.48 - 158) / ch] : [cw < 1000 ? 0.03 : -0.015, 1 - side / cw, 0.08, 0.86], whole: true, soft: 0.16, sx: qx * 0.012, sy: qy * 0.008 };
+    if (s.look.all) return { box: narrow ? [-0.1, 1.1, 60 / ch, Math.max(200, high * 0.48 - 158) / ch] : [cw < 1000 ? 0.03 : 0.012, 1 - side / cw, 0.08, 0.86], whole: true, soft: 0.16, sx: qx * 0.012, sy: qy * 0.008 };
     return { box: [0, right, 0, 1], soft: narrow ? 0 : -0.3, x: s.look.x + d * 0.035 * (u - 0.5), y: 0.5, zoom: 1.04 + 0.05 * Math.min(u, 2), walk: still ? 0 : 0.01 + 0.04 * Math.min(u, 1.6), sx: d * 0.03 * (Math.min(u, 2) - 0.5) + qx * 0.03, sy: qy * 0.02 };
   }
   function look(i, auto = false) {
