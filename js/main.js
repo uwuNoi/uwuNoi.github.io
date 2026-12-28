@@ -79,7 +79,7 @@ function onState(s) {
   moving = s.moving;
   body.classList.toggle('is-flying', moving);
   body.dataset.state = moving ? 'flying' : 'idle';
-  if (moving) { if (leaving) ui.renderCrumbs(path, leaving[0] !== INSIDE[0]); return; }
+  if (moving) { if (leaving) ui.renderCrumbs(path); return; }
   if (!samePath(s.path, path)) {
     leaving = path;
     path = s.path;
@@ -125,7 +125,7 @@ function settle(key, el, p, r) {
 function onFrame(where, { depth, section, fit }) {
   ui.showScale(depth, section, fit);
   const here = depthOf(path), under = `${path.join('/')}/`;
-  if (here < 0 && !moving) { const c = ui.el.caption, g = where('galaxy'), short = innerHeight <= 560 && innerWidth > 760; taken = [[c.offsetLeft, c.offsetTop + 6, c.offsetLeft + c.offsetWidth, innerHeight], ...(g ? [short ? [g.x - 134, g.y + 14, g.x - 40, g.y + 52] : [g.x + 24, g.y - 74, g.x + 120, g.y - 24], [g.x - 44, g.y - 16, g.x + 44, g.y + 16]] : [])]; }
+  if (here < 0 && !moving) { const c = ui.el.caption, g = where('galaxy'); taken = [[c.offsetLeft, c.offsetTop + 6, c.offsetLeft + c.offsetWidth, innerHeight], ...(g ? [[g.x - 44, g.y - 16, g.x + 44, g.y + 52]] : [])]; }
   for (const [key, el] of ui.marks) {
     const far = key[0] === '~', at = key === 'galaxy' || far ? -1 : key.split('/').length - 1;
     const on = !moving && at === here && (at < 1 || key.startsWith(under));
@@ -178,7 +178,7 @@ addEventListener('keydown', (e) => {
   if (ui.menu.open && !moving && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { if (!e.repeat) ui.menu.step(e.key === 'ArrowRight' ? 1 : -1); return; }
   if (e.key === ' ' && ui.menu.inMap && !e.target.closest?.('button, a')) { e.preventDefault(); ui.menu.hold(); return; }
   if ((e.key === '+' || e.key === '=') && ui.menu.inMap) { if (!e.repeat) ui.menu.step(1); return; }
-  if (e.key === '+' || e.key === '=') { if (path[0] === UNIVERSE[0]) go([]); else if (!ui.el.dive.hidden) ui.el.dive.click(); }
+  if (e.key === '+' || e.key === '=') { if (path[0] === UNIVERSE[0]) go([]); else if (ui.panel) ui.el.dive.click(); }
 });
 addEventListener('pointerdown', () => { byKeyboard = false; }, true);
 

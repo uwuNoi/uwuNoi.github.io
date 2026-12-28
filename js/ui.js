@@ -4,7 +4,6 @@ import { t, pick } from './i18n.js';
 import { layout } from './letters.js';
 import { createMenu } from './menu.js';
 import { NEIGHBOURS } from './neighbours.js';
-import { drawOrb } from './orb.js';
 import { INSIDE, onward, PLACES } from './router.js';
 import { TITANS } from './scene/tour/names.js';
 import { formatScale, scaleExponent } from './scene/zoom.js';
@@ -39,7 +38,6 @@ export function opener(text, most = 75) {
   const s = text.trim(), first = s.match(/^[^\n]*?(?:[。！？]+[」』）)"”]*|[!?]+[」』）)"”]*(?=[\u2e80-\uffff])|[.!?]+[」』）)"”]*(?=\s+[^\sa-z]|$)|(?=\n|$))/)?.[0] ?? s;
   return wide(first) > most ? ['', s] : [first, s.slice(first.length).trim()];
 }
-const LOOP = 'M46 5C22 2 3 14 3 39c0 24 20 34 49 33 28-1 46-12 46-35C98 13 78 3 40 7c-9 1-16 3-22 7';
 
 export function createUI({ content, sections, go, hover, replay, refilm, pickTitan, pickNear, select, hint, turn, back, reduced }) {
   const $ = (id) => document.getElementById(id);
@@ -62,20 +60,11 @@ export function createUI({ content, sections, go, hover, replay, refilm, pickTit
     const pics = after.map((a, i) => h('img', { class: i ? 'after' : 'after is-on', src: a.src, alt: pick(a.label, lang), decoding: 'async' }));
     const stage = h('div', { class: 'stage' }, pics, h('img', { class: 'before', src: before, alt: t(lang, 'original') }),
       h('input', { type: 'range', min: 0, max: 100, step: 0.1, value: 50, 'aria-label': t(lang, 'compareLabel'), oninput: (e) => stage.style.setProperty('--x', `${e.target.value}%`) }), h('span', { class: 'knob' }));
-    const buttons = after.map((a, i) => {
-      const loop = svgEl('svg', { viewBox: '0 0 100 76', class: 'loop', 'aria-hidden': 'true' }); loop.append(svgEl('path', { d: LOOP, pathLength: 1 }));
-      return h('button', { type: 'button', role: 'radio', 'aria-checked': i ? 'false' : 'true', tabindex: i ? '-1' : '0', onclick: () => choose(i) }, h('img', { src: a.src, alt: '', decoding: 'async', loading: 'lazy' }), loop, h('span', {}, pick(a.label, lang)));
-    });
-    const chosen = h('p', { class: 'chosen', 'aria-hidden': 'true' }, pick(after[0].label, lang));
-    const choose = (i) => { chosen.textContent = pick(after[i].label, lang); pics.forEach((x, k) => x.classList.toggle('is-on', k === i)); buttons.forEach((b, k) => { b.setAttribute('aria-checked', String(k === i)); b.tabIndex = k === i ? 0 : -1; }); };
-    const styles = h('div', { class: 'styles', role: 'radiogroup', 'aria-label': t(lang, 'styleLabel'), onkeydown: (e) => {
-      const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-      if (!d) return;
-      e.preventDefault();
-      const i = (buttons.indexOf(e.target) + d + buttons.length) % buttons.length;
-      choose(i); buttons[i].focus();
-    } }, buttons);
-    return h('figure', { class: 'compare' }, stage, styles, chosen, pick(p.credit, lang) && h('figcaption', {}, pick(p.credit, lang)));
+    let at = 0;
+    const name = h('span', {}), count = h('small', {}), show = () => { pics.forEach((x, k) => x.classList.toggle('is-on', k === at)); name.textContent = pick(after[at].label, lang); count.textContent = `${at + 1} / ${after.length}`; };
+    const turn = (d, label) => h('button', { type: 'button', class: d < 0 ? 'is-back' : '', 'aria-label': t(lang, label), onclick: () => { at = (at + d + after.length) % after.length; show(); } });
+    show();
+    return h('figure', { class: 'compare' }, stage, h('div', { class: 'style' }, h('p', { role: 'status' }, name, count), after.length > 1 && [turn(-1, 'styleBack'), turn(1, 'styleNext')]), pick(p.credit, lang) && h('figcaption', {}, pick(p.credit, lang)));
   }
 
   const picture = (p, lazy) => (p.compare ? compare(p) : p.image && h('figure', {}, h('img', { src: p.image, alt: pick(p.imageAlt, lang), loading: lazy ? 'lazy' : undefined }),
@@ -105,7 +94,7 @@ export function createUI({ content, sections, go, hover, replay, refilm, pickTit
   }
   function aboutEntry(H) {
     const [lead, parts] = story(site.about, site.sections, H, true);
-    return h('div', { class: 'entry' }, H && h(H, { tabindex: '-1' }, t(lang, 'about')), lead, parts.length > 0 && h('div', { class: 'bio' }, parts), H && h('p', { class: 'note' }, t(lang, 'aboutNote')), H && further(0));
+    return h('div', { class: 'entry' }, H && h(H, { tabindex: '-1' }, t(lang, 'about')), lead, parts.length > 0 && h('div', { class: 'bio' }, parts), H && further(0));
   }
   const unknownEntry = (H) => h('div', { class: 'entry' }, h(H, { tabindex: '-1' }, t(lang, 'unknown')), story(site.unknown.lead, site.unknown.sections, H),
     h('div', { class: 'acts' }, site.unknown.link && h('a', { class: 'open', href: site.unknown.link, target: '_blank', rel: 'noopener' }, t(lang, 'seeFilm')), replay && h('button', { type: 'button', class: 'again', onclick: replay }, t(lang, 'again'))));
@@ -129,7 +118,7 @@ export function createUI({ content, sections, go, hover, replay, refilm, pickTit
     return h('div', { class: 'entry' }, h(H, { tabindex: '-1' }, nameOf([...INSIDE, place])), pick(text, lang) && h('p', { class: 'lead' }, pick(text, lang)),
       place === 'titans' && titanChart(), ending.length > 0 && h('details', { class: 'spoiler' }, h('summary', {}, t(lang, 'spoiler')), h('div', {}, ending)), h('p', { class: 'note' }, t(lang, 'artCredit')));
   }
-  const contactEntry = (H) => h('div', { class: 'entry' }, H && h(H, { tabindex: '-1' }, t(lang, 'contact')), h('p', { class: 'lead' }, t(lang, 'contactText')),
+  const contactEntry = (H) => h('div', { class: 'entry' }, H && h(H, { tabindex: '-1' }, t(lang, 'contact')),
     h('ul', { class: 'contacts' }, site.contacts.map((c) => { const own = pick(c.label, lang).trim(), named = own.toLowerCase() !== c.name.toLowerCase() && own, big = named || c.handle || c.name, small = [big !== c.name && c.name, named && c.handle !== big && c.handle].filter(Boolean).join(' ');
       return h('li', {}, h('a', { href: c.url, target: '_blank', rel: 'noopener' }, brand(c.site), h('span', { class: 'who' }, big, small && h('small', {}, small)), h('span', { class: 'go' }, t(lang, c.add ? 'addMe' : 'visit')))); })));
 
@@ -143,7 +132,7 @@ export function createUI({ content, sections, go, hover, replay, refilm, pickTit
 
   function renderMarks() {
     const focused = document.activeElement?.dataset?.key;
-    const list = [[[], 'star'], ...NEIGHBOURS.map((n) => [[`~${n.id}`], 'near', '', n]), ...sections.map((s) => [[s], 'star', s === 'projects' && t(lang, projects.length === 1 ? 'planet' : 'planets', { n: projects.length })]), ...projects.map((p) => [['projects', p.id], 'planet', p.status === 'building' && t(lang, 'building')]),
+    const list = [[[], 'star'], ...NEIGHBOURS.map((n) => [[`~${n.id}`], 'near', '', n]), ...sections.map((s) => [[s], 'star']), ...projects.map((p) => [['projects', p.id], 'planet', p.status === 'building' && t(lang, 'building')]),
       ...(sections.includes('amphoreus') ? [[INSIDE, 'gate'], ...site.amphoreus.inside.titans.list.map((s, i) => [[...INSIDE, 'titans', i], 'titan', pick(s.of, lang), s])] : [])];
     const labelOf = (path, s) => (s ? pick(s.name, lang) : fromOutside(path));
     const now = JSON.stringify(list.map(([path, , note]) => [path, !!note]));
@@ -172,18 +161,12 @@ export function createUI({ content, sections, go, hover, replay, refilm, pickTit
     for (const [key, entry] of all) panels.set(key, h('article', { class: 'panel', 'data-key': key }, build?.panel(key) ?? entry));
     el.panels.replaceChildren(...panels.values());
   }
-  function orbFor(p, i) {
-    const c = h('canvas', { class: 'orb', width: 280, height: 280, 'aria-hidden': 'true' });
-    drawOrb(c, p, i * 7.3 + 2);
-    return c;
-  }
-
   function renderList() {
     const part = (key, ...body) => h('section', { id: `list-${key}` }, h('h2', { tabindex: '-1' }, t(lang, key)), h('div', {}, body.flat()));
     const top = () => $(`list-${here}`)?.getBoundingClientRect().top, was = top(), held = aimed();
     el.list.replaceChildren(h('h1', {}, wordmark(site.name)),
       part('about', aboutEntry()),
-      part('projects', projects.map((p, i) => { const e = projectEntry(p, 'h3'); e.prepend(orbFor(p, i)); return e; })),
+      part('projects', projects.map((p, i) => { const e = projectEntry(p, 'h3'); return e; })),
       ...(site.contacts.length ? [part('contact', contactEntry())] : []));
     if (held && $(aim)) scrollTo(0, rest($(aim))); else if (was !== undefined && top() !== undefined) scrollBy(0, top() - was);
   }
@@ -206,19 +189,14 @@ export function createUI({ content, sections, go, hover, replay, refilm, pickTit
     markSection();
   }
 
-  function renderCrumbs(path, flying = false) {
+  function renderCrumbs(path) {
     if (view === 'list') { renderJumps(); return; }
     el.path.setAttribute('aria-label', t(lang, 'path'));
-    const steps = path[0] === 'universe' ? [path] : [['universe'], ...[...path.keys(), path.length].map((n) => path.slice(0, n))];
-    el.crumbs.replaceChildren(...steps.map((p, i) => {
-      const here = i === steps.length - 1;
-      return h('li', {}, here ? h('span', { 'aria-current': 'page' }, (flying ? fromOutside : nameOf)(p)) : h('button', { type: 'button', onclick: () => go(p) }, nameOf(p)));
-    }));
+    const up = path[0] === 'universe' ? null : path.length ? path.slice(0, -1) : ['universe'];
+    el.crumbs.replaceChildren(...(up ? [h('li', {}, h('button', { type: 'button', class: 'up', onclick: () => go(up) }, nameOf(up)))] : []));
   }
 
-  const works = () => h('ul', { class: 'works' }, projects.map((p) => { const say = opener(pick(p.summary, lang))[0], key = `projects/${p.id}`;
-    return h('li', {}, h('button', { type: 'button', onclick: () => go(['projects', p.id]), onpointerenter: () => hover(key), onpointerleave: () => hover('') }, h('span', {}, nameOf(['projects', p.id])), say && h('small', {}, say))); }));
-  let shown = null;
+  let shown = null, still = 0;
   function title(next) {
     const p = $('title'); shown = next; p.className = next ? 'is-on is-load' : ''; if (!next) return;
     p.style.setProperty('--load', next.load.toFixed(3)); p.children[0].textContent = t(lang, 'boarding');
@@ -231,10 +209,9 @@ export function createUI({ content, sections, go, hover, replay, refilm, pickTit
     high.disconnect();
     if (entry) { tall(entry); high.observe(entry); }
     label(path);
-    const touch = matchMedia('(pointer: coarse)').matches;
     const caption = build?.caption(path) ?? (path[0] === 'universe' ? [h('h1', { tabindex: '-1' }, t(lang, 'universe')), h('p', { class: 'said-of', role: 'status' }, saying())] : path.length === 0
-      ? [h('h1', { tabindex: '-1' }, wordmark(site.name)), h('p', {}, t(lang, 'tagline')), h('p', {}, t(lang, touch ? 'hintTouch' : 'hintMouse'))]
-      : path.length === 1 && path[0] === 'projects' ? [h('h1', { tabindex: '-1' }, t(lang, 'projects')), projects.length > 0 && projects.length < 4 ? works() : h('p', {}, t(lang, 'planetsHint'))]
+      ? [h('h1', { tabindex: '-1' }, wordmark(site.name)), h('p', {}, t(lang, 'tagline'))]
+      : path.length === 1 && path[0] === 'projects' ? [h('h1', { tabindex: '-1' }, t(lang, 'projects')), h('p', {}, t(lang, 'planetsHint'))]
       : []);
     el.caption.replaceChildren(...caption);
     el.caption.hidden = caption.length === 0; menu.show(path.length === 2 && path[0] === INSIDE[0]);
@@ -243,8 +220,8 @@ export function createUI({ content, sections, go, hover, replay, refilm, pickTit
     entry?.classList.add('is-open');
     document.body.classList.toggle('has-panel', !!entry);
     const next = onward(path);
-    el.dive.hidden = !entry;
-    el.dive.textContent = t(lang, path[0] === 'about' ? 'diveEarth' : path[0] === INSIDE[0] ? (!path[1] ? 'diveRing' : next ? 'diveNext' : 'diveOut') : path[1] || path[0] === 'unknown' ? 'divePlanet' : 'diveStar', { to: next?.[2] && nameOf(next) });
+    el.dive.hidden = !entry || path[0] !== INSIDE[0];
+    el.dive.textContent = t(lang, !path[1] ? 'diveRing' : next ? 'diveNext' : 'diveOut', { to: next?.[2] && nameOf(next) });
   }
   function label(path) {
     renderCrumbs(path);
@@ -277,7 +254,9 @@ export function createUI({ content, sections, go, hover, replay, refilm, pickTit
     renderPlace, renderCrumbs, title,
     showScale(depth, section, fit) {
       const text = formatScale(scaleExponent(depth, section, fit, el.bar ||= el.scale.parentElement.offsetWidth), lang);
-      if (text !== el.scale.textContent) el.scale.textContent = text;
+      if (text === el.scale.textContent) return;
+      const bar = el.scale.parentElement; if (el.scale.textContent) { bar.classList.add('is-on'); clearTimeout(still); still = setTimeout(() => bar.classList.remove('is-on'), 900); }
+      el.scale.textContent = text;
     },
     notify(key) {
       el.notice.hidden = !key;

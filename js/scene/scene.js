@@ -22,8 +22,8 @@ const EXIT = { about: 0.5, projects: 0.62, contact: 0.47, amphoreus: 0.5, unknow
 const FULL = { projects: 2, amphoreus: 3 };
 const TINT = { about: [0.5, 0.72, 1], projects: [1, 0.82, 0.58], contact: [1, 0.47, 0.18], amphoreus: [0.42, 0.78, 1], unknown: [0.32, 1, 0.52] };
 const TIERS = {
-  high: { stars: 150000, bake: 3072, sky: 4096, pixels: 3.4e6, galaxies: 1300, dust: 16000, atlas: 2048, msaa: 4, rocks: 7000, swarm: 5000, bg: 5000, shards: 27, ring: 1, maps: '4k', train: { sparks: 900, detail: 1 } },
-  phone: { stars: 48000, bake: 1536, sky: 2048, pixels: 1.25e6, galaxies: 600, dust: 6000, atlas: 1024, msaa: 4, rocks: 2600, swarm: 2200, bg: 1800, shards: 18, ring: 0.6, maps: '2k', train: { sparks: 420, detail: 0.55 } },
+  high: { stars: 150000, bake: 3072, sky: 4096, pixels: 3.4e6, galaxies: 300, dust: 5000, atlas: 2048, msaa: 4, rocks: 7000, swarm: 1200, bg: 1300, shards: 27, ring: 1, maps: '4k', train: { sparks: 900, detail: 1 } },
+  phone: { stars: 48000, bake: 1536, sky: 2048, pixels: 1.25e6, galaxies: 170, dust: 2200, atlas: 1024, msaa: 4, rocks: 2600, swarm: 600, bg: 600, shards: 18, ring: 0.6, maps: '2k', train: { sparks: 420, detail: 0.55 } },
   low: { stars: 6000, bake: 256, sky: 256, pixels: 6e4, galaxies: 150, dust: 800, atlas: 256, msaa: 0, rocks: 400, swarm: 500, bg: 400, shards: 5, ring: 0.2, maps: '2k', train: { sparks: 60, detail: 0.3 } },
 };
 const SUN = [1, 0.92, 0.78];
@@ -237,7 +237,8 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
     if (paper) { paper = false; count = slow = 0; resize(); }
     const shift = (inProjects ? e2 : e1) * (1 - smooth(0, 0.5, portal)) * (isUnknown ? smooth(8.3, END, t) : isRing ? 1 - smooth(1, 1.4, depth) : 1);
     const down = low && !wide && !isUnknown && !isRing && (!inProjects || projects.find((p) => p.id === focus[1])?.status === 'building') ? low : panel[1] * (isRing ? 1.07 : 1);
-    if (shift > 1e-4 && section) camera.setViewOffset(w, h, panel[0] * shift, down * shift, w, h); else camera.clearViewOffset();
+    const rise = low * 0.3 * smooth(0.3, 0.9, -depth);
+    if (shift > 1e-4 && section) camera.setViewOffset(w, h, panel[0] * shift, down * shift, w, h); else if (rise > 0) camera.setViewOffset(w, h, 0, rise, w, h); else camera.clearViewOffset();
 
     const tall = w < h, pitch0 = tall ? 0.98 : 0.6;
     const base = mix(mix(mix(0.42, pitch0, smooth(-1, 0, depth)), inProjects ? (tall ? 0.66 : 0.4) : 0.1, e1), inProjects ? 0.13 : 0.1, e2) + look.y * 0.045;
@@ -266,7 +267,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
     const light = gain * (gate ? 1 : 0.15 + 0.85 * smooth(0, 1, born));
 
     const dim = fx?.dim ?? 1;
-    sky.set((inProjects ? 1.15 : 0.95) * smooth(0.55, 0.95, depth) * dim, mix(0.38, 1, e1) * smooth(-1, -0.3, depth) * dim, px);
+    sky.set(0.3 * smooth(0.55, 0.95, depth) * dim, mix(0.38, 1, e1) * smooth(-1, -0.3, depth) * dim, px);
     universe.update({ depth, scale: world.universe * (0.72 + 0.28 * smooth(0, 1, born)), px, time, gain: light, dt });
     galaxy.group.scale.setScalar(world.galaxy.scale * fit.galaxy);
     galaxy.group.position.set(...world.galaxy.pos);
@@ -329,7 +330,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
     if (kept > 1 || trash.length > 12) { trash.splice(0).forEach((free) => free()); kept = 0; }
     const u = post.uniforms;
     warp += (clamp(Math.abs(vel) * 0.13 + (1 - born) * 0.25 - 0.012, 0, 0.32) * (reduced ? 0 : 1) - warp) * (1 - Math.exp(-dt * 12));
-    u.warp.value = warp * (1 - 0.86 * train.close); u.center.value.set(0.5 - (panel[0] * shift) / w, 0.5 + (down * shift) / h);
+    u.warp.value = warp * (1 - 0.86 * train.close); u.center.value.set(0.5 - (panel[0] * shift) / w, 0.5 + (section ? down * shift : rise) / h);
     u.iris.value = gate && born < 1 ? 0.02 + 1.7 * born ** 2.2 : 9; if (gate) u.rim.value.set(...gate); u.time.value = time; u.veil.value = veil; u.glow.value = fx?.glow ?? 0.2;
     u.flash.value = isRing && depth > 1.02 ? 1.7 * Math.exp(-(((depth - 1.5) / 0.13) ** 2)) : fx?.flash ?? 0; u.shock.value.set(...(fx?.shock ?? [0, 0]));
     post.render(post.main, output);
