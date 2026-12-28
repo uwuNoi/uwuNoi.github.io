@@ -57,7 +57,7 @@ body:not(.is-loading) #loader { opacity: 0; pointer-events: none; visibility: hi
 [data-view="map"] :is(.bar, #dive, #skip, #ask, #shade) { touch-action: manipulation; }
 .mark.is-on { visibility: visible; opacity: 1; transition: opacity .7s .1s; }
 .mark:focus-visible { outline: none; }
-.mark::before { content: ""; position: absolute; inset: -4px; border-radius: 50%; background: repeating-conic-gradient(from -1deg, var(--gold) 0 2deg, transparent 2deg 30deg); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 9px), #000 calc(100% - 8px) calc(100% - 1px), transparent); mask: radial-gradient(closest-side, transparent calc(100% - 9px), #000 calc(100% - 8px) calc(100% - 1px), transparent); opacity: 0; transform: scale(1.35) rotate(-40deg); transition: opacity .3s, transform .7s var(--out); }
+.mark::before { content: ""; pointer-events: none; position: absolute; inset: -4px; border-radius: 50%; background: repeating-conic-gradient(from -1deg, var(--gold) 0 2deg, transparent 2deg 30deg); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 9px), #000 calc(100% - 8px) calc(100% - 1px), transparent); mask: radial-gradient(closest-side, transparent calc(100% - 9px), #000 calc(100% - 8px) calc(100% - 1px), transparent); opacity: 0; transform: scale(1.35) rotate(-40deg); transition: opacity .3s, transform .7s var(--out); }
 .mark[data-key="about"]::before { opacity: .55; transform: none; }
 .mark:focus-visible::before { opacity: 1; transform: none; }
 @media (hover: hover) { .mark:hover::before { opacity: 1; transform: none; } .mark:hover .mark-text { color: var(--gold); } }

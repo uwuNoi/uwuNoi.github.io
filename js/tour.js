@@ -29,7 +29,7 @@ export function createTour(h, { change, busy, reduced = false }) {
     if (mine !== turn) return; if (!ok) { again(mine, () => jump(k, d), 0); return; } tries = 0; loading = false; tell(); const more = all[k + 1]?.[0] ?? change({ peek: 1 }); ahead(more); settle(mine, [all[k][0], more, all[k - 1]?.[0], map]);
   }
   async function wide(i) {
-    const mine = ++turn, list = wides(); if (!list.length) { loading = false; return; } lap = i % list.length; const id = list[lap]; loading = true; late = 0; let ok; try { ok = await view.show(id, { way: lap % WAYS.length, wide: true, stay: WIDE }); } catch (e) { if (mine !== turn) return; if (!gone(e)) { again(mine, () => wide(lap)); return; } tries = 0; bad.add(id); wide(lap); return; }
+    const mine = ++turn, list = wides(); if (!list.length) { loading = false; return; } lap = i % list.length; const id = list[lap]; loading = true; late = 0; view.keep([...list, spots()[0]?.[0]]); let ok; try { ok = await view.show(id, { way: lap % WAYS.length, wide: true, stay: WIDE }); } catch (e) { if (mine !== turn) return; if (!gone(e)) { again(mine, () => wide(lap)); return; } tries = 0; bad.add(id); wide(lap); return; }
     if (mine !== turn) return; if (!ok) { again(mine, () => wide(lap), 0); return; } tries = 0; loading = false; ahead(list[lap + 1] ?? list[0], spots()[0]?.[0]); settle(mine, [...list, spots()[0]?.[0]]);
   }
   function begin() { if (!open || at >= 0) return; if (none()) { change({ turn: 1 }); return; } const held = root.contains(document.activeElement); pause(false); auto = true; change({ walking: true }); jump(0); if (held) name.focus({ preventScroll: true }); }
