@@ -24,7 +24,7 @@ export function createGaze(h, { reduced = false, onrow } = {}) {
   function frame(dt) { if (pending) waited += dt; else if (!reduced && !view.passing && list(place).length > 1 && view.since > STAY) look(at + 1, true); }
   function set(next) { if (next === place) return; place = next; root.dataset.place = next; look(0); }
   function lay(dt) {
-    const rows = side === 0 || picked >= 0 || view.flat || view.id !== ALL[0], k = fresh || reduced ? 1 : 1 - Math.exp(-dt * 7), wide = w - side, two = side ? (wide * 0.92) / 12 < 48 : (wide * 0.94) / 12 < 44, now = rows ? 1 + two : 0; if (now !== row) { row = now; onrow?.(rows, rows && two); } fresh = false;
+    const wide = w - side, rows = side === 0 || (wide < 560 && high > 560) || picked >= 0 || view.flat || view.id !== ALL[0], k = fresh || reduced ? 1 : 1 - Math.exp(-dt * 7), two = side ? (wide * 0.92) / 12 < 48 : (wide * 0.94) / 12 < 44, now = rows ? 1 + two : 0; if (now !== row) { row = now; onrow?.(rows, rows && two); } fresh = false;
     const n = two ? 6 : 12, gap = Math.min(side ? 64 : 62, (wide * 0.94) / n), base = side ? high - 122 : high * 0.48 - 78;
     spots.forEach((s, i) => { const p = rows ? { x: wide / 2 + ((i % n) - (n - 1) / 2) * gap, y: base - (two && i < 6 ? (side ? 98 : 54) : 0), r: 24 } : view.id === ALL[0] ? view.spot(...SKY[i]) : null; if (!p) return; const r = p.r ?? Math.max(24, p.k * 0.052); s.x += (p.x - s.x) * k; s.y += (p.y - s.y) * k; s.r += (r - s.r) * k; });
   }

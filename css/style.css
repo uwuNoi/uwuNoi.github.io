@@ -126,6 +126,7 @@ body:not(.is-loading) #loader { opacity: 0; pointer-events: none; visibility: hi
 .titans ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 8px; }
 .titans :is(button, li) { line-height: 1.4; text-align: left; }
 .titans button { width: 100%; min-height: 52px; scroll-margin: 48px 0 20px; transition: color .2s; }
+@media (min-width: 761px) and (max-width: 1000px) { :lang(zh) .titans section { grid-template-columns: 2.8em 1fr; } :lang(en) .titans section { grid-template-columns: 1fr; } .titans ul { gap: 0 4px; } .titans button { font-size: .9375rem; letter-spacing: 0; } :lang(zh) .titans button { white-space: nowrap; } }
 .titans small { display: block; color: var(--dim); font-size: .8125rem; }
 .titans [aria-pressed="true"], .titans [aria-pressed="true"] small { color: var(--hue); } @media (hover: hover) { .titans button:hover { color: var(--hue); } }
 .entry .again { min-height: 44px; color: var(--dim); transition: color .2s; }
@@ -255,6 +256,7 @@ body[data-at^="#/amphoreus/inside"] { --dim: rgb(244 241 234 / .84); --night: 7 
 .lore h2 { margin-top: 22px; font-size: 1rem; font-weight: 400; color: var(--gold); }
 .ways .to-book { color: var(--gold); }
 .ways li:has(.to-legal) { order: 1; } .ways .to-legal { font-size: .75rem; opacity: .82; } @media (max-width: 760px) { .ways { column-gap: 22px; } :lang(en) .ways { column-gap: 16px; } :lang(en) .ways button { font-size: .8125rem; letter-spacing: 0; } .ways .to-legal, :lang(en) .ways .to-legal { font-size: .6875rem; } }
+@media (max-width: 760px) and (max-height: 700px) and (min-height: 521px) { .ways button { min-height: 34px; } :lang(en) .ways { column-gap: 12px; } :lang(en) .ways button { font-size: .75rem; } :lang(en) :is(.spot b, .hour span) { font-size: .6875rem; letter-spacing: 0; } }
 .legal { pointer-events: auto; position: fixed; inset: 0; margin: auto; padding: 0; border: 0; width: min(38rem, 100vw - 2 * var(--edge)); height: fit-content; max-height: 84dvh; overflow: auto; overscroll-behavior: contain; background: rgb(10 14 40 / .97); color: var(--star); border-radius: 6px; } .legal::backdrop { background: rgb(4 7 16 / .72); } .legal > div { display: grid; gap: 14px; padding: clamp(22px, 5vw, 38px); } .legal h2 { font-size: 1.375rem; font-weight: 400; letter-spacing: .06em; } .legal p { font-size: .9375rem; line-height: 1.7; color: var(--dim); } .legal .fan { color: var(--star); font-size: 1.0625rem; } .legal .open { justify-self: start; min-height: 48px; padding: 0 26px; margin-top: 6px; border-radius: 24px; background: var(--star); color: #0a0c12; font-weight: 500; }
 .note > p + p { margin-top: 8px; }
 .maps h4 { margin: 0; font-weight: 400; } .maps p { margin-top: 6px; font-size: .875rem; line-height: 1.7; color: var(--dim); } .maps img { display: block; width: min(100%, 240px); height: auto; margin-bottom: 10px; }
