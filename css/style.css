@@ -122,7 +122,7 @@ body:not(.is-loading) #loader { opacity: 0; pointer-events: none; visibility: hi
 .spoiler[open] > div { animation: arrive .7s var(--out) both; }
 .entry .titans { margin-top: 26px; }
 .titans section { display: grid; grid-template-columns: 4.5em 1fr; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--hair); }
-.titans :is(h2, h4) { margin: 0; font-size: .875rem; line-height: 1.6; font-weight: 400; letter-spacing: .04em; color: var(--hue); }
+.titans h2 { margin: 0; font-size: .875rem; line-height: 1.6; font-weight: 400; letter-spacing: .04em; color: var(--hue); }
 .titans ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 8px; }
 .titans :is(button, li) { line-height: 1.4; text-align: left; }
 .titans button { width: 100%; min-height: 52px; scroll-margin: 48px 0 20px; transition: color .2s; }
@@ -252,15 +252,11 @@ body[data-at^="#/amphoreus/inside"] { --dim: rgb(244 241 234 / .84); --night: 7 
 .is-free:not(.is-in, .is-diving) .ways { opacity: 1; visibility: visible; transition: opacity .7s; }
 .ways button { min-height: 44px; font-size: .875rem; letter-spacing: .04em; color: var(--dim); pointer-events: auto; transition: color .2s; }
 @media (hover: hover) { :is(.ways, .heirs, .moves) button:hover, :is(.ways, .heirs) button:hover small, .hour:hover span, .spot:hover :is(span, small) { color: var(--gold); } }
-.maps { margin: 14px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 30px 28px; }
 .lore h2 { margin-top: 22px; font-size: 1rem; font-weight: 400; color: var(--gold); }
 .ways .to-book { color: var(--gold); }
 .ways li:has(.to-legal) { order: 1; } .ways .to-legal { font-size: .75rem; opacity: .82; } @media (max-width: 760px) { .ways { column-gap: 22px; } :lang(en) .ways { column-gap: 16px; } :lang(en) .ways button { font-size: .8125rem; letter-spacing: 0; } .ways .to-legal, :lang(en) .ways .to-legal { font-size: .6875rem; } }
 @media (max-width: 760px) and (max-height: 700px) and (min-height: 521px) { .ways button { min-height: 34px; } :lang(en) .ways { column-gap: 12px; } :lang(en) .ways button { font-size: .75rem; } :lang(en) :is(.spot b, .hour span) { font-size: .6875rem; letter-spacing: 0; } }
 .legal { pointer-events: auto; position: fixed; inset: 0; margin: auto; padding: 0; border: 0; width: min(38rem, 100vw - 2 * var(--edge)); height: fit-content; max-height: 84dvh; overflow: auto; overscroll-behavior: contain; background: rgb(10 14 40 / .97); color: var(--star); border-radius: 6px; } .legal::backdrop { background: rgb(4 7 16 / .72); } .legal > div { display: grid; gap: 14px; padding: clamp(22px, 5vw, 38px); } .legal h2 { font-size: 1.375rem; font-weight: 400; letter-spacing: .06em; } .legal p { font-size: .9375rem; line-height: 1.7; color: var(--dim); } .legal .fan { color: var(--star); font-size: 1.0625rem; } .legal .open { justify-self: start; min-height: 48px; padding: 0 26px; margin-top: 6px; border-radius: 24px; background: var(--star); color: #0a0c12; font-weight: 500; }
-.note > p + p { margin-top: 8px; }
-.maps h4 { margin: 0; font-weight: 400; } .maps p { margin-top: 6px; font-size: .875rem; line-height: 1.7; color: var(--dim); } .maps img { display: block; width: min(100%, 240px); height: auto; margin-bottom: 10px; }
-.maps small { display: block; color: var(--dim); font-size: .8125rem; line-height: 1.6; }
 .is-told:not(.is-walking) .tour::before { background: linear-gradient(90deg, rgb(4 7 16 / .76), rgb(4 7 16 / .62) 26%, rgb(4 7 16 / .42) 42%, transparent 64%), radial-gradient(ellipse 40% 46% at 100% 100%, rgb(4 7 16 / .74), rgb(4 7 16 / .44) 48%, transparent), linear-gradient(0deg, rgb(4 7 16 / .55), transparent 20%); }
 @media (max-width: 900px) and (min-height: 521px) { .tour::before { background: linear-gradient(0deg, rgb(4 7 16 / .9), rgb(4 7 16 / .66) 34%, transparent 64%); } .is-told:not(.is-walking) .tour::before { background: linear-gradient(0deg, rgb(4 7 16 / .92), rgb(4 7 16 / .74) 40%, rgb(4 7 16 / .58) 64%, rgb(4 7 16 / .3) 78%, transparent 92%); } .is-walking .tour::before { background: linear-gradient(0deg, rgb(4 7 16 / .86), rgb(4 7 16 / .5) 30%, transparent 50%); } .enter { left: max(var(--edge), env(safe-area-inset-left)); justify-content: space-between; bottom: max(14px, env(safe-area-inset-bottom)); } #atlas .here { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 74px); } .deck { display: grid; gap: 0; } .keys { justify-content: space-between; } .track button { height: 30px; } .track button::before, .track i { top: 14px; } .stop { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 94px); } }
 @media (max-height: 520px) { .stop { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 56px); width: 60vw; } .stop h2 { font-size: 1.75rem; } .stop p { margin-top: 6px; font-size: .875rem; line-height: 1.6; } .deck { bottom: max(4px, env(safe-area-inset-bottom)); } .enter { bottom: max(8px, env(safe-area-inset-bottom)); } }
@@ -335,7 +331,6 @@ body[data-at^="#/amphoreus/inside"] { --dim: rgb(244 241 234 / .84); --night: 7 
 #list > section > h2 { font-size: 1rem; line-height: 2.4375rem; font-weight: 400; color: var(--gold); }
 #list .entry { position: relative; max-width: 36rem; scroll-margin-top: calc(var(--bar) + 16px); }
 #list .entry + .entry { margin-top: 128px; }
-#list #list-amphoreus .entry + .entry { margin-top: 72px; }
 #list .orb { position: absolute; right: calc(100% + 40px); top: 40px; width: 190px; height: 190px; margin: 0; }
 #list .orb + * { margin-top: 0; }
 

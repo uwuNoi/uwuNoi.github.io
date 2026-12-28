@@ -2,8 +2,7 @@ import { BRANDS } from './brands.js';
 import { TITAN_GROUPS } from './content.js';
 import { t, pick } from './i18n.js';
 import { layout } from './letters.js';
-import { artOf, CREW, FILMS, trailerOf, watch } from './book.js';
-import { createMenu, halves, heirOf, heirsAt, legal, MAPS } from './menu.js';
+import { createMenu } from './menu.js';
 import { drawOrb } from './orb.js';
 import { INSIDE, onward, PLACES } from './router.js';
 import { TITANS } from './scene/tour/names.js';
@@ -88,11 +87,11 @@ export function createUI({ content, sections, go, hover, replay, refilm, pickTit
   const aboutEntry = (H) => h('div', { class: 'entry' }, H && h(H, { tabindex: '-1' }, t(lang, 'about')), story(site.about, site.sections, H), H && h('p', { class: 'note' }, t(lang, 'aboutNote')));
   const unknownEntry = (H) => h('div', { class: 'entry' }, h(H, { tabindex: '-1' }, t(lang, 'unknown')), story(site.unknown.lead, site.unknown.sections, H),
     h('div', { class: 'acts' }, site.unknown.link && h('a', { class: 'open', href: site.unknown.link, target: '_blank', rel: 'noopener' }, t(lang, 'seeFilm')), replay && h('button', { type: 'button', class: 'again', onclick: replay }, t(lang, 'again'))));
-  const amphoreusEntry = (H) => h('div', { class: 'entry' }, H && h(H, { tabindex: '-1' }, t(lang, 'amphoreus')), story(site.amphoreus.lead, site.amphoreus.sections, H));
-  function titanChart(live) {
+  const amphoreusEntry = (H) => h('div', { class: 'entry' }, h(H, { tabindex: '-1' }, t(lang, 'amphoreus')), story(site.amphoreus.lead, site.amphoreus.sections, H));
+  function titanChart() {
     const list = site.amphoreus.inside.titans.list, text = (s) => [pick(s.name, lang), h('small', {}, pick(s.of, lang))];
-    return h('div', { class: 'titans' }, TITAN_GROUPS.map((g) => h('section', { 'data-group': g }, h(live ? 'h2' : 'h4', {}, t(lang, g)),
-      h('ul', {}, list.map((s, i) => s.group === g && h('li', {}, live ? h('button', { type: 'button', 'data-titan': i, 'aria-pressed': String(i === titan), onclick: () => choose(i), onpointerenter: () => point(i, true), onpointerleave: () => point(i, false), onfocus: () => point(i, true), onblur: () => point(i, false) }, text(s)) : text(s)))))));
+    return h('div', { class: 'titans' }, TITAN_GROUPS.map((g) => h('section', { 'data-group': g }, h('h2', {}, t(lang, g)),
+      h('ul', {}, list.map((s, i) => s.group === g && h('li', {}, h('button', { type: 'button', 'data-titan': i, 'aria-pressed': String(i === titan), onclick: () => choose(i), onpointerenter: () => point(i, true), onpointerleave: () => point(i, false), onfocus: () => point(i, true), onblur: () => point(i, false) }, text(s))))))));
   }
   const titanKey = (i) => [...INSIDE, 'titans', i].join('/');
   const point = (i, on) => { marks.get(titanKey(i))?.classList.toggle('is-hot', on); hover(on ? titanKey(i) : ''); };
@@ -104,12 +103,10 @@ export function createUI({ content, sections, go, hover, replay, refilm, pickTit
     pickTitan(titan);
   }
   function placeEntry(place, H) {
-    const { text } = site.amphoreus.inside[place], live = H === 'h1', ending = place === 'journey' ? story(null, site.amphoreus.spoilers, live && H)[1] : [];
-    return h('div', { class: 'entry', id: live ? undefined : `list-${place}` }, h(H, { tabindex: '-1' }, nameOf([...INSIDE, place])), pick(text, lang) && h('p', { class: live ? 'lead' : undefined }, pick(text, lang)),
-      place === 'titans' && titanChart(live), ending.length > 0 && h('details', { class: 'spoiler' }, h('summary', {}, t(lang, 'spoiler')), h('div', {}, ending)), live && h('p', { class: 'note' }, t(lang, 'artCredit')));
+    const { text } = site.amphoreus.inside[place], ending = place === 'journey' ? story(null, site.amphoreus.spoilers, H)[1] : [];
+    return h('div', { class: 'entry' }, h(H, { tabindex: '-1' }, nameOf([...INSIDE, place])), pick(text, lang) && h('p', { class: 'lead' }, pick(text, lang)),
+      place === 'titans' && titanChart(), ending.length > 0 && h('details', { class: 'spoiler' }, h('summary', {}, t(lang, 'spoiler')), h('div', {}, ending)), h('p', { class: 'note' }, t(lang, 'artCredit')));
   }
-  const mapsEntry = () => [h('div', { class: 'entry', id: 'list-inside' }, h('h3', { tabindex: '-1' }, t(lang, 'inside')), h('ul', { class: 'maps' }, MAPS.map((m) => { const [name, of] = halves(m, lang), film = trailerOf(m); return h('li', {}, h('h4', {}, name), h('small', {}, [of, ...heirsAt(m).map((who) => heirOf(who, lang)[0])].filter(Boolean).join(lang === 'en' ? ', ' : '、')), pick(site.amphoreus.maps?.[m], lang).split('\n').map((s) => s && h('p', {}, s)), film && watch(h, film, lang)); }))),
-    h('div', { class: 'entry', id: 'list-heirs' }, h('h3', { tabindex: '-1' }, t(lang, 'heirsLabel')), h('ul', { class: 'maps' }, CREW.map((who) => { const [name, as] = heirOf(who, lang); return h('li', {}, h('img', { src: artOf(who, 5), width: 488, height: 852, alt: t(lang, 'artOf', { name }), loading: 'lazy', decoding: 'async' }), h('h4', {}, name), h('small', {}, as), h('p', {}, pick(site.amphoreus.heirs?.[who], lang)), watch(h, FILMS[who], lang, t(lang, 'heirFilm', { title: FILMS[who][lang === 'en' ? 3 : 2] }))); })), h('div', { class: 'note' }, legal(h, lang)))];
   const contactEntry = (H) => h('div', { class: 'entry' }, H && h(H, { tabindex: '-1' }, t(lang, 'contact')), h('p', { class: 'lead' }, t(lang, 'contactText')),
     h('ul', { class: 'contacts' }, site.contacts.map((c) => { const own = pick(c.label, lang), small = [own && c.name, c.handle].filter(Boolean).join('  ');
       return h('li', {}, h('a', { href: c.url, target: '_blank', rel: 'noopener' }, brand(c.site), h('span', { class: 'who' }, own || c.name, small && h('small', {}, small)), h('span', { class: 'go' }, t(lang, c.add ? 'addMe' : 'visit')))); })));
@@ -156,7 +153,6 @@ export function createUI({ content, sections, go, hover, replay, refilm, pickTit
     el.list.replaceChildren(h('h1', {}, wordmark(site.name)),
       part('about', aboutEntry()),
       part('projects', projects.map((p, i) => { const e = projectEntry(p, 'h3'); e.prepend(orbFor(p, i)); return e; })),
-      ...(site.amphoreus ? [part('amphoreus', amphoreusEntry(), PLACES.map((p) => placeEntry(p, 'h3')), mapsEntry())] : []),
       ...(site.contacts.length ? [part('contact', contactEntry())] : []));
   }
 
