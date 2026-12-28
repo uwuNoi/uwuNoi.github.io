@@ -36,7 +36,7 @@ export function wordmark(name) {
 
 const wide = (s) => [...s].reduce((n, c) => n + (c > '\u2e80' ? 1 : 0.5), 0);
 export function opener(text, most = 75) {
-  const s = text.trim(), first = s.match(/^[^\n]*?(?:[。！？!?]+[」』）)"”]*|\.(?=\s|$)|(?=\n|$))/)?.[0] ?? s;
+  const s = text.trim(), first = s.match(/^[^\n]*?(?:[。！？]+[」』）)"”]*|[!?]+[」』）)"”]*(?=[\u2e80-\uffff])|[.!?]+[」』）)"”]*(?=\s+[^\sa-z]|$)|(?=\n|$))/)?.[0] ?? s;
   return wide(first) > most ? ['', s] : [first, s.slice(first.length).trim()];
 }
 const LOOP = 'M46 5C22 2 3 14 3 39c0 24 20 34 49 33 28-1 46-12 46-35C98 13 78 3 40 7c-9 1-16 3-22 7';
@@ -96,7 +96,7 @@ export function createUI({ content, sections, go, hover, replay, refilm, pickTit
   }
   function further(i) {
     const p = projects[i], to = p ? ['projects', p.id] : site.contacts.length ? ['contact'] : null;
-    return to && h('p', { class: 'further' }, h('button', { type: 'button', onclick: () => go(to) }, p ? t(lang, 'next', { to: nameOf(to) }) : t(lang, 'nextContact')));
+    return to && h('p', { class: 'further' }, h('button', { type: 'button', onclick: () => go(to) }, p ? t(lang, 'nextTo', { to: nameOf(to) }) : t(lang, 'nextContact')));
   }
   function story(lead, sections, H) {
     const parts = sections.filter((s) => pick(s.text, lang).trim());
@@ -180,17 +180,21 @@ export function createUI({ content, sections, go, hover, replay, refilm, pickTit
 
   function renderList() {
     const part = (key, ...body) => h('section', { id: `list-${key}` }, h('h2', { tabindex: '-1' }, t(lang, key)), h('div', {}, body.flat()));
+    const top = () => $(`list-${here}`)?.getBoundingClientRect().top, was = top(), held = aimed();
     el.list.replaceChildren(h('h1', {}, wordmark(site.name)),
       part('about', aboutEntry()),
       part('projects', projects.map((p, i) => { const e = projectEntry(p, 'h3'); e.prepend(orbFor(p, i)); return e; })),
       ...(site.contacts.length ? [part('contact', contactEntry())] : []));
+    if (held && $(aim)) scrollTo(0, rest($(aim))); else if (was !== undefined && top() !== undefined) scrollBy(0, top() - was);
   }
 
-  let here = '';
+  let here = '', aim = '';
   const shelf = () => [...el.list.querySelectorAll(':scope > section')];
+  const rest = (e) => Math.min(document.documentElement.scrollHeight - innerHeight, e.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(e).scrollMarginTop));
+  const aimed = () => { const e = aim && $(aim); return e && Math.abs(scrollY - rest(e)) < 2 ? e : null; };
   function markSection() {
     const line = innerHeight * 0.4, end = scrollY + innerHeight >= document.documentElement.scrollHeight - 4 && scrollY > 0, all = shelf();
-    const at = end ? all.at(-1) : all.filter((s) => s.getBoundingClientRect().top < line).at(-1), next = at?.id.slice(5) ?? '';
+    const at = aimed()?.closest('#list > section') ?? (scrollY < 1 ? null : end ? all.at(-1) : all.filter((s) => s.getBoundingClientRect().top < line).at(-1)), next = at?.id.slice(5) ?? '';
     if (next === here && el.crumbs.dataset.at === next) return;
     here = el.crumbs.dataset.at = next;
     for (const b of el.crumbs.querySelectorAll('button')) if (b.dataset.to === next) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
@@ -198,7 +202,7 @@ export function createUI({ content, sections, go, hover, replay, refilm, pickTit
   addEventListener('scroll', () => { if (view === 'list') markSection(); }, { passive: true });
   function renderJumps() {
     el.path.setAttribute('aria-label', t(lang, 'jump')); delete el.crumbs.dataset.at;
-    el.crumbs.replaceChildren(...shelf().map((s) => h('li', {}, h('button', { type: 'button', 'data-to': s.id.slice(5), onclick: () => { s.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }); s.firstElementChild.focus({ preventScroll: true }); } }, s.firstElementChild.textContent))));
+    el.crumbs.replaceChildren(...shelf().map((s) => h('li', {}, h('button', { type: 'button', 'data-to': s.id.slice(5), onclick: () => { aim = s.id; s.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }); markSection(); s.firstElementChild.focus({ preventScroll: true }); } }, s.firstElementChild.textContent))));
     markSection();
   }
 
@@ -252,7 +256,7 @@ export function createUI({ content, sections, go, hover, replay, refilm, pickTit
     update(content, nextSections, path) { ({ site, projects } = content); sections = nextSections; renderMarks(); label(path); },
     setBuilder(b) { build = b; },
     get panel() { return el.panels.querySelector('.is-open'); },
-    get reading() { return here; },
+    get reading() { return here; }, get near() { return near; },
     render({ path, lang: next, view: mode, hasMap }) {
       lang = next; view = mode; el.bar = 0;
       document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en';
@@ -267,7 +271,7 @@ export function createUI({ content, sections, go, hover, replay, refilm, pickTit
       el.lang.setAttribute('aria-label', t(lang, 'langLabel'));
       renderMarks();
       renderPanels(); menu.render(lang, site.amphoreus ? PLACES.map((p) => [[...INSIDE, p], nameOf([...INSIDE, p])]) : [], site.amphoreus && { maps: site.amphoreus.maps, heirs: site.amphoreus.heirs, titans: site.amphoreus.inside.titans.list });
-      if (view === 'list') renderList(); else { el.list.replaceChildren(); here = ''; }
+      if (view === 'list') renderList(); else { el.list.replaceChildren(); here = aim = ''; }
       renderPlace(path); if (shown) title(shown);
     },
     renderPlace, renderCrumbs, title,
@@ -284,7 +288,7 @@ export function createUI({ content, sections, go, hover, replay, refilm, pickTit
     },
     scrollList(path) {
       const target = path.map((p) => document.getElementById(`list-${p}`)).filter(Boolean).at(-1);
-      if (target) target.scrollIntoView(); else scrollTo(0, 0);
+      aim = target?.id ?? ''; if (target) target.scrollIntoView(); else scrollTo(0, 0); markSection();
     },
   };
 }

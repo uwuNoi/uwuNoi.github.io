@@ -21,19 +21,19 @@ function bakeNeighbours(renderer, size) {
     void main(){
       vec2 g = vUv*vec2(4.,2.), id = floor(g), p = (fract(g)*2.-1.)*1.06; float k = id.x + id.y*4., r = length(p); vec3 c = vec3(0.);
       if (k < .5) {
-        float y = p.y + .10*sin(p.x*3.2) + (fbm(p*7.)-.5)*.13, band = exp(-pow(y/.105,2.))*smoothstep(.72,.3,abs(p.x));
-        c = vec3(1.,.82,.6)*(exp(-r*r*7.)*1.05 + exp(-r*3.4)*.35)*(1.-.94*band*(.6+.8*fbm(p*16.))) + vec3(.5,.62,1.)*exp(-pow((y-.1)/.035,2.))*smoothstep(.6,.2,abs(p.x))*smoothstep(.5,.7,fbm(p*20.))*.7;
+        float y = p.y + .10*sin(p.x*3.2) + (fbm(p*7.)-.5)*.13, band = exp(-sq(y/.105))*smoothstep(.72,.3,abs(p.x));
+        c = vec3(1.,.82,.6)*(exp(-r*r*7.)*1.05 + exp(-r*3.4)*.35)*(1.-.94*band*(.6+.8*fbm(p*16.))) + vec3(.5,.62,1.)*exp(-sq((y-.1)/.035))*smoothstep(.6,.2,abs(p.x))*smoothstep(.5,.7,fbm(p*20.))*.7;
       } else if (k < 1.5) { c = spiral(p*vec2(1.,3.6), 2., 2.1, 1.3, 38., 9.); c *= .55+1.1*fbm(p*vec2(13.,26.)); }
       else if (k < 2.5) c = spiral(p*1.02+vec2(.05,-.04), 4., 1.55, 2.6, 90., 5.)*vec3(.88,.96,1.12);
       else if (k < 3.5) { vec2 q = p*1.35+vec2(.1,-.16); c = spiral(q, 2., 2.9, 3., 70., 14.)*1.15; float d = length((p-vec2(.10,.74))*vec2(1.,1.15)); c += vec3(1.,.8,.55)*(exp(-d*d*130.)*1.1 + exp(-d*11.)*.5); }
       else if (k < 4.5) {
-        float e = length(p*vec2(1.,1.45)), q = length(p*vec2(1.,7.2)), ring = exp(-pow((q-.80)/.075,2.));
-        c = vec3(1.,.87,.68)*(exp(-e*e*16.)*1.15 + exp(-e*4.6)*.5) + vec3(.92,.86,.86)*exp(-pow((q-.62)/.26,2.))*.42;
+        float e = length(p*vec2(1.,1.45)), q = length(p*vec2(1.,7.2)), ring = exp(-sq((q-.80)/.075));
+        c = vec3(1.,.87,.68)*(exp(-e*e*16.)*1.15 + exp(-e*4.6)*.5) + vec3(.92,.86,.86)*exp(-sq((q-.62)/.26))*.42;
         c *= 1.-.93*ring*(p.y < .0 ? 1. : .28)*(.7+.6*fbm(p*vec2(18.,40.)));
       } else if (k < 5.5) {
         float d = exp(-abs(p.y)*22.)*smoothstep(1.,.15,abs(p.x)), b = exp(-dot(p*vec2(1.,1.5),p*vec2(1.,1.5))*42.), y = p.y+(fbm(p*vec2(9.,20.))-.5)*.05;
-        c = (mix(vec3(1.,.82,.6), vec3(.62,.72,1.), smoothstep(.12,.7,abs(p.x)))*d*1.1 + vec3(1.,.8,.54)*b)*(1.-.93*exp(-pow(y/.020,2.))*smoothstep(.95,.5,abs(p.x)));
-      } else { vec2 q = p*vec2(1.,1.5); c = spiral(q, 3., 1.9, 1.5, 60., 21.); float o = length(q); c += vec3(1.,.82,.56)*exp(-(pow(dot(q,vec2(.8,.6))/.17,2.)+pow(dot(q,vec2(-.6,.8))/.05,2.)))*.6 + vec3(.9,.85,.9)*exp(-pow((o-.24)/.035,2.))*.16; }
+        c = (mix(vec3(1.,.82,.6), vec3(.62,.72,1.), smoothstep(.12,.7,abs(p.x)))*d*1.1 + vec3(1.,.8,.54)*b)*(1.-.93*exp(-sq(y/.020))*smoothstep(.95,.5,abs(p.x)));
+      } else { vec2 q = p*vec2(1.,1.5); c = spiral(q, 3., 1.9, 1.5, 60., 21.); float o = length(q); c += vec3(1.,.82,.56)*exp(-(sq(dot(q,vec2(.8,.6))/.17)+sq(dot(q,vec2(-.6,.8))/.05)))*.6 + vec3(.9,.85,.9)*exp(-sq((o-.24)/.035))*.16; }
       gl_FragColor = vec4(max(c,0.)*(1.-smoothstep(.6,1.,r)), 1.);
     }`);
   drawFull(renderer, mat, rt);
@@ -124,14 +124,13 @@ export function createUniverse(renderer, { atlas, galaxies, dust }) {
   return {
     group,
     pick(id) { picked = NEIGHBOURS.findIndex((n) => n.id === id); if (picked >= 0) { if (kin.one.value !== picked) kin.grow.value = 0; kin.one.value = picked; } },
-    spots: (v) => { group.updateMatrixWorld(); return NEIGHBOURS.map((n, i) => [n.id, v.set(...near8[i]).applyMatrix4(group.matrixWorld).toArray(), n.kly * SIZE * (kin.one.value === i ? 1 + kin.grow.value : 1)]); },
-    update({ depth, scale, px, time, gain, dt }) {
+    spots: (v) => { group.updateMatrixWorld(); return NEIGHBOURS.map((n, i) => [n.id, v.set(...near8[i]).applyMatrix4(group.matrixWorld).toArray(), n.kly * SIZE * (kin.one.value === i ? 1 + kin.grow.value : 1 - 0.4 * kin.grow.value)]); },
+    update({ depth, scale, px, gain, dt }) {
       group.visible = depth < -0.02;
       const f = gain * (1 - Math.max(0, Math.min(1, (depth + 0.4) / 0.38)));
       kin.uFade.value = f; kin.grow.value += ((picked >= 0 ? 1.1 : 0) - kin.grow.value) * (1 - Math.exp(-dt * 7));
       mat.uniforms.uFade.value = f; web.material.uniforms.uFade.value = f; web.material.uniforms.uPx.value = px;
       group.scale.setScalar(scale);
-      group.rotation.y = time * 0.004;
     },
   };
 }

@@ -91,7 +91,7 @@ function onState(s) {
   ui.renderPlace(path);
   if ((was || reduced) && byKeyboard && leaving) {
     const key = leaving.slice(0, path.length + 1).join('/');
-    if (depthOf(leaving) > depthOf(path) && depthOf(path) >= 0 && ui.marks.has(key)) requestAnimationFrame(() => requestAnimationFrame(() => ui.marks.get(key).focus({ preventScroll: true })));
+    if (depthOf(leaving) > depthOf(path) && depthOf(path) >= 0 && samePath(leaving.slice(0, path.length), path) && ui.marks.has(key)) requestAnimationFrame(() => requestAnimationFrame(() => ui.marks.get(key).focus({ preventScroll: true })));
     else ui.focusPlace(path);
   }
   leaving = null; land();
@@ -115,15 +115,16 @@ const clash = (a) => taken.some((b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3]
 function settle(key, el, p, r) {
   if (!widths.has(key)) widths.set(key, el.lastElementChild.offsetWidth);
   const long = r + widths.get(key), onRight = p.x + long < innerWidth, onLeft = p.x > long, left = p.x < innerWidth / 2 - 40 && el.dataset.right === undefined ? onLeft : !onRight;
-  const box = left ? [p.x - long, p.y - 13, p.x - r, p.y + 13] : [p.x + r, p.y - 13, p.x + long, p.y + 13], shy = clash(box);
-  el.classList.toggle('is-flipped', left); el.classList.toggle('is-shy', shy);
+  const h = widths.get(key) / 2, boxes = [left ? [p.x - long, p.y - 13, p.x - r, p.y + 13] : [p.x + r, p.y - 13, p.x + long, p.y + 13], [p.x - h, p.y + r - 2, p.x + h, p.y + r + 24], [p.x - h, p.y - r - 24, p.x + h, p.y - r + 2]];
+  const n = boxes.findIndex((b) => b[0] >= 0 && b[2] <= innerWidth && !clash(b)), box = boxes[n], shy = n < 0;
+  el.classList.toggle('is-flipped', left); el.classList.toggle('is-under', n === 1); el.classList.toggle('is-over', n === 2); el.classList.toggle('is-shy', shy);
   if (!shy) taken.push(box);
 }
 
 function onFrame(where, { depth, section, fit }) {
   ui.showScale(depth, section, fit);
   const here = depthOf(path), under = `${path.join('/')}/`;
-  if (here < 0 && !moving) { const c = ui.el.caption, g = where('galaxy'); taken = [[c.offsetLeft, c.offsetTop + 6, c.offsetLeft + c.offsetWidth, innerHeight], ...(g ? [[g.x + 24, g.y - 74, g.x + 120, g.y - 24], [g.x - 44, g.y - 16, g.x + 44, g.y + 16]] : [])]; }
+  if (here < 0 && !moving) { const c = ui.el.caption, g = where('galaxy'), short = innerHeight <= 560 && innerWidth > 760; taken = [[c.offsetLeft, c.offsetTop + 6, c.offsetLeft + c.offsetWidth, innerHeight], ...(g ? [short ? [g.x - 134, g.y + 14, g.x - 40, g.y + 52] : [g.x + 24, g.y - 74, g.x + 120, g.y - 24], [g.x - 44, g.y - 16, g.x + 44, g.y + 16]] : [])]; }
   for (const [key, el] of ui.marks) {
     const far = key[0] === '~', at = key === 'galaxy' || far ? -1 : key.split('/').length - 1;
     const on = !moving && at === here && (at < 1 || key.startsWith(under));
@@ -181,7 +182,7 @@ addEventListener('keydown', (e) => {
 addEventListener('pointerdown', () => { byKeyboard = false; }, true);
 
 for (const n of ['gesturestart', 'gesturechange']) document.addEventListener(n, (e) => { if (view === 'map') e.preventDefault(); }, { passive: false });
-addEventListener('focusout', () => { if (view === 'map') setTimeout(() => { if (!typing({ target: document.activeElement })) scrollTo(0, 0); }, 60); });
+addEventListener('focusout', () => { if (view === 'map') setTimeout(() => { if (view === 'map' && !typing({ target: document.activeElement })) scrollTo(0, 0); }, 60); });
 
 ui.el.lang.addEventListener('click', () => { lang = lang === 'zh' ? 'en' : 'zh'; save('lang', lang); render(); });
 ui.el.skip.addEventListener('click', () => scene?.skip());
@@ -247,7 +248,7 @@ async function rebuild() {
   try {
     const next = canvas.cloneNode(); canvas.replaceWith(next); canvas = next;
     scene = (await loadScene).createScene(canvas, options());
-    const made = scene; render();
+    const made = scene; made.setNear(ui.near); render();
     await made.prepare((p) => loader.style.setProperty('--p', p));
     await made.ready(path);
     if (mine !== build) return;

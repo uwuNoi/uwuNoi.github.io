@@ -171,11 +171,7 @@ const SPACE = `varying vec2 red, pale, warm; uniform float time, fade, whole; ${
     float r = length(p), mist = noise(p*.9+vec2(time*.012,3.)), high = noise(p*2.3-vec2(time*.02,0.));
     vec3 c = mix(${ink(0x060a1c)}, ${ink(0x0d1732)}, smoothstep(2.6,.5,r)*(.55+.6*mist)) + ${ink(0x13224a)}*exp(-r*r*.9)*.35*high;
     c += ${ink(0x0f3038)}*exp(-dot(p-vec2(1.62,-.3),(p-vec2(1.62,-.3))*vec2(2.2,9.)))*.6;
-    c += ${ink(0x3c4a50)}*exp(-sq((p.y-.55)*70.))*.12*(.6+.6*noise(vec2(p.x*1.3+time*.03,1.)));
     c += (${ink(0x7a2438)}*exp(-dot(p-red,p-red)*26.)*.8 + ${ink(0x3f6a88)}*exp(-dot(p-pale,p-pale)*20.)*.5)*whole + ${ink(0x5a3a2a)}*exp(-dot(p-warm,(p-warm)*vec2(26.,60.)))*.6;
-    float x = p.x+.222-.021*p.y+.056*p.y*p.y/(1.+.16*p.y*p.y), w = abs(x)/.052;
-    if (w < 1.5) { float flow = p.y*1.+time*.05, grain = noise(vec2(x*150.,flow*60.))*.6+noise(vec2(x*260.,flow*130.))*.4, shine = smoothstep(.5,.8,noise(vec2(flow*1.7,8.)));
-      c += (${ink(0x5e5648)}*(.75+.25*noise(vec2(x*60.,flow*9.))) + vec3(.4,.32,.2)*smoothstep(.56,.8,grain)*(.05+.35*shine))*(1.-smoothstep(.45,1.1,w))*.85; }
     c += ${ink(0xb8c0a4)}*(disc(vec2(-1.372,.65),vec2(.026,.036),.35) + disc(vec2(1.555,-1.475),vec2(.024,.034),.4) + disc(vec2(1.2,1.11),vec2(.016,.01),.5) + disc(vec2(1.445,-.775),vec2(.014,.008),.5));
     c += ${ink(0x7fd8d0)}*disc(vec2(-1.02,-.85),vec2(.021,.012),.5);
     for (int i = 0; i < 5; i++) { float k = float(i), up = fract(.13+k*.217+time*.006)*3.4-1.7; c += ${ink(0x3c3634)}*disc(vec2(.24-.05*k*sin(k*2.1),up),vec2(.036+.01*sin(k*3.)),.3)*.7*smoothstep(1.7,1.3,abs(up)); }
