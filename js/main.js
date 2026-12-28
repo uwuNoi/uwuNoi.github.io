@@ -108,8 +108,8 @@ addEventListener('popstate', () => {
   if (!map) ui.menu.leave(); else if (inMaps()) scene?.select(map);
 });
 
-function onFrame(where, { depth, section }) {
-  ui.showScale(depth, section);
+function onFrame(where, { depth, section, fit }) {
+  ui.showScale(depth, section, fit);
   const here = depthOf(path), under = `${path.join('/')}/`;
   for (const [key, el] of ui.marks) {
     const at = key === 'galaxy' ? -1 : key.split('/').length - 1;
@@ -124,7 +124,7 @@ function onFrame(where, { depth, section }) {
       if (!widths.has(key)) widths.set(key, el.firstElementChild.offsetWidth / 2 + 10);
       const half = widths.get(key), n = Math.round(Math.max(half - p.x, 0) + Math.min(innerWidth - half - p.x, 0));
       if (el.dataset.n !== String(n)) { el.dataset.n = n; el.style.setProperty('--nudge', `${n}px`); }
-    } else el.classList.toggle('is-flipped', p.x > innerWidth * 0.64);
+    } else el.classList.toggle('is-flipped', p.x > innerWidth * (key === 'about' ? 0.4 : 0.64));
   }
 }
 

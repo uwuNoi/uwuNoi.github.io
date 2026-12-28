@@ -6,7 +6,6 @@ const SOUND = 'float sound(vec3 c){ return any(equal(floatBitsToUint(c) & uvec3(
 
 export function createPost(renderer, { samples }) {
   const main = target(4, 4, { depthBuffer: true, samples });
-  const lens = target(4, 4, { depthBuffer: true });
   const down = Array.from({ length: LEVELS }, () => target(4, 4));
   const up = Array.from({ length: LEVELS - 1 }, () => target(4, 4));
 
@@ -48,9 +47,9 @@ export function createPost(renderer, { samples }) {
     }`, { tex: { value: null }, bloom: { value: null }, wide: { value: null }, center: { value: new THREE.Vector2(0.5, 0.5) }, res: { value: new THREE.Vector2() }, warp: { value: 0 }, time: { value: 0 }, glow: { value: 0.2 }, veil: { value: 0 }, aspect: { value: 1 }, iris: { value: 9 }, rim: { value: new THREE.Vector3(1, 1, 1) }, flash: { value: 0 }, film: { value: 0 }, shock: { value: new THREE.Vector2() } });
 
   return {
-    main, lens, uniforms: final.uniforms, materials: [downMat, upMat, final],
+    main, uniforms: final.uniforms, materials: [downMat, upMat, final],
     resize(w, h) {
-      main.setSize(w, h); lens.setSize(w, h);
+      main.setSize(w, h);
       final.uniforms.aspect.value = w / h;
       down.forEach((t, i) => t.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1))));
       up.forEach((t, i) => t.setSize(down[i].width, down[i].height));

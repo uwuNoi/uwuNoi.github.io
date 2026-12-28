@@ -58,7 +58,6 @@ body:not(.is-loading) #loader { opacity: 0; pointer-events: none; visibility: hi
 .mark.is-on { visibility: visible; opacity: 1; transition: opacity .7s .1s; }
 .mark:focus-visible { outline: none; }
 .mark::before { content: ""; pointer-events: none; position: absolute; inset: -4px; border-radius: 50%; background: repeating-conic-gradient(from -1deg, var(--gold) 0 2deg, transparent 2deg 30deg); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 9px), #000 calc(100% - 8px) calc(100% - 1px), transparent); mask: radial-gradient(closest-side, transparent calc(100% - 9px), #000 calc(100% - 8px) calc(100% - 1px), transparent); opacity: 0; transform: scale(1.35) rotate(-40deg); transition: opacity .3s, transform .7s var(--out); }
-.mark[data-key="about"]::before { opacity: .55; transform: none; }
 .mark:focus-visible::before { opacity: 1; transform: none; }
 @media (hover: hover) { .mark:hover::before { opacity: 1; transform: none; } .mark:hover .mark-text { color: var(--gold); } }
 @media (hover: none) { .mark:active .mark-text { color: var(--gold); } }
@@ -70,8 +69,6 @@ body:not(.is-loading) #loader { opacity: 0; pointer-events: none; visibility: hi
 .mark-star .mark-text::after { content: ""; position: absolute; left: 0; bottom: -1px; width: 38px; height: 1px; background: linear-gradient(90deg, var(--hair), transparent 96%); transform-origin: 0 50%; transform: rotate(143deg); }
 .mark-star.is-flipped .mark-text { left: auto; right: calc(50% + 46px); padding: 6px 2px 5px 14px; text-align: right; }
 .mark-star.is-flipped .mark-text::after { left: 100%; transform: rotate(37deg); }
-.mark[data-key="about"] .mark-text { left: calc(50% + 84px); bottom: calc(50% + 72px); border-color: rgb(255 244 225 / .7); text-shadow: 0 0 22px #000, 0 0 10px #000, 0 0 3px #000; }
-.mark[data-key="about"] .mark-text::after { width: 74px; transform: rotate(139deg); background: linear-gradient(90deg, rgb(255 244 225 / .7), rgb(255 244 225 / .2)); }
 .mark-gate::before, .mark-gate .mark-text { display: none; }
 .mark-titan .mark-text { top: calc(50% + var(--r) * .86); left: 50%; transform: translateX(-50%); text-align: center; padding: 2px 6px; }
 .mark-titan .mark-name { font-size: .9375rem; letter-spacing: .04em; opacity: .86; } @media (max-width: 1279px) { .mark-titan .mark-text { pointer-events: none; } }
@@ -387,10 +384,9 @@ body[data-at^="#/amphoreus/inside"] { --dim: rgb(244 241 234 / .84); --night: 7 
   #caption h1 { font-size: 2rem; margin-bottom: 2px; }
   #caption .wordmark { width: calc(150px * var(--span)); }
   #caption p + p { display: none; }
-  .mark[data-key="about"] .mark-text { left: auto; right: calc(50% + 40px); bottom: calc(50% + 40px); }
   [data-layer="1"]:not(.is-editing) #caption > * { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .mark[data-key="unknown"] .mark-text { left: auto; right: calc(50% + 24px); bottom: calc(50% + 14px); }
-  .mark[data-key="about"] .mark-text::after, .mark[data-key="unknown"] .mark-text::after { display: none; }
+  .mark[data-key="unknown"] .mark-text::after { display: none; }
   :root { --bar: 56px; }
   .panel { max-height: calc(100dvh - var(--bar) - 16px); top: var(--bar); transform: none; }
   .has-panel #scale { opacity: 0; }

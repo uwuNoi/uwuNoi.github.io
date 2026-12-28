@@ -63,7 +63,7 @@ export function createUniverse(renderer, { atlas, galaxies, dust }) {
     vertexShader: `attribute vec3 at, tint; attribute vec4 shape; varying vec2 vUv; varying vec3 vTint;
       void main(){ vec4 c = modelViewMatrix*vec4(at,1.); float k = length(modelMatrix[0].xyz);
         vec2 q = position.xy*shape.x*vec2(1.,shape.z); float s = sin(shape.y), o = cos(shape.y); q = mat2(o,s,-s,o)*q;
-        float z = -c.z; c.xy += q*k; vUv = (uv*.94+.03 + vec2(mod(shape.w,4.), floor(shape.w/4.)))/4.;
+        float z = -c.z; c.xy += q*k; vec2 t = uv; if (fract(shape.y*7.) < .5) t.x = 1.-t.x; vUv = (t*.94+.03 + vec2(mod(shape.w,4.), floor(shape.w/4.)))/4.;
         vTint = tint*smoothstep(.6,5.,z)*(1.-smoothstep(.25,.75,shape.x*k/max(z,.1)));
         gl_Position = projectionMatrix*c; if (vTint.r <= 0.) gl_Position = vec4(2.,2.,2.,1.); }`,
     fragmentShader: 'varying vec2 vUv; varying vec3 vTint; uniform sampler2D map; uniform float uFade; void main(){ gl_FragColor = vec4(texture2D(map, vUv).rgb*vTint*uFade, 1.); }',

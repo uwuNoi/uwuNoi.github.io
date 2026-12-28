@@ -1,5 +1,5 @@
 import * as THREE from '../../vendor/three/three.min.js';
-import { NOISE, packed, drawFull, fullscreen, seeded, target } from './glsl.js';
+import { NOISE, packed, drawFull, fullscreen, gauss, seeded, target } from './glsl.js';
 import { createPoints } from './points.js';
 
 export function createSky(renderer, { size, count }) {
@@ -9,16 +9,17 @@ export function createSky(renderer, { size, count }) {
     void main(){
       float lon = (vUv.x-.5)*6.28318, lat = (vUv.y-.5)*3.14159;
       vec3 d = vec3(cos(lat)*sin(lon), sin(lat), -cos(lat)*cos(lon));
-      vec3 axis = normalize(vec3(.34,.86,-.38)); float band = dot(d, axis);
-      vec3 w = d + .35*(vec3(fbm(d*2.1+3.), fbm(d*2.1+17.), fbm(d*2.1+31.))-.5);
-      float cloud = fbm(w*3.2); float detail = fbm(w*9.+5.), fine = fbm(w*27.+2.), dark = ridge(w*3.4+2.), thread = ridge(w*8.+9.);
-      float milky = exp(-sq(band*3.6 + (cloud-.5)*1.1));
-      vec3 c = mix(vec3(.05,.09,.26), vec3(.55,.36,.27), smoothstep(.35,1.,milky)) * milky * milky * (.1+1.5*detail*detail*(.5+fine)) * .13;
-      c *= 1. - .95*smoothstep(.56,.84,dark)*smoothstep(.1,.6,milky);
-      c *= 1. - .6*smoothstep(.62,.9,thread);
-      float rose = smoothstep(.52,.80,fbm(w*1.9+40.)), teal = smoothstep(.55,.84,fbm(w*1.7+71.));
-      float gas = pow(thread, 3.)*(.3+1.4*fine)*detail*2.;
-      c += vec3(.60,.05,.17)*rose*gas*.20 + vec3(.03,.20,.42)*teal*gas*.22 + vec3(.005,.009,.024)*cloud;
+      vec3 axis = normalize(vec3(.52,.80,-.30)), heart = normalize(vec3(-.62,.10,-.78)); heart = normalize(heart - axis*dot(heart,axis));
+      vec3 w = d + .24*(vec3(fbm(d*2.6+3.), fbm(d*2.6+17.), fbm(d*2.6+31.))-.5) + .05*(vec3(fbm(d*11.+3.), fbm(d*11.+17.), fbm(d*11.+31.))-.5);
+      float y = dot(w, axis), mid = smoothstep(.1,1.,dot(d,heart)); vec3 z = w + axis*y*1.3;
+      float cloud = fbm(w*3.1+6.), fine = fbm(w*12.+2.), grain = fbm(w*52.+8.), specks = pow(noise(d*230.), 5.);
+      float band = exp(-sq(y*(8.4-3.6*mid))), wide = exp(-sq(y*(3.4-1.*mid)));
+      float lit = (.004 + wide*.034 + band*(.15+.42*mid*mid))*(.20+1.9*cloud*cloud)*(.10+.95*fine*fine*2.+.9*grain*grain+1.5*specks*band);
+      float lane = smoothstep(.55,.86, ridge(z*2.5+2.)+.16*(fine-.5))*exp(-sq(y*5.6)), thread = smoothstep(.60,.93, ridge(z*7.2+9.)+.2*(grain-.5))*exp(-sq(y*3.4));
+      vec3 c = mix(vec3(.64,.70,.86), vec3(1.,.84,.66), smoothstep(.05,.9,mid*band+.25*band))*lit;
+      c = c*mix(vec3(1.), vec3(.12,.085,.07), 1.-exp(-(lane*3.+thread*1.3)));
+      c += vec3(.85,.16,.22)*smoothstep(.70,.88,fbm(w*8.5+40.))*band*(.4+fine)*.055 + vec3(.0016,.0022,.0040);
+      c *= .34;
       gl_FragColor = vec4(c, 1.);
     }`);
   drawFull(renderer, bake, map);
@@ -35,14 +36,14 @@ export function createSky(renderer, { size, count }) {
   dome.renderOrder = -10;
   dome.frustumCulled = false;
 
-  const rnd = seeded(7);
+  const rnd = seeded(7), tip = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0.52, 0.8, -0.3).normalize());
   const stars = createPoints(count, () => {
-    const u = rnd() * 2 - 1, a = rnd() * 6.2832, s = Math.sqrt(1 - u * u), v = rnd(), big = rnd() ** 14, b = 0.25 + 0.9 * rnd() ** 3 + big * 5;
-    const tint = v < 0.22 ? [1, 0.72, 0.46] : v < 0.6 ? [0.62, 0.77, 1] : [1, 0.98, 0.95];
-    return { pos: [s * Math.cos(a) * 400, u * 400, s * Math.sin(a) * 400], size: 0.8 + 1.6 * big, tint: tint.map((c) => c * b) };
+    const u = rnd() < 0.5 ? rnd() * 2 - 1 : Math.max(-1, Math.min(1, gauss(rnd) * 0.17)), a = rnd() * 6.2832, s = Math.sqrt(1 - u * u), v = rnd(), big = rnd() ** 14, b = 0.25 + 0.9 * rnd() ** 3 + big * 5;
+    const tint = v < 0.3 ? [1, 0.76, 0.52] : v < 0.52 ? [0.7, 0.82, 1] : [1, 0.97, 0.93];
+    return { pos: new THREE.Vector3(s * Math.cos(a), u, s * Math.sin(a)).applyQuaternion(tip).multiplyScalar(400).toArray(), size: 0.8 + 1.6 * big, tint: tint.map((c) => c * b) };
   }, { max: 14 });
   stars.renderOrder = -9;
   const group = new THREE.Group();
   group.add(dome, stars);
-  return { group, texture: map.texture, set(gain, starGain, px) { dome.material.uniforms.gain.value = gain; stars.material.uniforms.uFade.value = starGain; stars.material.uniforms.uPx.value = px; } };
+  return { group, set(gain, starGain, px) { dome.material.uniforms.gain.value = gain; stars.material.uniforms.uFade.value = starGain; stars.material.uniforms.uPx.value = px; } };
 }

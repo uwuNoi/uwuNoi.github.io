@@ -5,6 +5,7 @@ import { createPoints } from './points.js';
 export const RADIUS = 11;
 const TWIST = 3.1;
 export const armAngle = (r) => Math.log(r + 0.02) * TWIST;
+const BAR = [Math.cos(armAngle(0.27)), Math.sin(armAngle(0.27))];
 
 function bakeHaze(renderer, size) {
   const rt = target(size, size, { ...packed(renderer), generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
@@ -19,24 +20,24 @@ function bakeHaze(renderer, size) {
       float ph = atan(p.y, p.x) - sp + (flow-.5)*.8 + (puff-.5)*.4;
       float major = pow(.5+.5*cos(2.*ph), 2.2);
       float minor = pow(.5+.5*cos(2.*ph+3.1416), 3.) * .42;
-      float arms = (major + minor) * smoothstep(.06,.24,r) * (.08 + .55*flow + 1.9*fine*puff + .9*silk*fine*fine);
+      float arms = (major + minor) * smoothstep(.15,.31,r) * (.08 + .55*flow + 1.9*fine*puff + .9*silk*fine*fine);
       float edge = 1. - smoothstep(.5, 1., r + .18*(flow-.5));
 
       vec3 c = mix(vec3(1.,.55,.22), vec3(.42,.38,.58), smoothstep(.04,.45,r)) * exp(-r*5.2) * (.35 + .55*flow);
-      c += mix(vec3(.72,.66,.82), vec3(.10,.22,.78), smoothstep(.08,.55,r)) * arms * exp(-r*2.3) * .62;
-      vec2 kw = p*30. + 2.6*vec2(fbm(p*22.+3.), fbm(p*22.+53.)); float kn = fbm(kw+40.), kf = fbm(kw*3.1+8.);
-      float knots = smoothstep(.5,.82, kn)*pow(kf*1.7, 2.2) * smoothstep(.35,.95,major) * smoothstep(.16,.3,r);
-      c += vec3(1.,.10,.20) * knots * exp(-r*1.6) * 1.15;
-      c += vec3(.25,.5,1.) * pow(smoothstep(.5,.86, fbm(kw*1.7+9.)), 2.) * major * exp(-r*1.9) * 1.6;
+      c += mix(vec3(.84,.74,.70), vec3(.20,.34,.70), smoothstep(.16,.62,r)) * arms * exp(-r*2.3) * .62;
+      vec2 kw = p*58. + 2.6*vec2(fbm(p*40.+3.), fbm(p*40.+53.)); float kn = fbm(kw+40.), kf = fbm(kw*3.1+8.);
+      float knots = smoothstep(.53,.80, kn)*pow(kf*1.75, 2.2) * smoothstep(.45,.97,major) * smoothstep(.24,.36,r);
+      c += vec3(1.,.22,.30) * knots * exp(-r*1.6) * 1.05;
+      c += vec3(.42,.62,1.) * pow(smoothstep(.5,.86, fbm(kw*1.2+9.)), 2.) * major * smoothstep(.28,.42,r) * exp(-r*1.9) * 1.6;
 
-      float lane = pow(.5+.5*cos(2.*ph - 1.0), 6.) * smoothstep(.07,.18,r) * smoothstep(.9,.4,r);
+      float lane = pow(.5+.5*cos(2.*ph - 1.0), 6.) * smoothstep(.13,.26,r) * smoothstep(.9,.4,r);
       float wisps = smoothstep(.58,.95, ridge(un*15.+5.)) * smoothstep(.06,.22,r), hair = smoothstep(.7,.97, ridge(un*38.+2.));
       float dust = clamp(lane*(.4+.85*ridge(un*11.)) + .55*wisps + .3*hair*major, 0., 1.);
       c *= mix(vec3(1.), vec3(.09,.04,.025), dust*.97);
       c = pow(max(c,0.), vec3(1.42))*1.75;
 
-      float a = 1.45; vec2 b = mat2(cos(a),-sin(a),sin(a),cos(a))*p;
-      c += vec3(1.,.60,.27) * (exp(-(b.x*b.x/.016 + b.y*b.y/.0028)) * .30 + exp(-r*r/.0009)*2.2 + exp(-r*26.)*.6);
+      float a = log(.29)*${TWIST.toFixed(2)}; vec2 b = mat2(cos(a),-sin(a),sin(a),cos(a))*p;
+      c += vec3(1.,.60,.27) * (exp(-pow(b.x*b.x/.052 + b.y*b.y/.0040, .72)) * .62 + exp(-r*r/.0009)*2.2 + exp(-r*26.)*.6);
       gl_FragColor = vec4(c*edge, 1.);
     }`);
   drawFull(renderer, mat, rt);
@@ -44,11 +45,11 @@ function bakeHaze(renderer, size) {
   return rt.texture;
 }
 
-export function createSwarm(count, seed, warm) {
+export function createSwarm(count, seed) {
   const rnd = seeded(seed);
   return createPoints(count, () => {
-    const r = 0.0025 * 3600 ** rnd(), u = (rnd() * 2 - 1) * (warm ? 1 : 0.6), a = rnd() * 6.2832, s = Math.sqrt(1 - u * u), v = rnd(), b = 0.4 + 2.4 * rnd() ** 4;
-    const tint = warm ? (v < 0.6 ? [1, 0.6, 0.3] : [1, 0.85, 0.7]) : v < 0.3 ? [1, 0.68, 0.42] : v < 0.75 ? [0.5, 0.68, 1] : [1, 0.97, 0.94];
+    const r = 0.09 * 100 ** rnd(), u = (rnd() * 2 - 1) * 0.6, a = rnd() * 6.2832, s = Math.sqrt(1 - u * u), v = rnd(), b = 0.4 + 2.4 * rnd() ** 4;
+    const tint = v < 0.3 ? [1, 0.68, 0.42] : v < 0.75 ? [0.5, 0.68, 1] : [1, 0.97, 0.94];
     return { pos: [Math.cos(a) * s * r, u * r, Math.sin(a) * s * r], size: 0.02 + 0.05 * rnd() ** 5, tint: tint.map((c) => c * b) };
   }, { max: 26, grow: 0.06 });
 }
@@ -76,11 +77,11 @@ export function createGalaxy(renderer, { count, bake }) {
     const kind = rnd();
     let r, a, y, tint, size = 0.011 + 0.045 * rnd() ** 8;
     if (kind < 0.64) {
-      r = Math.min(0.99, 0.1 - Math.log(1 - rnd() * 0.975) * 0.23);
+      r = Math.min(0.99, 0.2 - Math.log(1 - rnd() * 0.975) * 0.205);
       a = armAngle(r) + Math.PI * Math.floor(rnd() * 2) + (rnd() < 0.22 ? Math.PI / 2 : 0) + gauss(rnd) * (0.19 + 0.14 * r);
       y = gauss(rnd) * 0.011;
       const v = rnd();
-      tint = v < 0.05 ? [1, 0.16, 0.3] : v < 0.72 ? [0.32, 0.5, 1] : [0.88, 0.9, 1];
+      tint = v < 0.05 ? [1, 0.3, 0.38] : v < 0.72 ? [0.45, 0.62, 1] : [0.88, 0.9, 1];
       if (v < 0.05) size *= 1.4;
     } else if (kind < 0.86) {
       r = Math.min(1, -Math.log(1 - rnd() * 0.98) * 0.27); a = rnd() * 6.2832; y = gauss(rnd) * 0.02;
@@ -90,7 +91,8 @@ export function createGalaxy(renderer, { count, bake }) {
       tint = [0.5, 0.27, 0.12]; size *= 0.7;
     }
     const b = 0.25 + 0.6 * rnd() + (rnd() < 0.012 ? 4 : 0);
-    return { pos: [Math.cos(a) * r * RADIUS, y * RADIUS, -Math.sin(a) * r * RADIUS], size, tint: tint.map((c) => c * b) };
+    const x = Math.cos(a) * r, z = Math.sin(a) * r, long = kind < 0.86 ? 0 : 1.7 * (x * BAR[0] + z * BAR[1]);
+    return { pos: [(x + long * BAR[0]) * RADIUS, y * RADIUS, -(z + long * BAR[1]) * RADIUS], size, tint: tint.map((c) => c * b) };
   }, {
     uniforms,
     extraHead: 'uniform vec4 uPull, uWave;',
@@ -108,7 +110,7 @@ export function createGalaxy(renderer, { count, bake }) {
     group, points,
     update({ depth, px, time, gain }) {
       const outer = smooth(-1, -0.35, depth);
-      spin.rotation.y = time * 0.008;
+      spin.rotation.y = -time * 0.008;
       for (const m of haze) { m.material.uniforms.uFade.value = (1 - smooth(0.08, 0.6, depth)) * gain * (0.75 + 0.25 * outer); m.visible = depth < 0.6; }
       const u = points.material.uniforms;
       u.uFade.value = (1 - smooth(0.55, 0.95, depth)) * gain * (0.35 + 0.65 * outer);

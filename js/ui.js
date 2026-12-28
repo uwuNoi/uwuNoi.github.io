@@ -191,7 +191,7 @@ export function createUI({ content, sections, go, hover, replay, refilm, pickTit
     document.body.classList.toggle('has-panel', !!entry);
     const next = onward(path);
     el.dive.hidden = !entry;
-    el.dive.textContent = t(lang, path[0] === 'about' ? 'diveHole' : path[0] === INSIDE[0] ? (!path[1] ? 'diveRing' : next ? 'diveNext' : 'diveOut') : path[1] || path[0] === 'unknown' ? 'divePlanet' : 'diveStar', { to: next?.[2] && nameOf(next) });
+    el.dive.textContent = t(lang, path[0] === 'about' ? 'diveEarth' : path[0] === INSIDE[0] ? (!path[1] ? 'diveRing' : next ? 'diveNext' : 'diveOut') : path[1] || path[0] === 'unknown' ? 'divePlanet' : 'diveStar', { to: next?.[2] && nameOf(next) });
   }
   function label(path) {
     renderCrumbs(path);
@@ -204,7 +204,7 @@ export function createUI({ content, sections, go, hover, replay, refilm, pickTit
     setBuilder(b) { build = b; },
     get panel() { return el.panels.querySelector('.is-open'); },
     render({ path, lang: next, view, hasMap }) {
-      lang = next;
+      lang = next; el.bar = 0;
       document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en';
       document.body.dataset.view = view;
       $('map').hidden = view === 'list';
@@ -221,8 +221,8 @@ export function createUI({ content, sections, go, hover, replay, refilm, pickTit
       renderPlace(path); if (shown) title(shown);
     },
     renderPlace, renderCrumbs, title,
-    showScale(depth, section) {
-      const text = formatScale(scaleExponent(depth, section), lang);
+    showScale(depth, section, fit) {
+      const text = formatScale(scaleExponent(depth, section, fit, el.bar ||= el.scale.parentElement.offsetWidth), lang);
       if (text !== el.scale.textContent) el.scale.textContent = text;
     },
     notify(key) {

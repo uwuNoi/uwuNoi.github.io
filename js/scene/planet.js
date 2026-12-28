@@ -120,7 +120,7 @@ export function createPlanet(p, index) {
     body.add(heart, shell);
     group.add(disc, atmosphere(p.planet.colors, light));
     group.rotation.set(0.3, 0, -0.3);
-    return { group, light, ringN, mats: [heart.material], update(time, px) { body.rotation.y = time * 0.06; disc.rotation.y = -time * 0.05; heart.material.uniforms.time.value = time; for (const c of [shell, disc]) c.material.uniforms.uPx.value = px; } };
+    return { group, light, ringN, mats: [heart.material], update(time, px) { body.rotation.y = -time * 0.06; disc.rotation.y = -time * 0.05; heart.material.uniforms.time.value = time; for (const c of [shell, disc]) c.material.uniforms.uPx.value = px; } };
   }
 
   const mat = surface(p.planet, light, index * 4.7 + 1.3, !!p.planet.ring, ringN);
@@ -130,5 +130,5 @@ export function createPlanet(p, index) {
   if (p.planet.ring) holder.add(ring(p, light));
   group.add(holder);
   group.rotation.set(0.3, 0, -0.36);
-  return { group, light, ringN, mats: [mat], update(time) { body.rotation.y = time * 0.045; holder.rotation.y = -time * 0.022; mat.uniforms.time.value = time; } };
+  return { group, light, ringN, mats: [mat], update(time) { body.rotation.y = -time * 0.045; holder.rotation.y = -time * 0.022; mat.uniforms.time.value = time; } };
 }

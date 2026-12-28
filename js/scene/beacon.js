@@ -1,5 +1,4 @@
 import * as THREE from '../../vendor/three/three.min.js';
-import { SQ } from './glsl.js';
 
 export function createBeacon(color) {
   const mat = new THREE.ShaderMaterial({
@@ -17,21 +16,4 @@ export function createBeacon(color) {
   m.frustumCulled = false;
   m.renderOrder = 5;
   return m;
-}
-
-export function createMeteor(camera) {
-  const mat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, uniforms: { t: { value: 1 } },
-    vertexShader: 'varying vec2 q; void main(){ q = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: `varying vec2 q; uniform float t; ${SQ} void main(){ float head = t*1.35, d = head-q.x; float a = step(0.,d)*exp(-d*7.)*exp(-sq((q.y-.5)*9.)) + exp(-(d*d*900.+sq((q.y-.5)*7.)))*2.5; gl_FragColor = vec4(vec3(.75,.86,1.)*a*sin(min(t,1.)*3.1416)*2.2, 1.); }`,
-  });
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(9, 0.07), mat);
-  m.frustumCulled = false; m.visible = false; m.renderOrder = -3;
-  camera.add(m);
-  let wait = 5, t = 2;
-  return (dt, active) => {
-    if (t < 1) { t += dt / 1.1; mat.uniforms.t.value = t; m.visible = t < 1; return; }
-    m.visible = false;
-    if (active && (wait -= dt) < 0) { wait = 6 + Math.random() * 9; t = 0; m.position.set((Math.random() - 0.5) * 14, 2 + Math.random() * 4, -20); m.rotation.z = -0.35 - Math.random() * 0.5 + (Math.random() < 0.5 ? 3.5 : 0); }
-  };
 }

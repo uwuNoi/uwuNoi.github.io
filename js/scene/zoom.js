@@ -34,13 +34,19 @@ export function planetPosition(i, total, angle) {
 }
 export const orbitRadius = (i, total) => Math.hypot(...planetPosition(i, total, 0));
 
-const EXPONENTS = { projects: [25, 21, 12.5, 7.3, 0], about: [25, 21, 11.2, 8, 4], contact: [25, 21, 9.6, 7, 3], amphoreus: [25, 21, 8.9, 4.3, 3, 0], unknown: [25, 21, 7.3, 3, 0] };
-export function scaleExponent(depth, section = 'projects') {
-  const e = EXPONENTS[section] || EXPONENTS.projects, x = clamp(depth + 1, 0, e.length - 1), i = Math.min(e.length - 2, Math.floor(x));
-  return e[i] + (e[i + 1] - e[i]) * (x - i);
+const LY = 9.461e15, AU = 1.496e11, EARTH = 6.371e6, SUN = 6.957e8, lg = Math.log10;
+const INNER = {
+  about: (f) => [EARTH / f.close, EARTH / f.close / 40],
+  projects: (f) => [AU / 1.9 / f.system, 6e7 / f.close, 6e7 / f.close / 14],
+  contact: (f) => [(0.7 * SUN) / f.close, (0.7 * SUN) / f.close / 40],
+  amphoreus: () => [3.7e8, 9300, 470, 0.47],
+  unknown: (f) => [EARTH / (1.22 * f.close), EARTH / (1.22 * f.close) / 40],
+};
+export function scaleExponent(depth, section, fit, bar) {
+  const e = [1e7 * LY, (5000 * LY) / fit.galaxy, ...(INNER[section] || INNER.projects)(fit)].map(lg), x = clamp(depth + 1, 0, e.length - 1), i = Math.min(e.length - 2, Math.floor(x));
+  return e[i] + (e[i + 1] - e[i]) * (x - i) + lg(bar * fit.unit);
 }
 
-const LY = 9.461e15, AU = 1.496e11;
 const UNITS = { zh: { ly: '光年', au: '天文單位', km: '公里', m: '公尺' }, en: { ly: 'light-years', au: 'AU', km: 'km', m: 'm' } };
 export function formatScale(exponent, lang) {
   const m = 10 ** exponent;

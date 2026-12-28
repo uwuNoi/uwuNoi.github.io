@@ -82,7 +82,7 @@ export function createSystem(section, projects, { rocks, tint }) {
     update({ time, px, depth, boost }) {
       const u = sun.material.uniforms, near = smooth(1, 2, depth);
       u.time.value = time; u.power.value = (1 - near * 0.5) * smooth(0.25, 0.7, depth);
-      if (belt) { belt.rotation.y = time * 0.01; belt.material.uniforms.uPx.value = px; belt.material.uniforms.uFade.value = 1 - near; belt.visible = near < 1; }
+      if (belt) { belt.rotation.y = -time * 0.01; belt.material.uniforms.uPx.value = px; belt.material.uniforms.uFade.value = 1 - near; belt.visible = near < 1; }
       planets.forEach((p, i) => {
         p.pos = planetPosition(i, projects.length, time * 0.012);
         p.group.position.set(...p.pos);
