@@ -174,9 +174,10 @@ function onFrame(where, { depth, section, fit }) {
 }
 
 const onPanel = (e) => [ui.panel, ui.el.caption, ui.menu.tale].some((p) => p?.contains(e.target) && p.scrollHeight > p.clientHeight + 2);
-// 從首頁進來的地方，往外拉夠了就直接回首頁，不會一路衝到宇宙去
+// 從首頁進來的地方，往外拉夠了就直接回首頁；往裡放大到星球面前就停住，不會穿過去掉進原本的宇宙
+const fromHome = () => !base.length && depthOf(path) > 0;
 function zoom(d, x, y) {
-  const inner = !base.length && depthOf(path) > 0;
+  const inner = fromHome();
   if (inner && depthOf(path) === 1) {
     const now = performance.now();
     if (now - pulledAt > 260 && !moving) pulled = 0;
@@ -184,7 +185,7 @@ function zoom(d, x, y) {
     if (pulled > 0.4) { pulled = 0; go([]); return; }
     if (scene.lean(pulled / 0.4) && (d < 0 || pulled > 0)) return;
   }
-  scene.zoomBy(d, x, y, inner ? 1 : undefined);
+  scene.zoomBy(d, x, y, inner ? 1 : undefined, !inner);
 }
 const inHome = () => plain || isHome(path);
 addEventListener('wheel', (e) => {
@@ -221,7 +222,7 @@ addEventListener('keydown', (e) => {
   if (ui.menu.open && !moving && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { if (!e.repeat) ui.menu.step(e.key === 'ArrowRight' ? 1 : -1); return; }
   if (e.key === ' ' && ui.menu.inMap && !e.target.closest?.('button, a')) { e.preventDefault(); ui.menu.hold(); return; }
   if ((e.key === '+' || e.key === '=') && ui.menu.inMap) { if (!e.repeat) ui.menu.step(1); return; }
-  if (e.key === '+' || e.key === '=') { if (path[0] === UNIVERSE[0]) go(MAP); else if (ui.panel) ui.el.dive.click(); }
+  if (e.key === '+' || e.key === '=') { if (path[0] === UNIVERSE[0]) go(MAP); else if (ui.panel && (onward(path) || !fromHome())) ui.el.dive.click(); }
 });
 addEventListener('pointerdown', () => { byKeyboard = false; }, true);
 
@@ -232,7 +233,7 @@ ui.el.lang.addEventListener('click', () => { lang = lang === 'zh' ? 'en' : 'zh';
 ui.el.skip.addEventListener('click', () => scene?.skip());
 ui.el.ask.querySelector('.open').addEventListener('click', () => scene?.begin());
 ui.el.ask.querySelector('.is-later').addEventListener('click', () => go(base));
-ui.el.dive.addEventListener('click', () => { const next = onward(path); if (next) go(next); else if (reduced) go(UNIVERSE); else scene?.dive(); });
+ui.el.dive.addEventListener('click', () => { const next = onward(path); if (next) go(next); else if (fromHome()) go([]); else if (reduced) go(UNIVERSE); else scene?.dive(); });
 // 游標停上去或手指按下去時先開始準備要去的地方
 const soon = (e) => { if (e.target instanceof Element && e.target.closest(e.type === 'pointerdown' ? '.acts button, .world, .q' : '.acts button, .q')) scene?.intent(); };
 for (const n of ['pointerover', 'pointerdown', 'focusin']) { home.root.addEventListener(n, soon, { passive: true }); ui.el.universe.addEventListener(n, () => scene?.intent(true), { passive: true }); }

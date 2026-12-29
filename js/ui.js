@@ -197,9 +197,9 @@ export function createUI({ content, sections, go, hover, replay, parent, refilm,
     for (const p of panels.values()) if (p !== entry) { p.classList.remove('is-open'); p.scrollTop = 0; }
     entry?.classList.add('is-open');
     document.body.classList.toggle('has-panel', !!entry);
-    const next = onward(path);
+    const next = onward(path), home = path.length > 0 && !parent(path.slice(0, 1)).length;
     el.dive.hidden = !entry || path[0] !== INSIDE[0];
-    el.dive.textContent = t(lang, !path[1] ? 'diveRing' : next ? 'diveNext' : 'diveOut', { to: next?.[2] && nameOf(next) });
+    el.dive.textContent = t(lang, !path[1] ? 'diveRing' : next || home ? 'diveNext' : 'diveOut', { to: next ? next[2] && nameOf(next) : t(lang, 'home') });
   }
   function label(path) {
     renderCrumbs(path);

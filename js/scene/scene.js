@@ -275,15 +275,15 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
     if (moving) settled = -9;
     onState({ moving, path: pathNow() });
   }
-  // floor：最多往外退到哪一層
-  function zoomBy(d, x, y, floor = -1.12) {
+  // floor：最多往外退到哪一層；through：能不能從最裡面穿出去，回到宇宙
+  function zoomBy(d, x, y, floor = -1.12, through = true) {
     const now = performance.now();
     if (hold && now - wheelAt < 260) { wheelAt = now; return; }
     hold = false;
     if (atMaps()) { if (atlas.zoomBy(d, x, y, w, h)) { strolled = now; return; } if (d > 0) { if (now - strolled > 260) atlas.step(x, y, w, h); strolled = now; return; } if (now - strolled < 420) { strolled = now; return; } if (atlas.back()) { strolled = now; return; } }
     if (now - wheelAt > 260) origin = busy() ? 9 : Math.round(settled === -9 ? aim : settled);
     if (busy()) { wheelAt = now; origin = 9; return; }
-    if (mode === 'fly' || want || !mapped && (d < 0 && aim <= 1.001 || d > 0 && leaf() && !onward(focus))) { if (mode !== 'fly' && !want) makeMap(); return; }
+    if (mode === 'fly' || want || !mapped && (d < 0 && aim <= 1.001 || d > 0 && leaf() && !onward(focus) && through)) { if (mode !== 'fly' && !want) makeMap(); return; }
     wheelAt = now; queue = null; pace = 0.24; ride = null; train.hurry();
     let next = aim + d;
     if (d > 0 && next > 0 && !focus.length) focus = [nearest(sections, x, y)];
@@ -293,7 +293,7 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
       if (origin === 9) next = Math.min(next, 3);
       if (leaf() && origin === 3 && next > 3.2 && onward(focus)) { goTo(onward(focus)); wheelAt = now; origin = 9; return; }
     }
-    aim = clamp(next, floor, leaf() && origin < focus.length ? focus.length : focus[0] === INSIDE[0] && origin < focus.length ? origin + 1 : origin === 3 && leaf() && onward(focus) ? 3.3 : deepest());
+    aim = clamp(next, floor, leaf() && origin < focus.length ? focus.length : focus[0] === INSIDE[0] && origin < focus.length ? origin + 1 : origin === 3 && leaf() && onward(focus) ? 3.3 : through ? deepest() : focus.length);
   }
   function nearest(keys, x, y) {
     let best = keys[0], min = Infinity;
