@@ -88,7 +88,6 @@
 
 .is-editing #caption { width: min(26rem, 100vw - var(--edge) * 2); max-height: calc(100dvh - var(--bar) - 110px); overflow: auto; scrollbar-width: none; }
 .is-editing:not(.is-flying) #caption { pointer-events: auto; }
-.is-editing #caption p + p { font-size: inherit; }
 .fields { display: grid; gap: 14px; margin-top: 22px; }
 .orbits li { display: flex; align-items: center; gap: 16px; box-shadow: 0 1px 0 var(--hair); }
 .orbits span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -109,3 +108,16 @@
   .is-editing #caption { max-height: 46dvh; }
   .is-editing[data-layer="1"] #caption h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
+
+/* 首頁上的名字和那一句 */
+#home .fields { max-width: 30rem; margin-top: 40px; font-size: 1rem; }
+.is-editing #home .btn { border-color: var(--gold); }
+.is-editing #home .cta .btn { border-color: var(--rule-strong); }
+.has-savebar #home { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+.tools #edit { min-height: 48px; margin-right: 8px; color: var(--gold); }
+.switch { display: flex; align-items: center; gap: 12px; width: fit-content; min-height: 44px; margin-top: 10px; font-size: .9375rem; cursor: pointer; }
+.switch input { position: relative; flex: none; width: 44px; height: 24px; margin: 0; appearance: none; -webkit-appearance: none; border: 1px solid var(--dim); border-radius: 12px; background: none; cursor: pointer; transition: background .2s, border-color .2s; }
+.switch input::before { content: ""; position: absolute; left: 4px; top: 4px; width: 14px; height: 14px; border-radius: 50%; background: var(--dim); transition: transform .2s, background .2s; }
+.switch input:checked { background: var(--gold); border-color: var(--gold); }
+.switch input:checked::before { transform: translateX(20px); background: #0a0c12; }
+.switch input:not(:checked) + span { color: var(--dim); }

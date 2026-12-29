@@ -1,5 +1,9 @@
 {
-  "name": "Who am I?",
+  "name": "Menko",
+  "tagline": {
+    "zh": "今年19歲，是個學生。",
+    "en": "I'm 19 and a student."
+  },
   "about": {
     "zh": "",
     "en": ""
@@ -13,7 +17,8 @@
       "text": {
         "zh": "嗨，我是 Menko。今年19歲，是個學生。",
         "en": "Hi, I'm Menko. I'm 19 and a student."
-      }
+      },
+      "home": false
     },
     {
       "title": {
@@ -23,7 +28,8 @@
       "text": {
         "zh": "目前就讀雲林科技大學 數位媒體設計系",
         "en": "Currently studying at National Yunlin University of Science and Technology (YunTech), Department of Digital Media Design."
-      }
+      },
+      "home": false
     },
     {
       "title": {

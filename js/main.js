@@ -4,8 +4,9 @@ import { chooseLang, pick, t } from './i18n.js';
 import { startOpening } from './opening.js';
 import { createFilm } from './film.js';
 import { createGaze } from './gaze.js';
-import { INSIDE, UNIVERSE, depthOf, onward, parentPath, parseHash, samePath, toHash } from './router.js';
-import { createUI, h, markForCanvas, wordmark } from './ui.js';
+import { createHome } from './home.js';
+import { INSIDE, MAP, UNIVERSE, depthOf, isHome, isMap, keyOf, onward, parentPath, parseHash, samePath, scenePath, toHash } from './router.js';
+import { createUI, h } from './ui.js';
 
 const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const save = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
@@ -39,25 +40,40 @@ let content = parseContent(raw);
 [...(store?.raw ? [] : files.problems), ...content.problems].forEach((p) => console.warn(`內容檔：${p}`));
 let sections = sectionsOf(content.site);
 const known = { sections, projectIds: content.projects.map((p) => p.id) };
-document.getElementById('loader-mark').append(wordmark(content.site.name));
-if (!failed) opening?.write(markForCanvas(content.site.name));
+document.getElementById('loader-mark').append(content.site.name);
+if (!failed) opening?.write(content.site.name);
 
-let path = parseHash(location.hash, known).path;
-history.scrollRestoration = 'manual'; if (location.hash.length > 2 && location.hash !== toHash(path)) history.replaceState(null, '', toHash(path)); else if (history.state?.map) history.replaceState(null, '');
-let canvas = document.getElementById('sky'), canMap = true, view = 'map', scene = null, stale = false, moving = false, byKeyboard = false, leaving = null, live = false, told = reduced, again = false, landing = false;
+const start = parseHash(location.hash, known);
+let path = start.path;
+history.scrollRestoration = 'manual'; if (location.hash.length > 2 && !start.exact) history.replaceState(null, '', toHash(path)); else if (history.state?.map) history.replaceState(null, '');
+let canvas = document.getElementById('sky'), canMap = true, plain = false, scene = null, stale = false, moving = false, byKeyboard = false, leaving = null, live = false, told = reduced, again = false, landing = false, base = [], old = false, pulled = 0, pulledAt = 0;
 
 const go = (next) => { if (!samePath(next, path)) location.hash = toHash(next); };
-const run = () => { if (live && scene && view === 'map' && !film?.isOpen && !ui.menu.inMap) scene.start(); };
+// 進到一個地方以後，往外退會回到出發的地方：首頁或原本的星圖
+const note = () => { if (isHome(path)) base = []; else if (isMap(path) || path[0] === UNIVERSE[0]) base = MAP; };
+const up = (at = path) => parentPath(at, base);
+note();
+const run = () => { if (live && scene && !film?.isOpen && !ui.menu.inMap) scene.start(); };
 const film = reduced ? null : createFilm(h, { onclose: () => { if (!again) scene?.fresh(); run(); }, onend: () => { landing = !again; land(); } });
-const land = () => { if (!landing || moving || view !== 'map' || film.root.open) return; landing = false; ui.focusPlace(path); };
+const land = () => { if (!landing || moving || plain || film.root.open) return; landing = false; ui.focusPlace(path); };
 const showFilm = (more = false) => { told = true; again = more; if (film?.open(more)) scene?.pause(); };
-const ui = createUI({ content, sections, go, hover: (key) => scene?.setHover(key), replay: reduced ? null : () => scene?.replay(), refilm: film && (() => showFilm(true)), pickTitan: (i) => scene?.setTitan(i), pickNear: (id) => scene?.setNear(id), select: (name) => name && scene?.select(name), hint: (name) => scene?.hint(name), turn: (on) => scene?.turn(on), back: () => !!scene?.back(), reduced });
+const ui = createUI({ content, sections, go, parent: up, hover: (key) => scene?.setHover(key), replay: reduced ? null : () => scene?.replay(), refilm: film && (() => showFilm(true)), pickTitan: (i) => scene?.setTitan(i), pickNear: (id) => scene?.setNear(id), select: (name) => name && scene?.select(name), hint: (name) => scene?.hint(name), turn: (on) => scene?.turn(on), back: () => !!scene?.back(), reduced });
 const gaze = createGaze(h, { reduced, onrow(on, two) { ui.el.marks.classList.toggle('is-row', on); ui.el.marks.classList.toggle('is-two', two); } }); document.getElementById('map').prepend(gaze.root);
-const render = () => { ui.render({ path, lang, view, hasMap: canMap }); film?.render(lang); ui.el.edit.classList.toggle('is-signin', canSignIn); ui.el.edit.textContent = t(lang, canSignIn ? 'signIn' : editor?.on ? 'done' : 'edit'); ui.el.edit.hidden = !(canSignIn || store?.canEdit) || !scene || view === 'list' || failed; widths.clear(); };
+const home = createHome({ root: document.getElementById('home'), veil: document.getElementById('veil'), name: document.getElementById('name'), jumps: document.getElementById('jumps'), reduced, enter: (to) => go(to) });
+const drawHome = () => { old = false; home.render({ content, site: content.site, projects: content.projects, sections, lang, plain, build: ui.builder }); };
+// 首頁和 3D 的地方只會有一個能用；沒有 3D 的裝置一直留在首頁
+function place(options) {
+  const at = plain || isHome(path);
+  if (at) home.arrive(options); else home.leave(options);
+  document.body.dataset.view = at ? 'home' : 'map';
+  ui.el.map.inert = at;
+}
+const settleEdit = () => { const { edit, tools, drawer, more } = ui.el, box = editor?.on ? tools : drawer; if (edit.parentElement !== box) { const had = document.activeElement === edit; box.insertBefore(edit, editor?.on ? more : null); if (had) edit.focus(); } };
+const render = () => { ui.render({ path, lang, hasMap: canMap }); drawHome(); film?.render(lang); settleEdit(); ui.el.edit.classList.toggle('is-signin', canSignIn); ui.el.edit.textContent = t(lang, canSignIn ? 'signIn' : editor?.on ? 'done' : 'edit'); ui.el.edit.hidden = !(canSignIn || store?.canEdit) || !scene || failed; widths.clear(); };
 const canSignIn = !!login?.ready && !store;
 let editor = null;
 const widths = new Map();
-document.fonts?.load('400 20px Huninn', [...sections.map((s) => t(lang, s)), ...content.projects.map((p) => pick(p.title, lang)), t(lang, 'universe')].join('')).catch(() => {});
+for (const f of ['Schibsted', '"Noto TC"']) document.fonts?.load(`400 20px ${f}`, [...sections.map((s) => t(lang, s)), ...content.projects.map((p) => pick(p.title, lang)), t(lang, 'universe'), pick(content.site.tagline, lang)].join('')).catch(() => {});
 document.fonts?.addEventListener?.('loadingdone', () => widths.clear());
 
 addEventListener('hashchange', () => {
@@ -65,34 +81,47 @@ addEventListener('hashchange', () => {
   if (!exact) history.replaceState(null, '', toHash(next));
   if (samePath(next, path)) return;
   leaving = path;
-  path = next;
-  film?.close(); ui.menu.shut(); scene?.leave();
-  if (view === 'list') { render(); ui.scrollList(path); return; }
-  if (!scene) return;
-  if (!reduced) { scene.goTo(path); return; }
+  path = next; note();
+  film?.close(); ui.menu.shut(); ui.shut(); scene?.leave();
+  if (plain) { stay(); return; }
+  if (!isHome(path)) place();
+  if (!scene) { if (isHome(path)) place(); return; }
+  // 首頁和星圖在場景裡是同一個地方，鏡頭已經停在那裡就直接換
+  if (!depthOf(path) && !depthOf(leaving) && !moving) { onState({ moving: false, path: [] }); return; }
+  if (!reduced) { scene.goTo(scenePath(path)); return; }
   body.classList.add('is-fading');
-  setTimeout(() => { scene?.jumpTo(path); body.classList.remove('is-fading'); }, 240);
+  setTimeout(() => { scene?.jumpTo(scenePath(path)); body.classList.remove('is-fading'); }, 240);
 });
 
+// 沒有 3D 的時候：每個地方的網址都帶到首頁上對應的那一段
+function stay() {
+  if (['map', 'universe', 'amphoreus', 'unknown'].includes(path[0])) { path = []; history.replaceState(null, '', toHash(path)); }
+  ui.renderPlace(path); place();
+  home.scrollToSection(path.at(-1) ?? 'top', { focus: path.length > 0, instant: true });
+}
+
 function onState(s) {
+  const at = s.path.length ? s.path : base;
   const was = moving;
   moving = s.moving;
   body.classList.toggle('is-flying', moving);
   body.dataset.state = moving ? 'flying' : 'idle';
   if (moving) { if (leaving) ui.renderCrumbs(path); return; }
-  if (!samePath(s.path, path)) {
+  if (!samePath(at, path)) {
     leaving = path;
-    path = s.path;
+    path = at; note();
     history.pushState(null, '', toHash(path));
   }
   body.dataset.layer = depthOf(path);
-  body.dataset.at = toHash(path);
+  body.dataset.at = keyOf(path);
   if (stale) sync();
+  if (old && isHome(path)) drawHome();
+  place({ from: leaving, focus: byKeyboard && !!leaving && isHome(path) });
   if (!told && path[0] === INSIDE[0]) film.preload();
   ui.renderPlace(path);
-  if ((was || reduced) && byKeyboard && leaving) {
-    const key = leaving.slice(0, path.length + 1).join('/');
-    if (depthOf(leaving) > depthOf(path) && depthOf(path) >= 0 && samePath(leaving.slice(0, path.length), path) && ui.marks.has(key)) requestAnimationFrame(() => requestAnimationFrame(() => ui.marks.get(key).focus({ preventScroll: true })));
+  if ((was || reduced) && byKeyboard && leaving && !isHome(path)) {
+    const here = scenePath(path), key = leaving.slice(0, here.length + 1).join('/');
+    if (depthOf(leaving) > depthOf(path) && depthOf(path) >= 0 && samePath(leaving.slice(0, here.length), here) && ui.marks.has(key)) requestAnimationFrame(() => requestAnimationFrame(() => ui.marks.get(key).focus({ preventScroll: true })));
     else ui.focusPlace(path);
   }
   leaving = null; land();
@@ -123,6 +152,7 @@ function settle(key, el, p, r) {
 }
 
 function onFrame(where, { depth, section, fit }) {
+  if (isHome(path) && !moving) return;
   ui.showScale(depth, section, fit);
   const here = depthOf(path), under = `${path.join('/')}/`;
   if (here < 0 && !moving) { const c = ui.el.caption, g = where('galaxy'); taken = [[c.offsetLeft, c.offsetTop + 6, c.offsetLeft + c.offsetWidth, innerHeight], ...(g ? [[g.x - 44, g.y - 16, g.x + 44, g.y + 52]] : [])]; }
@@ -145,25 +175,37 @@ function onFrame(where, { depth, section, fit }) {
 }
 
 const onPanel = (e) => [ui.panel, ui.el.caption, ui.menu.tale].some((p) => p?.contains(e.target) && p.scrollHeight > p.clientHeight + 2);
+// 從首頁進來的地方，往外拉夠了就直接回首頁，不會一路衝到宇宙去
+function zoom(d, x, y) {
+  if (!base.length && depthOf(path) === 1) {
+    const now = performance.now();
+    if (now - pulledAt > 260 && !moving) pulled = 0;
+    pulledAt = now; pulled = Math.max(0, pulled - d);
+    if (pulled > 0.4) { pulled = 0; go([]); return; }
+  }
+  scene.zoomBy(d, x, y);
+}
+const inHome = () => plain || isHome(path);
 addEventListener('wheel', (e) => {
-  if (view !== 'map' || !scene) return;
+  if (!scene || ui.el.drawer.contains(e.target)) return;
+  if (inHome()) { if (moving) e.preventDefault(); return; }
   if (!e.ctrlKey && onPanel(e)) return;
   e.preventDefault();
   const d = -e.deltaY * (e.deltaMode === 1 ? 18 : 1) * (e.ctrlKey ? 0.01 : 0.0014);
   if (ui.menu.inMap) { ui.menu.wheel(d); return; }
   if (reduced) return;
-  scene.zoomBy(Math.max(-0.2, Math.min(0.2, d)), e.clientX, e.clientY);
+  zoom(Math.max(-0.2, Math.min(0.2, d)), e.clientX, e.clientY);
 }, { passive: false });
 
 let pinch = 0;
 const spread = (a) => Math.hypot(a[0].clientX - a[1].clientX, a[0].clientY - a[1].clientY);
-addEventListener('touchstart', (e) => { pinch = e.touches.length === 2 && view === 'map' && scene && !ui.menu.inMap ? spread(e.touches) : 0; }, { passive: true });
+addEventListener('touchstart', (e) => { pinch = e.touches.length === 2 && !inHome() && scene && !ui.menu.inMap ? spread(e.touches) : 0; }, { passive: true });
 addEventListener('touchmove', (e) => {
-  if (!pinch || e.touches.length !== 2) return;
+  if (!pinch || e.touches.length !== 2 || inHome()) return;
   if (e.cancelable) e.preventDefault();
   const now = spread(e.touches);
   if (reduced || Math.abs(now - pinch) < 1) return;
-  scene.zoomBy(Math.log(now / pinch) * 1.15, (e.touches[0].clientX + e.touches[1].clientX) / 2, (e.touches[0].clientY + e.touches[1].clientY) / 2);
+  zoom(Math.log(now / pinch) * 1.15, (e.touches[0].clientX + e.touches[1].clientX) / 2, (e.touches[0].clientY + e.touches[1].clientY) / 2);
   pinch = now;
 }, { passive: false });
 
@@ -171,31 +213,31 @@ const typing = (e) => e.target instanceof Element && !!e.target.closest('input:n
 addEventListener('keydown', (e) => {
   if (typing(e)) return;
   byKeyboard = true;
-  if (view !== 'map' || !scene || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (inHome() || !scene || e.ctrlKey || e.metaKey || e.altKey) return;
   if ((e.key === 'Escape' || e.key === '-') && ui.menu.open && !moving && ui.menu.leave()) return;
-  if (e.key === 'Escape' && path.length && path[0] !== UNIVERSE[0]) go(parentPath(path));
-  if (e.key === '-') go(parentPath(path));
+  if (e.key === 'Escape' && path[0] !== UNIVERSE[0]) go(isMap(path) ? [] : up());
+  if (e.key === '-') go(up());
   if (ui.menu.open && !moving && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { if (!e.repeat) ui.menu.step(e.key === 'ArrowRight' ? 1 : -1); return; }
   if (e.key === ' ' && ui.menu.inMap && !e.target.closest?.('button, a')) { e.preventDefault(); ui.menu.hold(); return; }
   if ((e.key === '+' || e.key === '=') && ui.menu.inMap) { if (!e.repeat) ui.menu.step(1); return; }
-  if (e.key === '+' || e.key === '=') { if (path[0] === UNIVERSE[0]) go([]); else if (ui.panel) ui.el.dive.click(); }
+  if (e.key === '+' || e.key === '=') { if (path[0] === UNIVERSE[0]) go(MAP); else if (ui.panel) ui.el.dive.click(); }
 });
 addEventListener('pointerdown', () => { byKeyboard = false; }, true);
 
-for (const n of ['gesturestart', 'gesturechange']) document.addEventListener(n, (e) => { if (view === 'map') e.preventDefault(); }, { passive: false });
-addEventListener('focusout', () => { if (view === 'map') setTimeout(() => { if (view === 'map' && !typing({ target: document.activeElement })) scrollTo(0, 0); }, 60); });
+for (const n of ['gesturestart', 'gesturechange']) document.addEventListener(n, (e) => { if (!inHome()) e.preventDefault(); }, { passive: false });
+addEventListener('focusout', () => { if (!inHome()) setTimeout(() => { if (!inHome() && !typing({ target: document.activeElement })) scrollTo(0, 0); }, 60); });
 
 ui.el.lang.addEventListener('click', () => { lang = lang === 'zh' ? 'en' : 'zh'; save('lang', lang); render(); });
 ui.el.skip.addEventListener('click', () => scene?.skip());
 ui.el.ask.querySelector('.open').addEventListener('click', () => scene?.begin());
-ui.el.ask.querySelector('.is-later').addEventListener('click', () => go([]));
+ui.el.ask.querySelector('.is-later').addEventListener('click', () => go(base));
 ui.el.dive.addEventListener('click', () => { const next = onward(path); if (next) go(next); else if (reduced) go(UNIVERSE); else scene?.dive(); });
-function setView(next) {
-  const at = ui.reading; if (next === 'map' && at && at !== path[0]) { path = [at]; history.replaceState(null, '', toHash(path)); }
-  view = next; film?.close(true); ui.menu.shut(); scene?.leave();
-  if (view === 'list') { scene?.pause(); render(); ui.scrollList(path); } else if (!scene) { ui.notify(''); lost.length = 0; rebuild(); } else { render(); scrollTo(0, 0); ui.notify(''); scene.jumpTo(path); run(); }
-}
-ui.el.view.addEventListener('click', () => setView(view === 'list' ? 'map' : 'list'));
+ui.el.universe.addEventListener('click', () => {
+  if (!plain) { go(MAP); return; }
+  plain = false; lost.length = 0; ui.notify(''); leaving = null; path = MAP; note(); history.pushState(null, '', toHash(path)); place({ instant: true }); rebuild();
+});
+document.getElementById('name').addEventListener('click', () => home.scrollToSection('top'));
+ui.el.drawer.querySelector('.drawer-jumps').addEventListener('click', (e) => { const to = e.target.closest('button')?.dataset.to; if (to) home.scrollToSection(to); });
 
 const sync = () => { stale = false; scene?.update(sections, content.projects); };
 function show(next, redraw) {
@@ -205,7 +247,7 @@ function show(next, redraw) {
   Object.assign(known, { sections, projectIds: content.projects.map((p) => p.id) });
   const { path: here } = parseHash(toHash(path), known), gone = !samePath(here, path);
   ui.update(content, sections, path);
-  if (redraw) render(); else widths.clear();
+  if (redraw) render(); else { old = true; widths.clear(); }
   if (gone) { stale = true; go(here); } else if (moving) stale = true; else sync();
 }
 async function openEditor() {
@@ -217,19 +259,19 @@ async function openEditor() {
 }
 ui.el.edit.addEventListener('click', () => (canSignIn ? login.start().catch(() => ui.notify('signInFailed')) : openEditor().then((e) => e.toggle(), (e) => { console.warn(e); ui.notify('editorFailed'); })));
 
-function useList(notice, retry = false) {
+function goPlain(notice, retry = false) {
   onPlay(); film?.close(true); ui.menu.shut(); live = false; ui.menu.place({ place: null, want: null, hour: 0 });
-  scene?.dispose(); scene = null; view = 'list'; canMap = retry;
-  render(); ui.notify(notice); ui.scrollList(path);
+  scene?.dispose(); scene = null; plain = true; moving = false; canMap = retry;
+  render(); stay(); ui.notify(notice);
   opening?.close();
-  body.classList.remove('is-loading', 'is-flying');
+  body.classList.add('is-plain'); body.classList.remove('is-loading', 'is-flying');
   body.dataset.state = 'idle';
 }
 function onPlay(state) {
   body.classList.toggle('is-playing', !!state); body.classList.toggle('is-void', state === 'void' || state === 'ask'); ui.el.skip.hidden = state !== 'play'; ui.el.ask.hidden = state !== 'ask';
   if (state === 'ask') ui.el.ask.querySelector('.open').focus({ preventScroll: true });
 }
-const options = () => ({ sections, projects: content.projects, reduced, onFrame, onState, onPlay, quality, told, onGate: () => showFilm(), onTitle: ui.title, onPlace, onSpots: ui.menu.spots, arm: ui.menu.arm, gaze, onLost, onShut: () => ui.notify('mapsFailed'), labels: ui.el.marks });
+const options = () => ({ home, sections, projects: content.projects, reduced, onFrame, onState, onPlay, quality, told, onGate: () => showFilm(), onTitle: ui.title, onPlace, onSpots: ui.menu.spots, arm: ui.menu.arm, gaze, onLost, onShut: () => ui.notify('mapsFailed'), labels: ui.el.marks });
 const lost = [];
 let build = 0;
 function onLost() {
@@ -237,13 +279,13 @@ function onLost() {
   const now = performance.now();
   while (lost.length && now - lost[0] > 60000) lost.shift();
   lost.push(now);
-  if (lost.length > 2) useList('mapLost', true); else if (view === 'map') rebuild();
+  if (lost.length > 2) goPlain('mapLost', true); else rebuild();
 }
 async function rebuild() {
   const mine = ++build;
   opening?.close(); loader.classList.remove('has-genesis'); loader.style.setProperty('--p', 0);
-  view = 'map'; moving = false; leaving = null; stale = false; onPlay();
-  body.classList.add('is-loading'); body.classList.remove('is-flying'); render(); scrollTo(0, 0);
+  plain = false; body.classList.remove('is-plain'); moving = false; leaving = null; stale = false; onPlay();
+  body.classList.add('is-loading'); body.classList.remove('is-flying'); render(); place({ instant: true });
   if (document.hidden) await new Promise((r) => { document.addEventListener('visibilitychange', r, { once: true }); });
   if (mine !== build) return;
   try {
@@ -251,14 +293,14 @@ async function rebuild() {
     scene = (await loadScene).createScene(canvas, options());
     const made = scene; made.setNear(ui.near); render();
     await made.prepare((p) => loader.style.setProperty('--p', p));
-    await made.ready(path);
+    await made.ready(scenePath(path));
     if (mine !== build) return;
-    made.setWide(!!editor?.on); made.update(sections, content.projects); made.jumpTo(path); live = true; run();
+    made.setWide(!!editor?.on); made.update(sections, content.projects); made.jumpTo(scenePath(path)); live = true; run();
     body.classList.remove('is-loading');
-  } catch (e) { if (mine === build) { console.info('3D 沒有接回來，改用列表。', e); useList('mapLost', true); } }
+  } catch (e) { if (mine === build) { console.info('3D 沒有接回來，改用沒有 3D 的首頁。', e); goPlain('mapLost', true); } }
 }
 if (!failed && !told && path[0] === INSIDE[0] && path.length > 1) film.preload();
-if (failed) useList('loadFailed');
+if (failed) goPlain('loadFailed');
 else {
   const mine = build;
   try {
@@ -266,12 +308,12 @@ else {
     const { createScene } = await loadScene;
     opening?.progress(0.15);
     scene = createScene(canvas, options());
-    render();
+    render(); place({ instant: true });
     await scene.prepare((p) => { loader.style.setProperty('--p', p); opening?.progress(0.15 + 0.85 * p); });
-    await scene?.ready(path);
+    await scene?.ready(scenePath(path));
     if (mine === build) await opening?.finish();
     if (mine === build) {
-      scene.jumpTo(path);
+      scene.jumpTo(scenePath(path));
       if (!reduced) scene.intro();
       live = true; run();
       body.classList.remove('is-loading');
@@ -281,6 +323,6 @@ else {
     if (problem) ui.notify(problem); else if (store?.stale) ui.notify('githubFailed');
     if (store?.canEdit && read('draft')) openEditor().then((e) => e.offerDraft(), console.warn);
   } catch (e) {
-    if (mine === build) { console.info('3D 無法啟動，改用列表。', e); if (!document.createElement('canvas').getContext('webgl2') || !(await refresh())) useList('noWebgl'); }
+    if (mine === build) { console.info('3D 無法啟動，改用沒有 3D 的首頁。', e); if (!document.createElement('canvas').getContext('webgl2') || !(await refresh())) goPlain('noWebgl'); }
   }
 }

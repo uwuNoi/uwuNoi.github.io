@@ -12,6 +12,11 @@ export function newId(ids) {
 }
 
 export function catchUp(old, now) {
+  if (old.tagline === undefined && now.tagline) {
+    old.tagline = copy(now.tagline);
+    if (old.name === 'Who am I?') old.name = now.name;
+    for (const s of Array.isArray(old.sections) ? old.sections : []) if (s?.title?.zh && now.sections?.some((n) => n.home === false && n.title?.zh === s.title.zh)) s.home ??= false;
+  }
   for (const k of ['amphoreus', 'unknown']) if (now[k]) old[k] ??= copy(now[k]);
   const a = old.amphoreus;
   for (const k of ['maps', 'heirs']) if (a && now.amphoreus?.[k]) a[k] ??= copy(now.amphoreus[k]);

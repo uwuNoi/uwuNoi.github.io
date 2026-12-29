@@ -22,7 +22,7 @@ function cleanCompare(c) {
   return before && after.length ? { before, after } : null;
 }
 
-const parts = (list) => (Array.isArray(list) ? list : []).map((s) => ({ title: text(s?.title), text: text(s?.text) }));
+const parts = (list) => (Array.isArray(list) ? list : []).map((s) => ({ title: text(s?.title), text: text(s?.text), home: s?.home !== false }));
 const isBox = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const cleanUnknown = (u) => (isBox(u) ? { lead: text(u.lead), sections: parts(u.sections), link: cleanLink(u.link) } : null);
 export const TITAN_GROUPS = ['fate', 'pillars', 'creation', 'calamity'];
@@ -34,6 +34,7 @@ const cleanAmphoreus = (a) => (isBox(a) ? { lead: text(a.lead), sections: parts(
 export function parseSite(raw) {
   return {
     name: typeof raw?.name === 'string' && raw.name.trim() ? raw.name.trim() : 'Menko',
+    tagline: text(raw?.tagline),
     about: text(raw?.about),
     sections: parts(raw?.sections),
     contacts: contactsOf(raw).map((c) => ({ ...c, ...describe(c.url) })),

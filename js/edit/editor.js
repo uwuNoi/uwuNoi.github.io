@@ -1,6 +1,6 @@
 import { cleanContact, describe } from '../contacts.js';
 import { shown } from '../content.js';
-import { brand, h, wordmark } from '../ui.js';
+import { brand, h } from '../ui.js';
 import { catchUp, createDraft } from './draft.js';
 import { shrink } from './image.js';
 import { HEIRS, PLACE_NAMES } from '../scene/tour/names.js';
@@ -39,7 +39,7 @@ export function createEditor({ store, raw, ui, show, go, render, wide, app }) {
     cancelAnimationFrame(frame); frame = 0;
     const panel = ui.panel, top = panel?.scrollTop, f = document.activeElement?.dataset?.f;
     show(draft.raw, redraw);
-    if (redraw) { if (ui.panel && top) ui.panel.scrollTop = top; if (f) [...(ui.panel ?? ui.el.caption).querySelectorAll('[data-f]')].find((el) => el.dataset.f === f)?.focus({ preventScroll: true }); }
+    if (redraw) { if (ui.panel && top) ui.panel.scrollTop = top; if (f) [...(app.path.length ? ui.panel ?? ui.el.caption : document.getElementById('home')).querySelectorAll('[data-f]')].find((el) => el.dataset.f === f)?.focus({ preventScroll: true }); }
     if (said && !said.actions) said = null;
     remember(); status();
   }
@@ -157,9 +157,10 @@ export function createEditor({ store, raw, ui, show, go, render, wide, app }) {
     const all = () => draft.get(null, at) ?? [], put = (list) => draft.set(null, at, list);
     const row = (s, i, list) => {
       const name = read(null, [...at, i, 'title']) || w('emptyPart');
+      const onHome = kind === 'part' && h('label', { class: 'switch' }, h('input', { type: 'checkbox', role: 'switch', checked: s.home !== false, 'aria-label': w('onHomeOf', { name }), 'data-f': `${kind}-${i}-home`, onchange: (e) => { const on = e.target.checked; change(() => draft.set(null, [...at, i, 'home'], on ? undefined : false)); } }), h('span', {}, w('onHome')));
       return h('li', {}, h('div', { class: 'link-top' }, h('span', { class: 'who' }), steps(kind, i, list.length, name, (a, b) => put(swap([...all()], a, b))),
         eraser('drop', () => put(all().filter((_, k) => k !== i)), { class: '', 'aria-label': w('dropOf', { name }), 'data-f': `${kind}-${i}-drop` })),
-        both('h2', null, [...at, i, 'title'], 'partTitle'), both('p', null, [...at, i, 'text'], 'partText', { lines: true }));
+        both('h2', null, [...at, i, 'title'], 'partTitle'), both('p', null, [...at, i, 'text'], 'partText', { lines: true }), onHome);
     };
     const add = () => {
       const list = all(), used = list.map((s) => s.title?.zh), [zh, en] = kind === 'part' && PARTS.find(([t]) => !used.includes(t)) || ['', ''];
@@ -192,6 +193,9 @@ export function createEditor({ store, raw, ui, show, go, render, wide, app }) {
   }
   const lore = (kind, hint, all) => h('details', { class: 'spoiler lore' }, h('summary', {}, w(hint)), h('div', {}, all.map(([k, names]) => [h('h2', {}, names[app.lang === 'en' ? 1 : 0]), both('p', null, ['amphoreus', kind, k], 'partText', { lines: true })])));
   const builder = {
+    hero: ({ setName }) => h('div', { class: 'fields' },
+      field('name', draft.get(null, ['name']) ?? '', (v) => { draft.set(null, ['name'], v); if (v.trim()) setName(v.trim()); }, { maxlength: 40 }),
+      localized('tagline', null, ['tagline']), !draft.contacts().length && adder()),
     panel(key) {
       if (key === 'about') return h('div', { class: 'entry' }, h('h1', { tabindex: '-1' }, ui.nameOf(['about'])),
         (read(null, ['about']) || other(null, ['about']) || !draft.get(null, ['sections'])?.length) && both('p', null, ['about'], 'about', { cls: 'lead', lines: true }),
@@ -222,12 +226,6 @@ export function createEditor({ store, raw, ui, show, go, render, wide, app }) {
         look(id, p), pictures(id), eraser('remove', () => draft.remove(id)));
     },
     caption(path) {
-      if (!path.length) {
-        const name = draft.get(null, ['name']) ?? '', title = h('h1', { tabindex: '-1' }, wordmark(name));
-        return [title, h('div', { class: 'fields' },
-          field('name', name, (v) => { draft.set(null, ['name'], v); title.replaceChildren(wordmark(v.trim())); }, { maxlength: 40 }),
-          adder())];
-      }
       if (path.length > 1 || path[0] !== 'projects') return null;
       const list = app.content.projects, name = (p) => ui.nameOf(['projects', p.id]);
       const step = (p, i, d, key, label) => h('button', { type: 'button', disabled: i + d < 0 || i + d >= list.length, 'aria-label': w(label, { name: name(p) }), 'data-f': `move-${p.id}-${d}`, onclick: () => change(() => draft.move(p.id, d), true) }, w(key));
