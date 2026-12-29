@@ -572,10 +572,10 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
     const raw = (now - last) / 1000; last = now;
     const dt = clamp(raw, 0, 0.066);
     if (mode === 'fly') voyage(dt);
-    // 只在翁法羅斯的近景保留列車窗框和星環的細線。
-    const nearRing = mode !== 'home' && focus[0] === INSIDE[0] && depth < 1.5;
-    if (nearRing !== approaching && !preparing) {
-      approaching = nearRing;
+    // 低畫質只在兩個入口的近景提高取樣，保留環上的刻紋和領地的分界。
+    const closeUp = mode !== 'home' && (focus[0] === INSIDE[0] && depth < 1.5 || focus[0] === 'unknown' && depth > .82);
+    if (closeUp !== approaching && !preparing) {
+      approaching = closeUp;
       if (!paper && tier.pixels < 360000) resize();
     }
     if (mode === 'home') drawHome(dt); else { if (mode === 'map') { advance(dt, performance.now()); if (mode === 'map') spare(dt); } draw(dt); }

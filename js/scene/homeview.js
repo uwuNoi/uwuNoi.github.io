@@ -10,7 +10,7 @@ import { LOOK, createStardust, measureHeading } from './stardust.js';
 import { createDawn } from './dawn.js';
 import { clamp } from './zoom.js';
 
-const FOV = 45, DIST = 14, TAN = Math.tan((FOV / 2) * Math.PI / 180), RING_OPEN = 4.1;
+const FOV = 45, DIST = 14, TAN = Math.tan((FOV / 2) * Math.PI / 180);
 // 開場從這個方向開始：畫面正中央剛好是一顆亮星（桌機是牛郎星），載入時那一顆就是它，js/genesis.js 畫在同一個位置
 const GLIDE = { desk: NIGHT_GLIDE.desk, phone: { yaw: -12, pitch: 4.1, roll: 7, fov: 47 } };
 const DUST = { high: 52000, phone: 16000 };
@@ -150,8 +150,8 @@ export function createHomeView({ renderer, post, home, tier, reduced, systems, m
     }
     flatten(s.group, b.k);
     if (p.world === 'amphoreus') {
-      if (s.clock < 5) s.update({ time, dt: 0, px, depth: 1, rest: true, tall });
-      s.update({ time, dt: clock, px, depth: 1, rest: reduced, tall }); s.place(1, 0, lens);
+      if (s.clock < 5) s.update({ time, dt: 0, px, depth: 1, silhouette: true, rest: true, tall });
+      s.update({ time, dt: clock, px, depth: 1, silhouette: true, rest: reduced, tall }); s.place(1, 0, lens);
       const band = ringSkin.band;
       s.group.updateMatrixWorld(true); return band;
     }
@@ -262,7 +262,7 @@ export function createHomeView({ renderer, post, home, tier, reduced, systems, m
     if (DUST[level]) { await nextFrame(); dust = createStardust({ count: DUST[level], still: reduced }); front.add(dust.points); }
     for (const s of sections) { await nextFrame(); if (dead) return; if (s !== 'unknown' && !systems[s]) makeSystem(s); step(); }
     const ring = systems.amphoreus && find(systems.amphoreus.group, (o) => o.material?.uniforms?.outer);
-    if (ring) { ringSkin = darkRing(ring, RING_OPEN); ringSkin.band = ring; }
+    if (ring) { ringSkin = darkRing(ring); ringSkin.band = ring; }
     const twin = ring && new THREE.Mesh(ring.geometry, ringSkin), made = sections.map((s) => systems[s]?.group).filter(Boolean);
     await compile([...made, planet, twin, front].filter(Boolean).map((o) => renderer.compileAsync(o, lens))); step();
     // 每個世界先畫一次很小的：貼圖和頂點現在就送上去，捲到的時候不會卡

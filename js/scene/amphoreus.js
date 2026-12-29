@@ -1,9 +1,11 @@
 import * as THREE from '../../vendor/three/three.min.js';
 import { NOISE, film, gauss, ink, seeded, smooth } from './glsl.js';
 import { createPoints } from './points.js';
+import { TITANS } from './tour/names.js';
 
 export const RING_END = 10;
-const T = { lock: 1.1, crack: 2.9, burst: 4.1 };
+export const RING_BURST = 4.1, RING_MENDED = 9.65;
+const T = { lock: 1.1, crack: 2.9, burst: RING_BURST };
 const K = 0.00414, TURN = Math.PI * 2, LOOP = 20;
 
 const PATH = [
@@ -26,7 +28,7 @@ const INNER = [0xa2b2b8, 0x9a88b6, 0xa070b8, 0x7f94b8, 0x5aa4b8, 0x4eabba, 0xaeb
 const OUTER = [0xa0a8c8, 0x9c86b8, 0xb862ac, 0xb0508a, 0x54849a, 0x6cb2ba, 0xcccaae, 0xd08a8e, 0xa4a6b0, 0xbab488, 0xb4b692, 0x98a894, 0x7088b4, 0xa4a8c0, 0xb0b0d0, 0xc0a0c4, 0xca9cae, 0xbeac74, 0xa6b688, 0x9cc0b0].map((c) => new THREE.Vector3(...film(c)));
 
 function centreline() {
-  const curve = new THREE.CatmullRomCurve3(PATH.map(([x, y, z]) => new THREE.Vector3(x, y, z).multiplyScalar(K)), true, 'centripetal');
+  const curve = new THREE.CatmullRomCurve3(PATH.map(([x, y, z]) => new THREE.Vector3(x, y, z * 1.72).multiplyScalar(K)), true, 'centripetal');
   const wrap = (u) => ((u % LOOP) + LOOP) % LOOP, z = new THREE.Vector3(0, 0, 1);
   const blend = (i, u) => { const n = Math.floor(u), f = u - n, [o, p, q, r] = [-1, 0, 1, 2].map((k) => PATH[(n + k + LOOP) % LOOP][i]), s = (q - o) / 2, e = (r - p) / 2; return p + s * f + (3 * (q - p) - 2 * s - e) * f * f + (s + e - 2 * (q - p)) * f ** 3; };
   const N = 1600, all = [], raw = Array.from({ length: N }, (_, i) => curve.getPoint(i / N)), soft = raw.map((_, i) => { const p = new THREE.Vector3(); for (let k = -3; k <= 3; k++) p.addScaledVector(raw[(i + k * 11 + N) % N], [0.22, 0.17, 0.13, 0.09][Math.abs(k)]); return p; });
@@ -34,14 +36,14 @@ function centreline() {
     const u = (i / N) * LOOP, v = u < 1 ? u + LOOP : u;
     const p = soft[i % N], t = soft[(i + 2) % N].clone().sub(soft[(i - 2 + N) % N]).normalize(), n = z.clone().cross(t).normalize(), b = t.clone().cross(n).normalize();
     const twist = Math.PI * (smooth(9.1, 10.9, v) + smooth(19.1, 20.9, v)), c = Math.cos(twist), s = Math.sin(twist);
-    const out = n.clone().multiplyScalar(c).addScaledVector(b, s), deep = b.clone().multiplyScalar(c).addScaledVector(n, -s), a = blend(3, u) * K;
-    all.push([p.x, p.y, p.z, out.x, out.y, out.z, deep.x, deep.y, deep.z, a, a * 0.2 + 0.003, blend(4, u)]);
+    const out = n.clone().multiplyScalar(c).addScaledVector(b, s), deep = b.clone().multiplyScalar(c).addScaledVector(n, -s), a = blend(3, u) * K * 1.28;
+    all.push([p.x, p.y, p.z, out.x, out.y, out.z, deep.x, deep.y, deep.z, a, a * 0.27 + 0.004, blend(4, u)]);
   }
   return (u) => { const x = (wrap(u) / LOOP) * N, i = Math.min(N - 1, Math.floor(x)), f = x - i; return all[i].map((v, k) => v + (all[i + 1][k] - v) * f); };
 }
 
 function ribbon(detail, at) {
-  const rnd = seeded(33), around = Math.max(16, Math.round(44 * detail)), along = Math.max(6, Math.round(13 * detail));
+  const rnd = seeded(33), around = Math.max(20, Math.round(44 * detail)), along = Math.max(8, Math.round(13 * detail));
   const data = { position: [], normal: [], look: [], shape: [], pivot: [], move: [], spin: [] }, index = [];
   const cuts = CUTS.map(([u, kind], i) => ({ u, kind, slant: i === CUTS.length - 1 ? null : { by: i < 2 || u === 6.92 ? 0.24 : kind === 'fly' ? 0.09 + rnd() * 0.06 : 0.13, to: i < 2 || u === 6.92 ? 0 : kind === 'fly' ? rnd() * TURN : i % 2 ? 0.3 : Math.PI } }));
   cuts.at(-1).slant = cuts[0].slant;
@@ -116,17 +118,27 @@ const ribbonMaterial = (shared) => new THREE.ShaderMaterial({
   transparent: true, side: THREE.DoubleSide, uniforms: { ...shared, inner: { value: INNER }, outer: { value: OUTER }, small: { value: 0 }, head: { value: -9 }, gleam: { value: 0 } },
   vertexShader: `attribute vec4 look, pivot, move, spin; attribute vec2 shape; uniform float t, idle; varying vec4 vLook; varying vec2 vShape; varying vec3 vP, vN, vV; varying float vHot;
     vec3 turn(vec3 v, vec3 k, float a){ float c = cos(a), s = sin(a); return v*c + cross(k,v)*s + k*dot(k,v)*(1.-c); }
-    void main(){ float k = max(0., t-${T.burst.toFixed(2)}-pivot.w), go = 1.-exp(-k*1.5), free = step(.15,length(move.xyz)), shard = step(1.5,shape.x);
-      float a = spin.w*mix(1.-exp(-k*.9), exp(-k*.85), shard) + free*min(k,1.)*(.1+.16*shard)*sin(idle*.42+pivot.x*9.)*(1.-.75*shard);
-      float size = 1.-smoothstep(.7,3.4,k*move.w); vec3 p = turn((position-pivot.xyz)*size, spin.xyz, a) + pivot.xyz + move.xyz*(go + .05*min(k,6.)*free) + vec3(sin(idle*.31+pivot.y*7.)*.5,sin(idle*.5+pivot.y*11.),0.)*min(k,1.)*.018*free;
+    void main(){
+      // 先沿切面飛散，再從斷口的兩端逐片扣回，最後每個頂點回到原座標。
+      float age = max(0., t-${T.burst.toFixed(2)}-pivot.w);
+      // 每塊晶片以自己的中心決定歸位順序，不拉伸邊緣。
+      float order = 1.-smoothstep(.08,.72,length(pivot.xy-vec2(1.4,.50)));
+      float back = smoothstep(5.85,${RING_MENDED - 1},t-order);
+      float k = age*(1.-back), go = (1.-exp(-age*1.5))*(1.-back), free = step(.15,length(move.xyz)), shard = step(1.5,shape.x);
+      float a = spin.w*mix((1.-exp(-age*.9))*(1.-back), exp(-age*.85), shard) + free*min(k,1.)*.12*sin(idle*.42+pivot.x*9.);
+      float scale = 1.-smoothstep(.65,3.7,age*move.w)*(1.-back);
+      scale *= mix(1.,smoothstep(.0,.26,age)*(1.-back),shard);
+      vec3 p = turn((position-pivot.xyz)*scale, spin.xyz, a) + pivot.xyz;
+      p += move.xyz*(go + .05*min(k,6.)*free);
+      p += vec3(sin(idle*.31+pivot.y*7.)*.5,sin(idle*.5+pivot.y*11.),0.)*min(k,1.)*.018*free;
       float strain = smoothstep(${T.crack.toFixed(2)},${T.burst.toFixed(2)},t)*step(t,${T.burst.toFixed(2)})*free; p += (move.xyz*.02 + vec3(sin(t*71.+pivot.x*50.),cos(t*83.+pivot.y*50.),0.)*.0035)*strain*strain;
-      vLook = look; vShape = shape; vP = position; vHot = exp(-k*2.6); vN = normalize(mat3(modelMatrix)*turn(normal, spin.xyz, a)); vec4 w = modelMatrix*vec4(p,1.); vV = cameraPosition-w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+      vLook = look; vShape = shape; vP = position; vHot = exp(-age*2.6) + smoothstep(.66,.95,back)*(1.-smoothstep(.95,1.,back)); vN = normalize(mat3(modelMatrix)*turn(normal, spin.xyz, a)); vec4 w = modelMatrix*vec4(p,1.); vV = cameraPosition-w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
   fragmentShader: `varying vec4 vLook; varying vec2 vShape; varying vec3 vP, vN, vV; varying float vHot; uniform float t, time, fade, small, head, gleam; uniform vec3 inner[${LOOP}], outer[${LOOP}]; ${NOISE}
     vec3 tone(float u, float k){ u = mod(u, ${LOOP}.); int i = min(int(u), 19), j = (i+1) % ${LOOP}; float f = smoothstep(0.,1.,fract(u)); return mix(mix(inner[i],inner[j],f), mix(outer[i],outer[j],f), k); }
     float split(vec2 q){ vec2 i = floor(q), f = fract(q); float a = 9., b = 9.; for (int y=-1;y<=1;y++) for (int x=-1;x<=1;x++) { vec2 g = vec2(float(x),float(y)); float h = hash2(i+g); vec2 d = g+vec2(h,fract(h*57.3))-f; float l = dot(d,d); if (l < a) { b = a; a = l; } else if (l < b) b = l; } return sqrt(b)-sqrt(a); }
     vec3 room(vec3 r){ float a = r.x*1.7+r.y*2.6, b = r.y*2.2-r.x*1.2; return vec3(.75,.88,1.)*exp(-sq((a-.7)*5.))*.7 + vec3(.2,.55,1.)*exp(-sq((b+.9)*3.4))*.25 + vec3(1.,.6,.85)*exp(-sq((a+1.3)*5.))*.25; }
     void main(){
-      if (vShape.x > .5 ? t < ${T.burst.toFixed(2)} : gl_FrontFacing) discard;
+      if (vShape.x > .5 ? (t < ${T.burst.toFixed(2)} || t >= ${RING_MENDED}) : gl_FrontFacing) discard;
       vec3 N = normalize(vN), V = normalize(vV); if (dot(N,V) < 0.) N = -N;
       float nv = clamp(dot(N,V),0.,1.), rim = 1.-nv, u = vLook.x, side = clamp(vLook.y,-1.,1.), line = side-vLook.w, hot = clamp(vHot,0.,1.);
       vec3 sky = room(reflect(-V,N));
@@ -155,9 +167,23 @@ const ribbonMaterial = (shared) => new THREE.ShaderMaterial({
       c = c*(.69 + .23*nv) + icy*glass*(.11+.24*gleaming)*sheen;
       c += spectral*(.21+.26*rim) + vec3(.64,.9,1.)*reflection*.78;
       c += prism*(.14+.68*gleaming)*exp(-sq((abs(side)-.78)*32.));
+      // 玻璃內側是流動的星河，外側靠兩道薄金邊描出轉折。顏色跟著曲面走。
+      float phase = u*1.256637 + time*.26;
+      float vein = side + .27*sin(phase+side*1.5)+.22*(fold-.5);
+      float current = exp(-sq(vein*3.4))*(.4+.75*silk);
+      float ripple = .5+.5*sin(vein*33.+phase*2.+silk*7.);
+      vec3 lapis = mix(vec3(.007,.019,.17),vec3(.10,.018,.29),.5+.5*sin(phase*.5+side));
+      vec3 pearl = mix(vec3(.025,.52,.98),vec3(1.08,.19,.47),.5+.5*cos(phase*.5+side*1.4));
+      vec3 river = lapis + pearl*(.13+current*(.42+.49*ripple)) + vec3(.3,.62,.94)*pow(sheen,3.)*.35;
+      float gilt = abs(abs(side)-.927);
+      float stroke = 1.-smoothstep(.01,.026+min(.06,fwidth(side)),gilt);
+      vec3 trim = mix(vec3(.65,.31,.095),vec3(2.85,1.67,.6),.5+.5*sin(phase*1.5+side+time*.5));
+      c = mix(c, river, .67-.17*glass) + prism*(bevel*.35+seam*.25) + spectral*.29;
+      c += trim*stroke*.82 + vec3(.25,.69,1.45)*pow(rim,3.)*.52;
+      c += vec3(.9,1.,1.28)*(.4*reflection + star*.95*(.72+.28*sin(5.*phase)));
       float run = exp(-sq((mod(u,10.)-head)*1.5)) + (1.-smoothstep(0.,3.6,head-mod(u,10.)))*step(mod(u,10.),head)*.22; c += (c*1.9 + ${ink(0xa8d8ff)}*.35)*run*gleam;
-      float web = exp(-max(vShape.y,0.)*85.), broken = step(${T.burst.toFixed(2)},t), solid = .97;
-      if (broken < .5 && t > ${T.crack.toFixed(2)} && u > 2.2 && u < 7.2) {
+      float web = exp(-max(vShape.y,0.)*85.), broken = step(${T.burst.toFixed(2)},t)*(1.-smoothstep(8.5,${RING_MENDED},t)), solid = .97;
+      if (t < ${T.burst.toFixed(2)} && t > ${T.crack.toFixed(2)} && u > 2.2 && u < 7.2) {
         float grown = (t-${T.crack.toFixed(2)})/${(T.burst - T.crack).toFixed(2)}, here = smoothstep(0.,.5,grown*3.-abs(u-4.75)), edge = split(vec2(u*3.6,side*1.7+vLook.z*1.5)+(silk-.5)*.5);
         float crack = max(exp(-edge*26.), web*.8)*here; c = mix(c, ${ink(0x0a1030)}, crack*.35) + ${ink(0x9feaff)}*crack*(.35+1.3*grown*grown)*(.75+.25*sin(t*31.+u*7.));
       }
@@ -170,7 +196,7 @@ const ribbonMaterial = (shared) => new THREE.ShaderMaterial({
         c += spectral*.32 + icy*(rim*.21+.08) + vec3(.25,.66,1.24)*web*(.42+hot*.76) + vec3(.34,.63,1.)*reflection*2.;
       }
       float near = dot(vP.xy,vP.xy); c += vec3(.75,1.,.8)*(.0055/(near+.012))*(.4+.6*nv); solid *= mix(1., .55, exp(-near*26.));
-      solid *= 1.-.45*(1.-smoothstep(-1.,-.72,side))*(1.-step(.5,vShape.x));
+      solid *= 1.-.26*(1.-smoothstep(-1.,-.72,side))*(1.-step(.5,vShape.x));
       c = mix(c, c*1.7 + tone(u,.5)*.5, small);
       gl_FragColor = vec4(min(c,vec3(20.)), fade*mix(solid,1.,small)); }`,
 });
@@ -205,7 +231,8 @@ const SPACE = `varying vec2 red, pale, warm; uniform float time, fade, whole; ${
     for (int i = 0; i < 5; i++) { float k = float(i), up = fract(.13+k*.217+time*.006)*3.4-1.7; c += ${ink(0x3c3634)}*disc(vec2(.24-.05*k*sin(k*2.1),up),vec2(.036+.01*sin(k*3.)),.3)*.7*(1.-smoothstep(1.3,1.7,abs(up))); }
     gl_FragColor = vec4(c, fade*.94); }`;
 
-const DIAL = `uniform float t, time, fade, on, blaze, sweep; ${NOISE}
+const DIAL = `uniform float t, time, fade, on, blaze, sweep, stamped;
+  uniform sampler2D crests; ${NOISE}
   const float Q = 1.5707963;
   float band(float d, float w){ float e = fwidth(d)+1e-5; return 1.-smoothstep(w-e*.5,w+e*.5,abs(d)); }
   float cut(float d){ float e = fwidth(d)+1e-5; return 1.-smoothstep(-e*.5,e*.5,d); }
@@ -227,7 +254,7 @@ const DIAL = `uniform float t, time, fade, on, blaze, sweep; ${NOISE}
     float turn = a+time*.05, drawn = step(abs(mod(turn,6.2831853)-3.1415927), 3.15*on);
     c += ${ink(0x9aaee8)}*band(r-.89,.0042)*drawn*(.35+1.5*smoothstep(.45,.75,noise(vec2(a*44.,time*.5)))*smoothstep(.25,.6,noise(vec2(a*5.+time*.2,7.)))+lit*.4);
     float dq = (fract(turn/Q+.5)-.5)*Q; c += ${ink(0x848fbe)}*cut(length(vec2(dq*.89,r-.89))-.0275)*smoothstep(.2,.5,on)*(.75+.6*lit);
-    float mark = abs(r-1.07); if (mark < .04) { float k = a/6.2831853*52., id = floor(k+.5), d = (fract(k+.5)-.5)/52.*6.2831853*r, g = hash2(vec2(id,4.)); c += ${ink(0xe4dcc8)}*band(d,.0058)*band(r-1.07,.021)*(.2+.62*g*(.6+.4*sin(time*1.6+g*40.))+lit*.35)*step(abs(id)/26., on*1.05); }
+    float mark = abs(r-1.07); if (mark < .04) { float k = a/6.2831853*72., id = floor(k+.5), d = (fract(k+.5)-.5)/72.*6.2831853*r, g = hash2(vec2(id,4.)); c += ${ink(0xe4dcc8)}*band(d,.0058)*band(r-1.07,.021)*(.2+.62*g*(.6+.4*sin(time*1.6+g*40.))+lit*.35)*step(abs(id)/36., on*1.05); }
     float aq = abs((fract(a/Q+.5)-.5)*Q), metal = band(r-1.202,.031)*cut((aq-.625*smoothstep(.1,.9,on))*r);
     float tall = mix(.09,.165,step(abs(p.x),abs(p.y)))*smoothstep(.5,1.,on)+.001; metal = max(metal, cut(aq*r-.034*(1.-(r-1.225)/tall))*step(1.222,r)*step(r,1.225+tall)*step(.5,on));
     vec2 e = vec2(abs(p.x)+abs(p.y), abs(abs(p.x)-abs(p.y)))*.70710678; float node = abs(e.x-1.113)+e.y; metal = max(metal*step(.115,node), cut(node-.108)*(1.-cut(node-.06))*smoothstep(.25,.5,on));
@@ -246,6 +273,21 @@ const DIAL = `uniform float t, time, fade, on, blaze, sweep; ${NOISE}
       gold = mix(gold, mix(${ink(0xd2b48c)}, ${ink(0xf2de9c)}, clamp(patchy*.8+.3*grain,0.,1.))*(.72+1.1*smoothstep(.5,.74,grain)), clamp(lit,0.,1.))*(1.+max(0.,lit-1.)) + vec3(3.,2.4,1.3)*front;
       c += gold*(metal + thin*.96);
     }
+    // 十二個凹入的琺瑯座與金屬環共用極座標。紋章保持朝向外緣。
+    float sector = a*3./Q;
+    float delta = (fract(sector+.5)-.5)*Q/3.;
+    vec2 local = vec2(r*sin(delta), r*cos(delta)-1.08);
+    float radius = length(local);
+    float emboss = stamped*smoothstep(.42,.87,on);
+    float cell = mod(floor(sector+.5),12.);
+    vec2 tile = vec2(mod(cell,4.),floor(cell/4.));
+    vec2 uv = (tile + .5 + clamp(local*vec2(6.1,-6.1),vec2(-.49),vec2(.49)))/vec2(4.,3.);
+    float symbol = texture2D(crests,uv).a;
+    vec3 gold = mix(vec3(.58,.26,.07),vec3(1.86,1.34,.52),.5+.5*cos(a*3.+time*.39));
+    float socket = cut(radius-.085);
+    vec3 bed = mix(vec3(.007,.014,.048),vec3(.025,.075,.16),.5+.5*sin(a*4.));
+    c = mix(c,bed+gold*symbol*(1.55+.8*lit+2.*front),emboss*socket);
+    c += gold*emboss*(band(radius-.083,.0045)+.44*band(radius-.092,.0017));
     gl_FragColor = vec4(c*fade,1.); }`;
 
 // 透視下保留圓盤的厚度。每塊黃銅刻面都有自己的法線，鏡頭轉動時沿邊反光。
@@ -313,8 +355,9 @@ function astrolabe(uniforms) {
         float sun = max(0.,dot(N,L)), rim = 1.-clamp(dot(N,V),0.,1.);
         float gloss = pow(max(0.,dot(reflect(-V,N),L)),18.);
         float gleam = pow(.5+.5*cos(3.*a-time*.72),14.);
-        vec3 alloy = mix(vec3(.19,.055,.013),vec3(1.25,.70,.22),sun);
-        vec3 c = alloy*(id > .5 ? 1.2 : .46) + vec3(1.,.85,.51)*(gloss*2.3+rim*rim*.6+gleam*.52);
+        float reflection = pow(.5+.5*cos(a*8.+time*.51+4.*N.x),5.);
+        vec3 alloy = mix(vec3(.072,.021,.007),vec3(.92,.46,.12),.11+.67*sun+reflection*.39);
+        vec3 c = alloy*(id > .5 ? 1.2 : .46) + vec3(1.,.85,.51)*(gloss*2.2+rim*rim*.8+gleam*.67+reflection*.18);
         if (id > 1.5) c = mix(vec3(.007,.024,.13),vec3(.21,.69,1.25),sun)+vec3(.38,.9,1.2)*(gloss+gleam*.76);
         c += vec3(1.,.76,.42)*(blaze*(id > 1.5 ? .035 : .21)+chase*1.9);
         gl_FragColor = vec4(c,fade*arrive);
@@ -354,7 +397,7 @@ function dust(count, at) {
       v[i * 4 + 3] *= .12;
     }
     return { pos: [0, 1, 2].map((k) => f[k] + f[3 + k] * Math.cos(a) * f[9] + f[6 + k] * Math.sin(a) * f[10]), size: 0.008 + 0.02 * rnd() ** 4, tint: tones[Math.floor(rnd() * 5)].map((c) => c * b) };
-  }, { max: 14, grow: 1, uniforms: { t: { value: 0 } }, extraHead: 'attribute vec4 v; uniform float t;', extraVert: `float k = max(0., t-${T.burst.toFixed(2)}-v.w*.1); pos += v.xyz*(1.-exp(-k*1.3)) + vec3(sin(uTime*.4+v.w*40.),cos(uTime*.33+v.w*70.),0.)*.02*min(k,1.); s *= step(1e-4,k)*(v.w < .14 ? .75+.25*sin(uTime*2.+v.w*190.) : 1.-smoothstep(1.2,2.6+v.w*2.,k)); col *= 1.+3.*exp(-k*2.4);` });
+  }, { max: 14, grow: 1, uniforms: { t: { value: 0 } }, extraHead: 'attribute vec4 v; uniform float t;', extraVert: `float k = max(0., t-${T.burst.toFixed(2)}-v.w*.1); pos += v.xyz*(1.-exp(-k*1.3)) + vec3(sin(uTime*.4+v.w*40.),cos(uTime*.33+v.w*70.),0.)*.02*min(k,1.); s *= (1.-smoothstep(7.9,${RING_MENDED},t))*step(1e-4,k)*(v.w < .14 ? .75+.25*sin(uTime*2.+v.w*190.) : 1.-smoothstep(1.2,2.6+v.w*2.,k)); col *= 1.+3.*exp(-k*2.4);` });
   points.geometry.setAttribute('v', new THREE.BufferAttribute(v, 4));
   return points;
 }
@@ -374,7 +417,7 @@ function sparks(count) {
   const points = createPoints(count, (i) => {
     const a = rnd() * TURN, q = Math.abs(((a / (TURN / 4) + 0.5) % 1) - 0.5) * (TURN / 4), rod = q > 0.64; seat.set([a, rod ? 1.1 + rnd() * 0.5 : 1.2 + (rnd() - 0.5) * 0.06, 0.05 + 0.42 * rnd() ** 2, rnd()], i * 4);
     return { pos: [0, 0, 0], size: 0.009 + 0.02 * rnd() ** 4, tint: tones[Math.floor(rnd() * 3)].map((c) => c * (0.6 + rnd())) };
-  }, { max: 14, grow: 1, uniforms: { t: { value: 0 } }, extraHead: 'attribute vec4 seat; uniform float t;', extraVert: `float way = min(seat.x, 6.2831853-seat.x)/3.1415927, k = max(0., t-${T.lock.toFixed(2)}-way*.55-seat.w*.25), life = 1.-smoothstep(.5+seat.w*.6,1.1+seat.w*1.3,k), far = seat.y+seat.z*(1.-exp(-k*2.6)), a0 = seat.x+(seat.w-.5)*.12*k; pos = vec3(sin(a0)*far, cos(a0)*far-.05*k*k, .02+seat.w*.12); s *= step(1e-4,k)*life; col *= (1.2+2.4*exp(-k*5.))*(.7+.3*sin(uTime*14.+seat.w*90.));` });
+  }, { max: 14, grow: 1, uniforms: { t: { value: 0 } }, extraHead: 'attribute vec4 seat; uniform float t;', extraVert: `float way = min(seat.x, 6.2831853-seat.x)/3.1415927, k = max(0., t-${T.lock.toFixed(2)}-way*.55-seat.w*.25), life = 1.-smoothstep(.5+seat.w*.6,1.1+seat.w*1.3,k), far = seat.y+seat.z*(1.-exp(-k*2.6)), a0 = seat.x+(seat.w-.5)*.12*k; pos = vec3(sin(a0)*far, cos(a0)*far-.05*k*k, .02+seat.w*.12); s *= (1.-smoothstep(7.9,${RING_MENDED},t))*step(1e-4,k)*life; col *= (1.2+2.4*exp(-k*5.))*(.7+.3*sin(uTime*14.+seat.w*90.));` });
   points.geometry.setAttribute('seat', new THREE.BufferAttribute(seat, 4));
   return points;
 }
@@ -389,12 +432,29 @@ function stream(count) {
       void main(){ float s = fract(seat.x+uTime*.011+rush*.05), x = s*2.-1.; vec2 along = normalize(vec2(1.,.72+.36*cos(x*2.4))); float wide = .1+.2*noise(vec2(s*5.,1.)), clump = noise(vec2(s*7.-uTime*.09,4.));
         vec3 pos = vec3(x*2.5-.2, x*2.12+.3*sin(x*3.1+.6)+.05, .05+seat.z*.12); pos.xy += vec2(-along.y,along.x)*(seat.y*wide+.02*sin(uTime*.6+seat.w*40.));
         vec4 mv = modelViewMatrix*vec4(pos,1.); float size = (.017+.022*seat.z*seat.z*seat.z)*uPx*length(modelMatrix[0].xyz)/max(.05,-mv.z); gl_PointSize = clamp(size,2.,18.); vThin = clamp(size/3.4,.35,1.);
-        vTilt = atan(along.y,along.x)+(seat.w-.5)*.7; vLight = uFade*vThin*smoothstep(.36,.68,clump)*smoothstep(0.,.08,s)*smoothstep(1.,.92,s)*smoothstep(2.05,1.5,pos.x)*(.35+.65*sin(uTime*(1.4+seat.w*2.)+seat.w*70.))*(.35+seat.w*seat.w); gl_Position = projectionMatrix*mv; }`,
+        vTilt = atan(along.y,along.x)+(seat.w-.5)*.7; vLight = uFade*vThin*smoothstep(.36,.68,clump)*smoothstep(0.,.08,s)*(1.-smoothstep(.92,1.,s))*(1.-smoothstep(1.5,2.05,pos.x))*(.35+.65*sin(uTime*(1.4+seat.w*2.)+seat.w*70.))*(.35+seat.w*seat.w); gl_Position = projectionMatrix*mv; }`,
     fragmentShader: `varying float vLight, vTilt, vThin; void main(){ vec2 q = gl_PointCoord-.5; q.y = -q.y; float c = cos(vTilt), s = sin(vTilt); q = vec2(q.x*c+q.y*s, q.y*c-q.x*s); float a = exp(-q.x*q.x*26.-q.y*q.y*mix(60.,420.,clamp(vThin,0.,1.)))-.004; if (a <= 0. || vLight <= 0.) discard; gl_FragColor = vec4(vec3(1.6,1.46,1.14)*a*vLight*1.6,1.); }`,
   }));
   points.frustumCulled = false;
   points.geometry.setAttribute('seat', new THREE.BufferAttribute(seat, 4));
   return points;
+}
+
+// 同一組站內泰坦印記也用於地圖與書頁。只在靠近時載入，一次畫到一張紋理。
+function crestTexture(paths) {
+  const canvas = document.createElement('canvas');
+  const tile = 128;
+  canvas.width = 4 * tile; canvas.height = 3 * tile;
+  const ctx = canvas.getContext('2d');
+  if (!ctx || !window.Path2D) return null;
+  ctx.fillStyle = '#fff';
+  TITANS.forEach((titan, i) => {
+    ctx.setTransform(.52, 0, 0, .52, (i % 4 + .5) * tile - 52, (Math.floor(i / 4) + .5) * tile - 52);
+    ctx.fill(new Path2D(paths[titan]));
+  });
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.flipY = false;
+  return texture;
 }
 
 const spring = (x) => (x <= 0 ? 0 : 1 - Math.exp(-6 * x) * Math.cos(10 * x));
@@ -403,26 +463,36 @@ export function createAmphoreus({ ring }) {
   const group = new THREE.Group(), shared = { t: { value: 0 }, idle: { value: 0 }, time: { value: 0 }, fade: { value: 1 } }, near = { value: 0 }, value = (v) => ({ value: v }), line = centreline();
   const band = new THREE.Mesh(ribbon(ring, line), ribbonMaterial(shared));
   const space = quad(1, { time: shared.time, fade: near, whole: value(1) }, SPACE, COVER, { blending: THREE.NormalBlending, depthTest: false });
-  const dial = quad(1.74, { t: shared.t, time: shared.time, fade: near, on: value(0), blaze: value(0), sweep: value(0) }, DIAL);
+  const dial = quad(1.74, { t: shared.t, time: shared.time, fade: near, on: value(0), blaze: value(0), sweep: value(0), crests: value(null), stamped: value(0) }, DIAL);
   const crown = astrolabe(dial.material.uniforms);
   const star = quad(1.95, { t: shared.t, time: shared.time, fade: near, power: value(1), wisp: value(1), fly: value(1), flecks: value(FLECKS.map((f) => new THREE.Vector4(...f.slice(0, 4)))), warm: value(FLECKS.map((f) => f[4])) }, STAR, FACING, { depthTest: false });
   const bits = dust(Math.round(115 + 620 * ring), line), gold = stream(Math.round(300 + 4200 * ring)), float = motes(Math.round(12 + 12 * ring)), spray = sparks(Math.round(60 + 640 * ring));
   dial.position.z = -0.16; band.frustumCulled = false;
   [space, dial, crown, float, gold, band, star, spray, bits].forEach((o, i) => { o.renderOrder = i - 1; group.add(o); });
   const facing = new THREE.Quaternion(), far = [space, dial, crown, star, gold, float], points = [bits, gold, float, spray];
-  let clock = 0, idle = 0, lit = 0;
+  let clock = 0, idle = 0, lit = 0, asked = false, disposed = false;
+  const marks = dial.material.uniforms;
+  function stamp() {
+    asked = true;
+    import('../emblems.js').then(({ EMBLEMS }) => {
+      if (disposed) return;
+      marks.crests.value = crestTexture(EMBLEMS);
+      marks.stamped.value = marks.crests.value ? 1 : 0;
+    }).catch(() => {}); // 載不到印記時仍有原來的刻度。
+  }
   return {
     group, planets: [], reach: 1.7,
     get clock() { return clock; },
     sync() {},
-    dispose() { group.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); },
+    dispose() { disposed = true; marks.crests.value?.dispose(); group.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); },
     place(fade, small, camera) {
       shared.fade.value = fade; band.visible = fade > 0.01;
       band.material.uniforms.small.value = small;
       group.quaternion.identity().slerp(facing.copy(camera.quaternion), small);
     },
     // at：飛過來和飛回去的路上由 js/scene/flight.js 指定動畫播到哪一秒；平常不給
-    update({ time, dt, px, depth, rest, tall, touch, at }) {
+    update({ time, dt, px, depth, rest, tall, touch, at, silhouette = false }) {
+      if (!asked && depth > .35 && !silhouette) stamp();
       if (rest) { clock = RING_END; idle = 0; } else if (depth < 0.35) { clock = 0; idle = 0; } else if (depth > 0.94) { if (clock < RING_END) clock = Math.min(RING_END, clock + dt); idle += dt; }
       if (at !== undefined) { clock = at; if (!at) idle = 0; }
       const t = clock, after = Math.max(0, t - T.burst), hit = t > T.burst && !rest, on = near.value > 0.002, locked = spring(t - T.lock), calm = smooth(0.4, 2.6, after);
@@ -439,8 +509,8 @@ export function createAmphoreus({ ring }) {
       s.fly.value = rest ? 1 : spring((t - T.lock) * 0.55); s.wisp.value = (tall ? 0.86 : 1) * (rest ? 1 : 0.2 + 0.8 * smooth(T.lock - 0.2, T.lock + 1.5, t));
       const lap = t > T.lock && t < T.crack ? (t - T.lock) / (T.crack - T.lock) : -1, stroll = hit && t >= RING_END ? ((idle % 9) / 4) : -1;
       b.head.value = lap >= 0 ? -1.5 + 13 * lap : stroll >= 0 && stroll < 1 ? -1.5 + 13 * stroll : -20; b.gleam.value = lap >= 0 ? 1 : 0.4;
-      space.material.uniforms.whole.value = rest ? 0 : 1 - smooth(0, 0.8, after); gold.material.uniforms.rush.value = rest ? 0 : smooth(0, T.lock + 1.4, t) * 3 + (1 - Math.exp(-after * 1.4)) * 2;
-      for (const o of far) o.visible = on; bits.visible = on && t > T.burst; spray.visible = on && !rest && t > T.lock && t < T.lock + 4;
+      space.material.uniforms.whole.value = rest ? 1 : 1 - smooth(0, 0.8, after) + smooth(8.1, RING_MENDED, t); gold.material.uniforms.rush.value = rest ? 0 : smooth(0, T.lock + 1.4, t) * 3 + (1 - Math.exp(-after * 1.4)) * 2;
+      for (const o of far) o.visible = on; bits.visible = on && t > T.burst && t < RING_MENDED; spray.visible = on && !rest && t > T.lock && t < T.lock + 4;
       for (const o of points) { const u = o.material.uniforms; u.uPx.value = px; u.uTime.value = time; u.uFade.value = near.value; if (u.t) u.t.value = t; }
       const strain = hit || rest ? 0 : smooth(T.crack, T.burst, t) ** 2 * 0.12;
       return { flash: hit ? 0.32 * Math.exp(-after * 7) : 0.07 * flare, shock: hit && after < 1.4 ? [after * 0.95, 0.6 * Math.exp(-after * 2.4)] : flare > 0.02 && t < T.crack ? [(t - T.lock) * 0.62, 0.22 * flare] : [0, 0], shake: hit ? [Math.sin(t * 67) * 0.4 * Math.exp(-after * 4), Math.sin(t * 53 + 1) * 0.4 * Math.exp(-after * 4)] : [Math.sin(t * 91) * strain, Math.cos(t * 79) * strain], dim: 1 - 0.6 * wide, glow: 0.2 - 0.155 * wide };

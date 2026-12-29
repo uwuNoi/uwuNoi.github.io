@@ -1,6 +1,7 @@
 // 首頁最後那兩個地方的剪影。形狀和動作來自原本的物件（用它自己的頂點程式和同一組參數），只換掉表面：
 // 近乎全黑，朝著光的那一側有一點點邊。實體直接畫進場景，所以會照實擋住後面的銀河。
 import * as THREE from '../../vendor/three/three.min.js';
+import { RING_BURST, RING_MENDED } from './amphoreus.js';
 import { NOISE } from './glsl.js';
 
 const EDGE = 'vec3 edge(vec3 N, vec3 V, float k, float up){ return tint*pow(1.-clamp(dot(N,V),0.,1.), k)*smoothstep(-.05,.85,dot(N,sun))*up; }';
@@ -13,13 +14,13 @@ const RIM = `uniform float lift; uniform vec3 tint, sun; uniform vec2 glint; ${E
       + rim*lift*(brink*(.19+.42*smoothstep(-.4,.9,dot(N,sun))+.74*g)+ridge*(.021+.15*g)+pow(f,3.)*(.13+.36*g)); }`;
 const looks = (tint) => ({ tint: { value: new THREE.Vector3(...tint) }, sun: { value: new THREE.Vector3(-0.72, 0.6, 0.12).normalize() }, lift: { value: 1 } });
 
-// 環：頂點程式照原本的，碎片怎麼飄，剪影就怎麼飄。burst 是原本那段動畫裡環碎開的時間
-export function darkRing(band, burst) {
+// 環：頂點程式照原本的，碎片怎麼飄，剪影就怎麼飄，僅在碎裂到歸位之間畫出截面。
+export function darkRing(band) {
   const own = { ...looks([1, 0.66, 0.29]), glint: { value: new THREE.Vector2(0, 0) } };
   return Object.assign(new THREE.ShaderMaterial({
     side: THREE.DoubleSide, uniforms: { ...band.material.uniforms, ...own }, vertexShader: band.material.vertexShader,
     fragmentShader: `varying vec4 vLook; varying vec2 vShape; varying vec3 vN, vV, vP; uniform float t; ${RIM}
-      void main(){ if (vShape.x > .5 ? t < ${burst.toFixed(2)} : gl_FrontFacing) discard; vec3 N = normalize(vN), V = normalize(vV); if (dot(N,V) < 0.) N = -N;
+      void main(){ if (vShape.x > .5 ? (t < ${RING_BURST} || t >= ${RING_MENDED}) : gl_FrontFacing) discard; vec3 N = normalize(vN), V = normalize(vV); if (dot(N,V) < 0.) N = -N;
         gl_FragColor = vec4(dark(N, V, vP, vLook.y), 1.); }`,
   }), { own });
 }
