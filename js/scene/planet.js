@@ -81,7 +81,7 @@ function ring(p, light) {
           float pic = box(cell, vec2(.045,.17), vec2(.955,.83), vec2(su,sv));
           vec2 q = vec2(1.-(cell.x-.045)/.91, (cell.y-.17)/.66);
           vec3 img = hasMap > .5 ? pow(textureLod(map, vec2((mod(id,6.)+clamp(q.x,.01,.99))/6., clamp(q.y,.01,.99)), clamp(log2(fx*900.),0.,5.)).rgb, vec3(2.2)) : pal[int(mod(id,n))];
-          c = mix(vec3(.032,.022,.016), img*1.15, pic);
+          img = mix(dot(img, vec3(.3,.59,.11))*vec3(1.06,.96,.82), img, .25)*.62; c = mix(vec3(.032,.022,.016), img, pic);
           float hx = fract(f*5.), hs = min(su*5.,.2);
           float hole = box(vec2(hx,v), vec2(.27,.045), vec2(.73,.115), vec2(hs,sv)) + box(vec2(hx,v), vec2(.27,.885), vec2(.73,.955), vec2(hs,sv));
           a *= .985*(1.-hole);

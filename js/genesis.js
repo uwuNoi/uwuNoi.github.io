@@ -78,7 +78,7 @@ export function createGenesis(canvas, { width, height, ratio, quick, done }) {
     if (out > 0 && mark) {
       const top = h / 2 + S * 0.62 + 26, z = Math.min(Math.min(270, w * 0.54) * mark.span, w * 0.84, (h - top - 14) / mark.box[1] * mark.box[0]) / mark.box[0], step = Math.min(0.2, 1.4 / strokes.length);
       v.translate((w - mark.box[0] * z) / 2, top); v.scale(z, z);
-      v.lineWidth = mark.wide; v.lineCap = v.lineJoin = 'round'; v.strokeStyle = v.fillStyle = '#f4f1ea';
+      v.lineWidth = 11; v.lineCap = v.lineJoin = 'round'; v.strokeStyle = v.fillStyle = '#f4f1ea';
       strokes.forEach((s, i) => { const e = smooth(0, 1, (at - 0.25 - i * step) / 1.05); if (e <= 0) return; v.globalAlpha = out * smooth(0.02, 0.4, e); v.setLineDash([s.len, s.len + 20]); v.lineDashOffset = s.len * (1 - e); v.stroke(s.path); });
       const pop = smooth(1.5, 1.95, at);
       if (pop > 0) { v.globalAlpha = out; v.translate(...mark.at); v.rotate((1 - pop) * 1.6); v.scale(pop, pop); v.translate(-mark.at[0], -mark.at[1]); v.fill(star); }

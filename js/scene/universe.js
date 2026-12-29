@@ -87,7 +87,7 @@ export function createUniverse(renderer, { atlas, galaxies, dust }) {
     if (r < 1 || near8.some((n) => Math.hypot(n[0] - p[0], n[1] - p[1], n[2] - p[2]) < 0.8)) continue;
     const size = (0.1 + 0.42 * rnd() ** 3) * Math.min(1.5, 0.45 + r * 0.045);
     const red = Math.min(1, r / 60) * rnd();
-    const b = 0.5 + 1.1 * rnd();
+    const b = 0.16 + 0.3 * rnd();
     data.push({ p, size, rot: rnd() * 6.2832, squash: 0.18 + 0.82 * rnd(), cell: rnd() < 0.26 ? Math.floor(rnd() * 4) : 4 + Math.floor(rnd() * 12), tint: [b, b * (1 - red * 0.35), b * (1 - red * 0.62)] });
   }
   const quad = new THREE.PlaneGeometry(2, 2);
@@ -113,10 +113,10 @@ export function createUniverse(renderer, { atlas, galaxies, dust }) {
     return mesh;
   }
   const mesh = sprites(data, bakeAtlas(renderer, atlas), [4, 4]), mat = mesh.material;
-  const known = sprites(NEIGHBOURS.map((n, i) => ({ p: near8[i], size: n.kly * SIZE, rot: n.turn, squash: 1, cell: i, tint: [1.5, 1.5, 1.5] })), bakeNeighbours(renderer, atlas), [4, 2]), kin = known.material.uniforms;
+  const known = sprites(NEIGHBOURS.map((n, i) => ({ p: near8[i], size: n.kly * SIZE, rot: n.turn, squash: 1, cell: i, tint: [1.15, 1.15, 1.15] })), bakeNeighbours(renderer, atlas), [4, 2]), kin = known.material.uniforms;
 
   const web = createPoints(dust, () => {
-    const p = onWeb(0.8), v = rnd(), b = 0.05 + 0.16 * rnd() ** 3;
+    const p = onWeb(0.8), v = rnd(), b = 0.03 + 0.07 * rnd() ** 3;
     return { pos: p, size: 0.05 + 0.07 * rnd(), tint: (v < 0.5 ? [0.55, 0.62, 1] : v < 0.85 ? [0.9, 0.6, 0.85] : [1, 0.8, 0.55]).map((c) => c * b * 2) };
   }, { max: 10 });
   group.add(web, mesh, known);

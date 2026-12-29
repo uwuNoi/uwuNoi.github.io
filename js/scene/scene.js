@@ -5,7 +5,6 @@ import { createBeacon } from './beacon.js';
 import { createEarth } from './earth.js';
 import { createGalaxy, createSwarm } from './galaxy.js';
 import { compileFull, smooth, target } from './glsl.js';
-import { createJump } from './jump.js';
 import { createPost } from './post.js';
 import { createSky } from './sky.js';
 import { createSystem } from './system.js';
@@ -16,16 +15,16 @@ import { clamp, smoothDamp, snapDepth, worldTransform } from './zoom.js';
 
 const DIST = 14, FOV = 45, K0 = 14, K1 = 160, K_PLANET = 14, K_DIVE = 40;
 const HALF_H = DIST * Math.tan((FOV / 2) * Math.PI / 180);
-const HOME = [0, 0.1, 0];
+const HOME = [0.2, 0.1, -5.34];
 const PLACES = { about: HOME, projects: [4.9, 0.1, 2.1], contact: [-4.7, 0.1, 2.7], amphoreus: [6.4, 0.1, -4.4], unknown: [-5.9, 0.1, -4.6] };
 const TALL = { about: HOME, projects: [3.5, 0.1, 4.9], contact: [-3.9, 0.1, 4.2], amphoreus: [2.5, 0.1, -6.6], unknown: [-3.3, 0.1, -6.2] };
 const EXIT = { about: 0.5, projects: 0.62, contact: 0.47, amphoreus: 0.5, unknown: 0.5 };
 const FULL = { projects: 2, amphoreus: 3 };
 const TINT = { about: [0.5, 0.72, 1], projects: [1, 0.82, 0.58], contact: [1, 0.47, 0.18], amphoreus: [0.42, 0.78, 1], unknown: [0.32, 1, 0.52] };
 const TIERS = {
-  high: { stars: 150000, bake: 3072, sky: 4096, pixels: 3.4e6, galaxies: 1300, dust: 16000, atlas: 2048, msaa: 4, rocks: 7000, swarm: 5000, bg: 5000, shards: 27, ring: 1, maps: '4k', streaks: 900, train: { sparks: 900, detail: 1 } },
-  phone: { stars: 48000, bake: 1536, sky: 2048, pixels: 1.25e6, galaxies: 600, dust: 6000, atlas: 1024, msaa: 4, rocks: 2600, swarm: 2200, bg: 1800, shards: 18, ring: 0.6, maps: '2k', streaks: 480, train: { sparks: 420, detail: 0.55 } },
-  low: { stars: 6000, bake: 256, sky: 256, pixels: 6e4, galaxies: 150, dust: 800, atlas: 256, msaa: 0, rocks: 400, swarm: 500, bg: 400, shards: 5, ring: 0.2, maps: '2k', streaks: 160, train: { sparks: 60, detail: 0.3 } },
+  high: { stars: 150000, bake: 3072, sky: 4096, pixels: 3.4e6, galaxies: 300, dust: 5000, atlas: 2048, msaa: 4, rocks: 7000, swarm: 1200, bg: 1300, shards: 27, ring: 1, maps: '4k', train: { sparks: 900, detail: 1 } },
+  phone: { stars: 48000, bake: 1536, sky: 2048, pixels: 1.25e6, galaxies: 170, dust: 2200, atlas: 1024, msaa: 4, rocks: 2600, swarm: 600, bg: 600, shards: 18, ring: 0.6, maps: '2k', train: { sparks: 420, detail: 0.55 } },
+  low: { stars: 6000, bake: 256, sky: 256, pixels: 6e4, galaxies: 150, dust: 800, atlas: 256, msaa: 0, rocks: 400, swarm: 500, bg: 400, shards: 5, ring: 0.2, maps: '2k', train: { sparks: 60, detail: 0.3 } },
 };
 const SUN = [1, 0.92, 0.78];
 const mix = (a, b, t) => a + (b - a) * t;
@@ -50,8 +49,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
   const galaxy = createGalaxy(renderer, { count: tier.stars, bake: tier.bake });
   const swarm = createSwarm(Math.round(tier.swarm * 0.56), 5);
   const train = createTrain(tier.train); train.group.matrix = camera.matrixWorld;
-  const jump = createJump(tier); jump.group.matrix = camera.matrixWorld;
-  scene.add(sky.group, universe.group, galaxy.group, swarm, train.group, jump.group);
+  scene.add(sky.group, universe.group, galaxy.group, swarm, train.group);
   const beacons = {}, systems = {};
   const makeSystem = (s) => { systems[s] = s === 'about' ? createEarth(tier, renderer) : s === 'amphoreus' ? createAmphoreus(tier) : createSystem(s, s === 'projects' ? projects : [], { rocks: tier.rocks, tint: TINT[s] }); systems[s].group.visible = false; scene.add(systems[s].group); };
   function makeSection(s) {
@@ -134,17 +132,15 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
     if (c === 2 && next.length === 3 && focus.length === 3 && depth > 2.9) { focus = next; aim = 3; settled = -9; return; }
     if (c < focus.length && c < next.length && depth > c + 0.02) { queue = path; aim = c; } else { if (next.length > focus.length || c < focus.length && depth <= c + 0.02) focus = next; aim = to; }
     pace = 0.5 + 0.17 * Math.abs(aim - depth);
-    if (!reduced && !wide && to > 0 && (to > depth + 0.3 || queue) && !(path[0] === INSIDE[0] && focus[0] === INSIDE[0] && depth > 1.2)) ride = path; else { ride = null; rush(); }
+    if (!reduced && !wide && to > 0 && (to > depth + 0.3 || queue) && !(path[0] === INSIDE[0] && focus[0] === INSIDE[0] && depth > 1.2)) ride = path; else { ride = null; train.hurry(); }
   }
   function depart() {
-    const key = ride[0] === INSIDE[0] ? (depth > 0.9 ? INSIDE.join('/') : ride[0]) : ride.join('/'), p = marks[key]; ride = null; rider = key; if (rider.split('/')[0] !== INSIDE[0]) { train.stop(); jump.launch(); return; }
-    jump.stop(); pace *= 1.45; if (key === INSIDE.join('/') || focus[0] === INSIDE[0] && focus.length === 2) sent = true;
+    const key = ride[0] === INSIDE[0] ? (depth > 0.9 ? INSIDE.join('/') : ride[0]) : ride.join('/'), p = marks[key]; ride = null; rider = key; pace *= 1.45; if (key === INSIDE.join('/') || focus[0] === INSIDE[0] && focus.length === 2) sent = true;
     train.launch(p ? p.x - w / 2 : 1);
   }
-  function rush() { train.hurry(); jump.hurry(); }
-  function hurry() { jump.hurry(); if (train.flying) { train.hurry(); pace = Math.min(pace, 0.45); } }
+  function hurry() { if (train.flying) { train.hurry(); pace = Math.min(pace, 0.45); } }
   function jumpTo(path) {
-    ride = null; train.stop(); jump.stop();
+    ride = null; train.stop();
     depth = aim = settled = depthOf(path); vel = 0; queue = null; wheelAt = -1e9; born = 1; gain = 1; gate = null; spin.yaw = spin.pitch = spin.vx = spin.vy = 0;
     focus = depth < 0 ? [] : path;
     sent = false; if (mustTell()) depth = 1.47;
@@ -159,7 +155,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
     if (atMaps()) { if (atlas.zoomBy(d, x, y, w, h)) { strolled = now; return; } if (d > 0) { if (now - strolled > 260) atlas.step(x, y, w, h); strolled = now; return; } if (now - strolled < 420) { strolled = now; return; } if (atlas.back()) { strolled = now; return; } }
     if (now - wheelAt > 260) origin = busy() ? 9 : Math.round(settled === -9 ? aim : settled);
     if (busy()) { wheelAt = now; origin = 9; return; }
-    wheelAt = now; queue = null; pace = 0.24; ride = null; rush();
+    wheelAt = now; queue = null; pace = 0.24; ride = null; train.hurry();
     let next = aim + d;
     if (d > 0 && next > 0 && !focus.length) focus = [nearest(sections, x, y)];
     if (d > 0 && next > 1 && focus[0] === 'projects' && focus.length === 1 && projects.length) focus = ['projects', nearest(projects.map((p) => `projects/${p.id}`), x, y).split('/')[1]];
@@ -184,7 +180,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
     if (tale && depth > 1.46 && !train.flying) { told = true; sent = false; onGate(); } else if (!tale) sent = false;
     const need = !tale && lacks(), late = need && !shut && !train.flying && Math.abs(depth - (depth < 1.6 ? 1.3 : 2.45)) < 0.06, was = waited > 0.7; waited = late ? waited + dt : 0; if (waited > 0.7) onTitle({ load: drafting ? 0.7 : 0.3 }); else if (was) onTitle(null);
     const deep = need && depth < 1.6, stay = need && depth > 1.6; if (need) { if (shut) { focus = focus.slice(0, 1); aim = 1; if (!moving) { moving = true; onState({ moving, path: pathNow() }); } onShut?.(); } else openMap(); }
-    ({ value: depth, vel } = smoothDamp(depth, deep || tale && train.flying ? Math.min(aim, 1.3) : stay ? 2.45 : aim, vel, pace * jump.tempo * (focus[0] === INSIDE[0] && Math.max(depth, aim) > 1.02 ? 1.7 : 1), dt));
+    ({ value: depth, vel } = smoothDamp(depth, deep || tale && train.flying ? Math.min(aim, 1.3) : stay ? 2.45 : aim, vel, pace * (focus[0] === INSIDE[0] && Math.max(depth, aim) > 1.02 ? 1.7 : 1), dt));
     if (queue && depth < aim + 0.03) { const p = queue; queue = null; focus = depthOf(p) < 0 ? [] : p; aim = depthOf(p); pace = 0.5 + 0.17 * Math.abs(aim - depth); }
     while (!queue && focus.length && aim <= depth && aim < focus.length && depth <= focus.length - 1 + 0.004) focus = focus.slice(0, -1);
     if (leaf() && depth > focus.length + EXIT[focus[0]]) {
@@ -204,7 +200,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
 
   const spin = { yaw: 0, pitch: 0, vx: 0, vy: 0, held: false };
   const v = new THREE.Vector3(), seek = new THREE.Vector3(), look = { x: 0, y: 0, tx: 0, ty: 0, on: 0 }, wave = { age: 9 };
-  let last = 0, time = 0, hovered = '', marks = {}, warp = 0, lit = 0;
+  let last = 0, time = 0, hovered = '', marks = {}, warp = 0;
   let wide = false;
   let trash = [], kept = 0;
   const where = (key) => marks[key];
@@ -223,7 +219,6 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
   function draw(dt, output = null) {
     if (!reduced) time += dt;
     gain = Math.min(1, gain + dt / 1.2); born = Math.min(1, born + dt / 1.7); wave.age += dt;
-    lit += ((hovered === 'about' && !moving ? 1 : 0) - lit) * (1 - Math.exp(-dt * 7));
     look.x += (look.tx - look.x) * (1 - Math.exp(-dt * 2.6)); look.y += (look.ty - look.y) * (1 - Math.exp(-dt * 2.6));
 
     if (!spin.held) { spin.yaw += spin.vx * dt; spin.pitch += spin.vy * dt; const drag = Math.exp(-dt * 3.2); spin.vx *= drag; spin.vy *= drag; }
@@ -272,11 +267,11 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
     const light = gain * (gate ? 1 : 0.15 + 0.85 * smooth(0, 1, born));
 
     const dim = fx?.dim ?? 1;
-    sky.set((inProjects ? 1.15 : 0.95) * smooth(0.55, 0.95, depth) * dim, mix(0.38, 1, e1) * smooth(-1, -0.3, depth) * dim, px);
+    sky.set(0.3 * smooth(0.55, 0.95, depth) * dim, mix(0.38, 1, e1) * smooth(-1, -0.3, depth) * dim, px);
     universe.update({ depth, scale: world.universe * (0.72 + 0.28 * smooth(0, 1, born)), px, time, gain: light, dt });
     galaxy.group.scale.setScalar(world.galaxy.scale * fit.galaxy);
     galaxy.group.position.set(...world.galaxy.pos);
-    galaxy.update({ depth, px, time, gain: light, heart: isHome, lit: lit * 0.6 });
+    galaxy.update({ depth, px, time, gain: light });
     swarm.visible = !!section && !isHome && depth > 0.02 && depth < 1.6 && dim > 0.3;
     if (swarm.visible) {
       swarm.scale.setScalar(world.galaxy.scale); swarm.position.set(...world.system.pos);
@@ -296,10 +291,10 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
     if (depth < -0.6) for (const [id, at, r] of universe.spots(seek)) marks[`~${id}`] = { ...project(...at), r: (r * h) / (2 * HALF_H) };
     for (const s of sections) {
       const at = star(s).map((c, i) => c * world.galaxy.scale + world.galaxy.pos[i]);
-      marks[s] = { ...project(...at), r: s === 'about' ? (tall ? 40 : 54) : 30 };
+      marks[s] = { ...project(...at), r: 30 };
       const u = beacons[s].material.uniforms, mine = s === section;
       beacons[s].position.set(...at);
-      u.fade.value = (s === 'unknown' ? 0.3 : 1) * light * smooth(-0.45, -0.05, depth) * (mine ? (isHome ? sunlight(at, world.system.scale * sysFit * Math.max(1e-4, smooth(0, 0.3, depth))) * (1 - smooth(1.05, 1.25, depth)) * smooth(0.02, 0.2, depth) : 1 - smooth(0.5, 0.85, depth)) : s === 'about' ? 0 : 1 - smooth(0.02, 0.3, depth));
+      u.fade.value = (s === 'unknown' ? 0.3 : 1) * light * smooth(-0.45, -0.05, depth) * (mine ? (isHome ? sunlight(at, world.system.scale * sysFit * Math.max(1e-4, smooth(0, 0.3, depth))) * (1 - smooth(1.05, 1.25, depth)) : 1 - smooth(0.5, 0.85, depth)) : 1 - smooth(0.02, 0.3, depth));
       u.size.value = (tall ? 0.1 : 0.15) * (hovered === s ? 1.5 : 1) * (1 + (mine ? e1 * 1.6 : 0)); u.aspect.value = w / h; u.time.value = time;
       beacons[s].visible = u.fade.value > 0.001;
       if (s === 'amphoreus') {
@@ -326,12 +321,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
 
     if (train.flying || train.group.visible) {
       const m = seek.set(...(rider.includes('/') && goal ? goal.pos.map((c, j) => c * world.system.scale * sysFit + world.system.pos[j]) : world.system.pos));
-      train.update({ dt, time, target: m.applyMatrix4(camera.matrixWorldInverse), tint: TINT[rider.split('/')[0]], tall, aspect: w / h, px, quiet: false });
-    }
-
-    if (jump.flying || jump.group.visible) {
-      const m = seek.set(...(rider.includes('/') && goal ? goal.pos.map((c, j) => c * world.system.scale * sysFit + world.system.pos[j]) : world.system.pos));
-      jump.update({ dt, target: m.applyMatrix4(camera.matrixWorldInverse), tint: TINT[rider.split('/')[0]], tall, aspect: w / h, dim: 1 - cover });
+      train.update({ dt, time, target: m.applyMatrix4(camera.matrixWorldInverse), tint: TINT[rider.split('/')[0]], tall, aspect: w / h, px, quiet: rider === 'unknown' || rider === 'about' });
     }
 
     renderer.setRenderTarget(post.main);
@@ -340,10 +330,9 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
     if (kept > 1 || trash.length > 12) { trash.splice(0).forEach((free) => free()); kept = 0; }
     const u = post.uniforms;
     warp += (clamp(Math.abs(vel) * 0.13 + (1 - born) * 0.25 - 0.012, 0, 0.32) * (reduced ? 0 : 1) - warp) * (1 - Math.exp(-dt * 12));
-    u.warp.value = warp * (1 - 0.86 * train.close) + 0.2 * jump.push; u.center.value.set(0.5 - (panel[0] * shift) / w, 0.5 + (section ? down * shift : rise) / h);
+    u.warp.value = warp * (1 - 0.86 * train.close); u.center.value.set(0.5 - (panel[0] * shift) / w, 0.5 + (section ? down * shift : rise) / h);
     u.iris.value = gate && born < 1 ? 0.02 + 1.7 * born ** 2.2 : 9; if (gate) u.rim.value.set(...gate); u.time.value = time; u.veil.value = veil; u.glow.value = fx?.glow ?? 0.2;
-    const flare = isUnknown ? 0 : 0.7 * jump.flash; u.ray.value.set(1, 0.88, 0.78); if (flare > 0.01) u.ray.value.lerp(seek.set(...TINT[rider.split('/')[0]]), 0.55);
-    u.flash.value = flare > 0.01 ? flare : isRing && depth > 1.02 ? 1.7 * Math.exp(-(((depth - 1.5) / 0.13) ** 2)) : fx?.flash ?? 0; u.shock.value.set(...(fx?.shock ?? [0, 0]));
+    u.flash.value = isRing && depth > 1.02 ? 1.7 * Math.exp(-(((depth - 1.5) / 0.13) ** 2)) : fx?.flash ?? 0; u.shock.value.set(...(fx?.shock ?? [0, 0]));
     post.render(post.main, output);
     onFrame(where, { depth, section, moving, fit });
   }
@@ -418,7 +407,7 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
     },
     setWide(on) { wide = on; },
     get ringClock() { return systems.amphoreus?.clock; },
-    get riding() { return train.flying; }, get jumping() { return jump.flying; },
+    get riding() { return train.flying; },
     get memory() { return { ...renderer.info.memory, programs: renderer.info.programs.length }; },
     async prepare(progress) {
       const stops = [[-1, []], [-0.5, []], [0, []], ...sections.filter((s) => s !== 'unknown').flatMap((s) => [[0.5, [s]], [1, [s]]]), ...projects.map((p) => [2, ['projects', p.id]])];
@@ -429,14 +418,14 @@ export function createScene(canvas, { sections, projects, reduced, quality, told
       const save = [w, h];
       preparing = true;
       setTargets(96, 60);
-      train.launch(1); jump.launch();
+      train.launch(1);
       for (const [i, [d, f]] of stops.entries()) {
         depth = aim = d; focus = f; gain = 1;
         draw(0);
         progress(0.4 + (0.6 * (i + 1)) / stops.length);
         await nextFrame();
       }
-      [w, h] = save; preparing = false; train.stop(); jump.stop();
+      [w, h] = save; preparing = false; train.stop();
       resize();
       if (!quality) {
         const gl = renderer.getContext(), one = new Uint8Array(4), cost = (d, f) => {

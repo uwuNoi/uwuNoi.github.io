@@ -20,7 +20,7 @@ export function createPost(renderer, { samples }) {
     void main(){ vec3 c = s(-2.,0.)+s(2.,0.)+s(0.,2.)+s(0.,-2.) + 2.*(s(-1.,1.)+s(1.,1.)+s(-1.,-1.)+s(1.,-1.));
       gl_FragColor = vec4(texture2D(base, vUv).rgb + c/12.*spread, 1.); }`, { tex: { value: null }, base: { value: null }, px: { value: new THREE.Vector2() }, spread: { value: 0.9 } });
   const final = fullscreen(`varying vec2 vUv;
-    uniform sampler2D tex, bloom, wide; uniform vec2 center, res; uniform float warp, time, glow, veil, aspect, iris, flash, film; uniform vec3 rim, ray; uniform vec2 shock; ${SQ} ${SOUND}
+    uniform sampler2D tex, bloom, wide; uniform vec2 center, res; uniform float warp, time, glow, veil, aspect, iris, flash, film; uniform vec3 rim; uniform vec2 shock; ${SQ} ${SOUND}
     float h(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
     vec3 aces(vec3 x){ x *= .66; return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14), 0., 1.); }
     void main(){
@@ -37,14 +37,14 @@ export function createPost(renderer, { samples }) {
       vec3 b = texture2D(bloom, at).rgb;
       vec3 st = vec3(0.); for (int i=-4;i<=4;i++) st += texture2D(wide, vUv+vec2(float(i)*.035,0.)).rgb*(1.-abs(float(i))*.18);
       c = c + b*glow + st*vec3(.35,.55,1.)*glow*.045;
-      c = c*(1.+ring*.5) + vec3(1.,.62,.34)*ring*.1 + ray*flash*flash*3.4*mix(exp(-r*r*7.), 1., clamp(flash*1.1-.5,0.,1.));
+      c = c*(1.+ring*.5) + vec3(1.,.62,.34)*ring*.1 + vec3(1.,.88,.78)*flash*flash*3.4*mix(exp(-r*r*7.), 1., clamp(flash*1.1-.5,0.,1.));
       c *= 1. - smoothstep(.35, 1.25, r)*.42;
       if (iris < 4.) c = c*smoothstep(0., .006, edge) + rim*(exp(-edge*edge*90000.)*7. + exp(-abs(edge)*(edge > 0. ? 46. : mix(44., 17., smoothstep(.02, .3, iris))))*.8)*smoothstep(1.5, .7, iris);
       if (film > 0.) { c += b*vec3(.03,.012,.006)*film; c *= (1.-smoothstep(.4,1.1,r)*.38)*mix(1., .74, film); }
       c = pow(aces(c * (1.-veil)), vec3(1./2.2)); if (film > 0.) { float y = dot(c, vec3(.3,.59,.11)); float hi = max(c.r,max(c.g,c.b)), sat = (hi-min(c.r,min(c.g,c.b)))/max(hi,.001); vec3 g = mix(vec3(y), c, .98-.34*sat*sat); g = max(vec3(0.), g-.018)*1.018; g = mix(g, g*g*(3.-2.*g), .55); g += (vec3(-.012,.004,.02)*(1.-smoothstep(0.,.5,y))+vec3(.022,.008,-.02)*smoothstep(.45,1.,y)); g += (n-.5)*.012*(1.-.6*y); c = mix(c, g, film); }
       c += (n-.5)*(.018*(1.-dot(c,vec3(.33))) + 1./255.);
       gl_FragColor = vec4(c, 1.);
-    }`, { tex: { value: null }, bloom: { value: null }, wide: { value: null }, center: { value: new THREE.Vector2(0.5, 0.5) }, res: { value: new THREE.Vector2() }, warp: { value: 0 }, time: { value: 0 }, glow: { value: 0.2 }, veil: { value: 0 }, aspect: { value: 1 }, iris: { value: 9 }, rim: { value: new THREE.Vector3(1, 1, 1) }, ray: { value: new THREE.Vector3(1, 0.88, 0.78) }, flash: { value: 0 }, film: { value: 0 }, shock: { value: new THREE.Vector2() } });
+    }`, { tex: { value: null }, bloom: { value: null }, wide: { value: null }, center: { value: new THREE.Vector2(0.5, 0.5) }, res: { value: new THREE.Vector2() }, warp: { value: 0 }, time: { value: 0 }, glow: { value: 0.2 }, veil: { value: 0 }, aspect: { value: 1 }, iris: { value: 9 }, rim: { value: new THREE.Vector3(1, 1, 1) }, flash: { value: 0 }, film: { value: 0 }, shock: { value: new THREE.Vector2() } });
 
   return {
     main, uniforms: final.uniforms, materials: [downMat, upMat, final],
