@@ -13,6 +13,7 @@
   --rule: rgb(241 237 228 / .2);
   --rule-strong: rgb(241 237 228 / .42);
   --serif: "Songti TC", "Noto Serif TC", "Noto Serif CJK TC", "Source Han Serif TC", "Source Han Serif", Georgia, var(--font);
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   --brush: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 100' preserveAspectRatio='none'%3E%3Cpath d='M0%200L129%200.0C133%200.0%20141%201.6%20141%202.6S127%205.3%20124%205.3L109%205.3C168%205.3%20176%206.4%20176%207.4S162%209.6%20105%209.6L109%209.6C113%209.6%20121%2012.2%20121%2013.2S107%2016.7%20116%2016.7L117%2016.7C117%2016.7%20125%2017.6%20125%2018.6S111%2020.6%20122%2020.6L116%2020.6C132%2020.6%20140%2022.8%20140%2023.8S126%2027.0%20111%2027.0L106%2027.0C108%2027.0%20116%2028.8%20116%2029.8S102%2032.5%20111%2032.5L109%2032.5C136%2032.5%20144%2033.5%20144%2034.5S130%2036.4%20113%2036.4L109%2036.4C138%2036.4%20146%2038.5%20146%2039.5S132%2042.7%20116%2042.7L107%2042.7C156%2042.7%20164%2043.5%20164%2044.5S150%2046.4%20111%2046.4L126%2046.4C143%2046.4%20151%2048.3%20151%2049.3S137%2052.2%20132%2052.2L129%2052.2C125%2052.2%20133%2053.2%20133%2054.2S119%2056.1%20125%2056.1L123%2056.1C135%2056.1%20143%2057.1%20143%2058.1S129%2060.1%20119%2060.1L101%2060.1C140%2060.1%20148%2062.0%20148%2063.0S134%2066.0%20106%2066.0L117%2066.0C161%2066.0%20169%2069.0%20169%2070.0S155%2074.0%20125%2074.0L121%2074.0C127%2074.0%20135%2075.1%20135%2076.1S121%2078.2%20124%2078.2L114%2078.2C147%2078.2%20155%2079.6%20155%2080.6S141%2082.9%20121%2082.9L114%2082.9C174%2082.9%20182%2085.4%20182%2086.4S168%2089.9%20119%2089.9L121%2089.9C108%2089.9%20116%2093.2%20116%2094.2S102%2098.6%20125%2098.6L125%2098.6C177%2098.6%20185%2098.3%20185%2099.3S171%20100.0%20123%20100.0V100H0zM175%2065.5a1.4%200.8%200%201%200%202.9%200a1.4%200.8%200%201%200-2.9%200zM180%2019.5a1.8%201.1%200%201%200%203.6%200a1.8%201.1%200%201%200-3.6%200zM154%2074.7a1.8%201.1%200%201%200%203.7%200a1.8%201.1%200%201%200-3.7%200zM166%2040.0a4.6%202.7%200%201%200%209.2%200a4.6%202.7%200%201%200-9.2%200zM155%2045.3a3.4%202.0%200%201%200%206.8%200a3.4%202.0%200%201%200-6.8%200zM207%2079.4a4.6%202.7%200%201%200%209.2%200a4.6%202.7%200%201%200-9.2%200zM168%2042.2a2.7%201.6%200%201%200%205.4%200a2.7%201.6%200%201%200-5.4%200zM207%2092.1a1.9%201.1%200%201%200%203.8%200a1.9%201.1%200%201%200-3.8%200zM161%2025.3a2.2%201.3%200%201%200%204.5%200a2.2%201.3%200%201%200-4.5%200zM182%2058.2a2.3%201.4%200%201%200%204.7%200a2.3%201.4%200%201%200-4.7%200zM150%2042.5a2.7%201.6%200%201%200%205.5%200a2.7%201.6%200%201%200-5.5%200zM187%2091.7a3.9%202.3%200%201%200%207.9%200a3.9%202.3%200%201%200-7.9%200zM184%2060.8a3.9%202.3%200%201%200%207.8%200a3.9%202.3%200%201%200-7.8%200zM154%2086.8a4.3%202.5%200%201%200%208.6%200a4.3%202.5%200%201%200-8.6%200zM207%2077.4a2.8%201.7%200%201%200%205.7%200a2.8%201.7%200%201%200-5.7%200zM176%2013.5a3.7%202.2%200%201%200%207.5%200a3.7%202.2%200%201%200-7.5%200z'/%3E%3C/svg%3E");
   --edge: clamp(20px, 4vw, 72px);
   --bar: 76px;
@@ -105,9 +106,9 @@ body:not(.is-loading) #loader { opacity: 0; pointer-events: none; visibility: hi
 .panel::-webkit-scrollbar { display: none; }
 .is-flying .panel, .is-flying #caption, .is-loading #caption { opacity: 0; pointer-events: none; transition-duration: .16s; }
 
-.entry > * + * { margin-top: 18px; } .panel .entry .bio { margin-top: 24px; }
+.entry > * + * { margin-top: 18px; }
 .entry h1 { font-size: clamp(2rem, 3.5vw, 3.125rem); line-height: 1.2; font-weight: 300; letter-spacing: .04em; }
-:is(.panel:not([data-key^="amphoreus"]), .panel[data-key="amphoreus"].is-open) .entry h1, #caption:not(:empty) > h1, .mark:is(.mark-star, .mark-planet, .mark-near) .mark-name, .further button, .contacts .who { font-family: var(--hand); font-weight: 400; letter-spacing: .02em; }
+:is(.panel:not([data-key^="amphoreus"]), .panel[data-key="amphoreus"].is-open) .entry h1, #caption:not(:empty) > h1, .mark:is(.mark-star, .mark-planet, .mark-near) .mark-name, .further button { font-family: var(--hand); font-weight: 400; letter-spacing: .02em; }
 :is(.panel:not([data-key^="amphoreus"]), .panel[data-key="amphoreus"].is-open) .entry h1, #caption:not(:empty) > h1 { font-weight: 500; }
 .panel:not([data-key^="amphoreus/"]) .entry h1 { font-size: clamp(2.125rem, 3.6vw, 3.375rem); }
 .entry h3 { font-size: 1.75rem; line-height: 1.3; }
@@ -119,9 +120,6 @@ body:not(.is-loading) #loader { opacity: 0; pointer-events: none; visibility: hi
 .entry .part + .part { margin-top: 24px; }
 .entry .part:first-child { margin-top: 0; }
 .entry > p, .part p { white-space: pre-line; }
-.bio .part + .part { margin-top: 30px; }
-.bio .part :is(h2, h3) { font: 400 1.1875rem/1.5 var(--hand); letter-spacing: .02em; color: var(--star); }
-.bio .part p { margin-top: 6px; line-height: 1.75; color: rgb(224 229 241 / .88); } .bio .part p + p { margin-top: 10px; }
 .entry .first { font-size: 1.0625rem; line-height: 1.6; }
 .work > * + * { margin-top: 14px; } .work > :is(h1, h3) + * { margin-top: 10px; } .work > figure, .work > figure + * { margin-top: 22px; }
 .entry .further { margin-top: 26px; border-top: 1px solid var(--hair); }
@@ -153,13 +151,7 @@ body:not(.is-loading) #loader { opacity: 0; pointer-events: none; visibility: hi
 .entry .again { min-height: 44px; color: var(--dim); transition: color .2s; }
 .entry .again:hover { color: var(--gold); }
 :is(.entry, #ask) .open:hover { background: var(--gold); box-shadow: 0 0 44px rgb(255 190 110 / .5); }
-.contacts li + li { border-top: 1px solid var(--hair); }
-.contacts a { display: flex; align-items: center; gap: 18px; min-height: 72px; padding: 10px 0; color: inherit; text-decoration: none; }
 .brand { display: block; flex: none; width: 28px; height: 28px; transition: color .25s; }
-.contacts .who { flex: 1; min-width: 0; font-size: 1.25rem; line-height: 1.45; overflow-wrap: anywhere; }
-.contacts small { display: block; color: var(--dim); font: 400 .875rem/1.5 var(--font); letter-spacing: 0; }
-.contacts .go { flex: none; color: var(--dim); transition: color .25s; }
-.contacts a:hover :is(.brand, .go) { color: var(--gold); }
 .panel.is-open .entry > * { animation: arrive .95s var(--out) both; }
 .is-flying .panel .entry > * { animation: none; }
 .panel .entry > :nth-child(2) { animation-delay: .07s; } .panel .entry > :nth-child(3) { animation-delay: .14s; } .panel .entry > :nth-child(4) { animation-delay: .2s; } .panel .entry > :nth-child(n+5) { animation-delay: .26s; }
@@ -357,7 +349,6 @@ body:not(.is-home) #veil:not(.is-driven) { opacity: 0; transition: opacity .35s;
   --t-small: 14px; --t-body: 18px; --t-text: 20px; --t-lead: 26px; --t-h3: 36px; --t-h2: 64px; --t-code: 28px;
   /* 名字的字身寬度（em）；預設是「Menko」量出來的，換名字時 js/home.js 會重量 */
   --t-name: min(calc((9 * var(--col) + 8 * var(--g)) / var(--name-w, 3.0945)), 42svh);
-  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   position: relative; z-index: 2; min-height: 100svh; overflow-x: clip; opacity: var(--home, 1);
   font: 400 var(--t-body)/1.75 var(--hand); color: var(--bone); text-rendering: optimizeLegibility; animation: home-in .6s;
 }
@@ -502,6 +493,39 @@ body:not(.is-home) .tools { margin-left: auto; padding-right: 10px; }
 .q:is(:hover, :focus-visible) .q-sign::after { transform: scaleX(1); }
 .q:focus-visible { outline: none; }
 .q:focus-visible .q-sign { outline: 2px solid var(--gold); outline-offset: 12px; }
+
+/* 飛到地球、作品、聯絡以後：旁邊的文字跟首頁同一種排法，只是窄一點 */
+.panel .sheet { --t-small: 14px; --t-body: 16px; --t-text: 18px; --t-code: 20px; font: 400 var(--t-body)/1.75 var(--hand); color: var(--bone); }
+.is-new :is(.panel .entry, #caption) h1 { font: 500 clamp(40px, 3.6vw, 52px)/1.15 var(--hand); letter-spacing: .01em; color: var(--bone); }
+.is-new #caption { font-family: var(--hand); color: var(--bone); }
+.is-new #caption h1 { font-size: clamp(44px, 5vw, 64px); margin-bottom: 12px; }
+.panel .sheet .sec-lead { margin-bottom: 0; }
+.panel .sheet .rows { margin-top: 28px; }
+.panel .sheet .row { grid-template-columns: minmax(0, 1fr); padding-block: 20px 24px; }
+.panel .sheet :is(.row dt, .row.is-code dt) { margin-bottom: 6px; font-size: 15px; line-height: 1.6; }
+.panel .sheet .first { font-size: var(--t-text); line-height: 1.65; }
+.panel .sheet .btn { min-height: 52px; text-decoration: none; }
+.panel .sheet > p > .btn { margin-top: 8px; }
+.panel .sheet :is(.note, figcaption, .style small) { font-size: var(--t-small); line-height: 1.7; color: var(--ash); }
+.panel .sheet .tags { display: flex; flex-wrap: wrap; gap: 6px 0; margin-top: 22px; font: 400 var(--t-small)/1.4 var(--mono); color: var(--ash); }
+.panel .sheet .tags li + li { margin-left: 16px; padding-left: 16px; border-left: 1px solid var(--rule-strong); }
+.panel .sheet .further { margin-top: 28px; border-top: 1px solid var(--rule); }
+.panel .sheet .rows + .further { margin-top: 0; border-top: 0; }
+.panel .sheet .further button { min-height: 60px; font-weight: 500; letter-spacing: 0; color: var(--bone); }
+.panel .sheet .further button:hover { color: var(--gold); }
+.panel .sheet .people { margin-top: 28px; }
+.panel .sheet .people a { grid-template-columns: 28px minmax(0, 1fr) auto auto; column-gap: 18px; min-height: 76px; padding: 0 4px; color: inherit; text-decoration: none; }
+.panel .sheet .people .brand { width: 28px; height: 28px; }
+.panel .sheet .people .who { font-size: 22px; }
+.panel .sheet .people .handle { font-size: 15px; }
+.panel .sheet .people .go { grid-column: 4; font-size: 15px; color: var(--ash); transition: color .2s; }
+.panel .sheet .people a:hover .go { color: var(--gold); }
+body.is-new:not(.is-home) .bar { padding-inline: var(--edge); font: 500 15px/1 var(--hand); text-shadow: none; }
+body.is-new:not(.is-home) .tools { padding-right: 0; }
+.is-new #crumbs { margin-left: -10px; }
+.is-new #crumbs button { min-height: 48px; color: var(--bone); letter-spacing: .04em; }
+.is-new #crumbs button:hover { color: var(--gold); }
+@media (min-width: 761px) and (max-width: 999.98px) { .panel .sheet .people a { grid-template-columns: 24px minmax(0, 1fr) auto auto; column-gap: 12px; padding: 0; } .panel .sheet .people .brand { width: 24px; height: 24px; } .panel .sheet .people .who { font-size: 19px; } .panel .sheet .people .handle { font-size: 14px; } }
 
 .home-credit { padding-block: 22px; background: var(--black); border-top: 1px solid var(--rule); }
 .home-credit p { font-size: 13px; line-height: 1.7; color: var(--ash); }

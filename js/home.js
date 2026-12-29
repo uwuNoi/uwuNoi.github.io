@@ -1,14 +1,12 @@
 // 首頁：蓋在固定的星空上、可以往下捲的一頁。3D 場景從這裡讀捲動進度、每個星球的位置和標題的字型。
 import { pick, t } from './i18n.js';
-import { brand, h } from './ui.js';
+import { brand, h, rowOf } from './ui.js';
+export { isCode } from './ui.js';
 
 // 網頁上只看得到 q1、q2，不會把那兩個地方說出來
 const NEUTRAL = { amphoreus: 'q1', unknown: 'q2' };
 const SAYS = { amphoreus: 'amphoreusOutside', unknown: 'unknown' };
 const clamp = (v) => Math.min(1, Math.max(0, v));
-
-const CODE = /^\s*(import|from\s+\S+\s+import|#include|def|class|const|let|var|function|return|async|await)\s\S*.*[^\s.!?。！？…]\s*$|^\s*[\w.$[\]'"]+\s*(\(.*\)|=\s*\S.*);?\s*$|^\s*(for|while|if|elif|else|try|except)\b.*[:{]\s*$|^\s*[{}()\];]+\s*$/;
-export const isCode = (text) => { const lines = text.split('\n').filter((l) => l.trim()); return lines.length > 0 && lines.every((l) => CODE.test(l)); };
 
 export function createHome({ root, veil, name: nameButton, jumps, reduced, enter }) {
   const page = document.documentElement, heard = new Map();
@@ -62,14 +60,9 @@ export function createHome({ root, veil, name: nameButton, jumps, reduced, enter
   const section = (key, title, path, body) => h('section', { class: 'sec grid', id: `home-${key}`, 'data-veil': '.74', 'aria-labelledby': `home-${key}-title` },
     world(key, path), h('div', { class: 'sec-text' }, title && h('h2', { id: `home-${key}-title`, tabindex: '-1' }, title), body));
 
-  function row(s) {
-    const text = pick(s.text, lang).trim(), title = pick(s.title, lang), code = isCode(text);
-    const body = code ? h('pre', {}, h('code', {}, text.split(/\b(import|from|def|class|const|let|var|function|return)\b(?=\s)/).map((x, i) => (i % 2 ? h('span', { class: 'k' }, x) : x)))) : text;
-    return title ? h('div', { class: code ? 'row is-code' : 'row' }, h('dt', {}, title), h('dd', {}, body)) : h('div', { class: code ? 'row is-code is-wide' : 'row is-wide' }, h('dd', {}, body));
-  }
   function about() {
     const lead = pick(site.about, lang).trim(), rows = site.sections.filter((s) => s.home && pick(s.text, lang).trim());
-    return section('about', t(lang, 'about'), ['about'], [lead && h('p', { class: 'sec-lead' }, lead), rows.length > 0 && h('dl', { class: 'rows' }, rows.map(row)), h('p', { class: 'acts' }, fly('flyEarth', ['about']))]);
+    return section('about', t(lang, 'about'), ['about'], [lead && h('p', { class: 'sec-lead' }, lead), rows.length > 0 && h('dl', { class: 'rows' }, rows.map((s) => rowOf(s, lang))), h('p', { class: 'acts' }, fly('flyEarth', ['about']))]);
   }
   const job = (p) => h('article', { class: 'job', id: `home-${p.id}` }, h('h3', {}, pick(p.title, lang) || t(lang, 'untitled')), picture(p),
     pick(p.summary, lang) && h('p', { class: 'sum' }, pick(p.summary, lang)),

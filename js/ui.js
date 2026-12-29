@@ -22,6 +22,15 @@ export function h(tag, props = {}, ...kids) {
 const svgEl = (tag, attrs) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
 export const brand = (site) => { const svg = svgEl('svg', { viewBox: '0 0 24 24', class: 'brand', 'aria-hidden': 'true' }); svg.append(svgEl('path', { d: BRANDS[site], fill: 'currentColor' })); return svg; };
 
+// 一段文字全是程式碼就用等寬字。首頁和星球旁的面板用同一種排法
+const CODE = /^\s*(import|from\s+\S+\s+import|#include|def|class|const|let|var|function|return|async|await)\s\S*.*[^\s.!?。！？…]\s*$|^\s*[\w.$[\]'"]+\s*(\(.*\)|=\s*\S.*);?\s*$|^\s*(for|while|if|elif|else|try|except)\b.*[:{]\s*$|^\s*[{}()\];]+\s*$/;
+export const isCode = (text) => { const lines = text.split('\n').filter((l) => l.trim()); return lines.length > 0 && lines.every((l) => CODE.test(l)); };
+export function rowOf(s, lang) {
+  const text = pick(s.text, lang).trim(), title = pick(s.title, lang), code = isCode(text);
+  const body = code ? h('pre', {}, h('code', {}, text.split(/\b(import|from|def|class|const|let|var|function|return)\b(?=\s)/).map((x, i) => (i % 2 ? h('span', { class: 'k' }, x) : x)))) : text;
+  return title ? h('div', { class: code ? 'row is-code' : 'row' }, h('dt', {}, title), h('dd', {}, body)) : h('div', { class: code ? 'row is-code is-wide' : 'row is-wide' }, h('dd', {}, body));
+}
+
 const wide = (s) => [...s].reduce((n, c) => n + (c > '\u2e80' ? 1 : 0.5), 0);
 export function opener(text, most = 75) {
   const s = text.trim(), first = s.match(/^[^\n]*?(?:[。！？]+[」』）)"”]*|[!?]+[」』）)"”]*(?=[\u2e80-\uffff])|[.!?]+[」』）)"”]*(?=\s+[^\sa-z]|$)|(?=\n|$))/)?.[0] ?? s;
@@ -72,11 +81,11 @@ export function createUI({ content, sections, go, hover, replay, parent, refilm,
 
   function projectEntry(p, H) {
     const [first, rest] = opener(pick(p.summary, lang));
-    return h('div', { class: `entry work${p.compare || p.image ? '' : ' is-bare'}` },
+    return h('div', { class: `entry work sheet${p.compare || p.image ? '' : ' is-bare'}` },
       h(H, { tabindex: '-1' }, pick(p.title, lang) || t(lang, 'untitled')),
       p.status === 'building' && h('p', { class: 'status' }, t(lang, 'building')),
       first && h('p', { class: 'first' }, first),
-      p.open && h('p', {}, h('a', { class: 'open', href: p.open, target: '_blank', rel: 'noopener' }, t(lang, 'open'))),
+      p.open && h('p', {}, h('a', { class: 'btn solid', href: p.open, target: '_blank', rel: 'noopener' }, t(lang, 'open'))),
       picture(p),
       rest && h('p', {}, rest),
       pick(p.note, lang) && h('p', { class: 'note' }, pick(p.note, lang)),
@@ -87,14 +96,14 @@ export function createUI({ content, sections, go, hover, replay, parent, refilm,
     const p = projects[i], to = p ? ['projects', p.id] : site.contacts.length ? ['contact'] : null;
     return to && h('p', { class: 'further' }, h('button', { type: 'button', onclick: () => go(to) }, p ? t(lang, 'nextTo', { to: nameOf(to) }) : t(lang, 'nextContact')));
   }
-  function story(lead, sections, H, split) {
+  function story(lead, sections, H) {
     const parts = sections.filter((s) => pick(s.text, lang).trim());
     return [pick(lead, lang) && h('p', { class: `lead${parts.length ? ' is-big' : ''}` }, pick(lead, lang)),
-      parts.map((s) => h('section', { class: 'part' }, pick(s.title, lang) && h(H ? 'h2' : 'h3', {}, pick(s.title, lang)), split ? pick(s.text, lang).split('\n').filter((l) => l.trim()).map((l) => h('p', {}, l)) : h('p', {}, pick(s.text, lang))))];
+      parts.map((s) => h('section', { class: 'part' }, pick(s.title, lang) && h(H ? 'h2' : 'h3', {}, pick(s.title, lang)), h('p', {}, pick(s.text, lang))))];
   }
   function aboutEntry(H) {
-    const [lead, parts] = story(site.about, site.sections, H, true);
-    return h('div', { class: 'entry' }, H && h(H, { tabindex: '-1' }, t(lang, 'about')), lead, parts.length > 0 && h('div', { class: 'bio' }, parts), H && further(0));
+    const lead = pick(site.about, lang).trim(), rows = site.sections.filter((s) => pick(s.text, lang).trim());
+    return h('div', { class: 'entry sheet' }, H && h(H, { tabindex: '-1' }, t(lang, 'about')), lead && h('p', { class: 'sec-lead' }, lead), rows.length > 0 && h('dl', { class: 'rows' }, rows.map((s) => rowOf(s, lang))), H && further(0));
   }
   const unknownEntry = (H) => h('div', { class: 'entry' }, h(H, { tabindex: '-1' }, t(lang, 'unknown')), story(site.unknown.lead, site.unknown.sections, H),
     h('div', { class: 'acts' }, site.unknown.link && h('a', { class: 'open', href: site.unknown.link, target: '_blank', rel: 'noopener' }, t(lang, 'seeFilm')), replay && h('button', { type: 'button', class: 'again', onclick: replay }, t(lang, 'again'))));
@@ -118,9 +127,9 @@ export function createUI({ content, sections, go, hover, replay, parent, refilm,
     return h('div', { class: 'entry' }, h(H, { tabindex: '-1' }, nameOf([...INSIDE, place])), pick(text, lang) && h('p', { class: 'lead' }, pick(text, lang)),
       place === 'titans' && titanChart(), ending.length > 0 && h('details', { class: 'spoiler' }, h('summary', {}, t(lang, 'spoiler')), h('div', {}, ending)), h('p', { class: 'note' }, t(lang, 'artCredit')));
   }
-  const contactEntry = (H) => h('div', { class: 'entry' }, H && h(H, { tabindex: '-1' }, t(lang, 'contact')),
-    h('ul', { class: 'contacts' }, site.contacts.map((c) => { const own = pick(c.label, lang).trim(), named = own.toLowerCase() !== c.name.toLowerCase() && own, big = named || c.handle || c.name, small = [big !== c.name && c.name, named && c.handle !== big && c.handle].filter(Boolean).join(' ');
-      return h('li', {}, h('a', { href: c.url, target: '_blank', rel: 'noopener' }, brand(c.site), h('span', { class: 'who' }, big, small && h('small', {}, small)), h('span', { class: 'go' }, t(lang, c.add ? 'addMe' : 'visit')))); })));
+  const contactEntry = (H) => h('div', { class: 'entry sheet' }, H && h(H, { tabindex: '-1' }, t(lang, 'contact')),
+    h('ul', { class: 'people' }, site.contacts.map((c) => { const big = pick(c.label, lang).trim() || c.name, small = c.handle && c.handle !== big ? c.handle : '';
+      return h('li', {}, h('a', { href: c.url, target: '_blank', rel: 'noopener' }, brand(c.site), h('span', { class: 'who' }, big), small && h('span', { class: 'handle' }, small), h('span', { class: 'go' }, t(lang, c.add ? 'addMe' : 'visit')))); })));
 
   const away = (n) => t(lang, 'farAway', { n: lang === 'zh' ? (n.mly * 100).toLocaleString('en-US') : n.mly });
   const saying = () => { const n = NEIGHBOURS.find((x) => x.id === near); return n ? [h('b', {}, pick(n.name, lang)), `${away(n)}${lang === 'zh' ? '。' : '. '}${pick(n.text, lang)}`] : [t(lang, 'universeText')]; };
@@ -170,6 +179,7 @@ export function createUI({ content, sections, go, hover, replay, parent, refilm,
   function renderCrumbs(path) {
     const up = parent(path), step = (to, label, first) => h('li', {}, h('button', { type: 'button', class: first ? 'up' : '', onclick: () => go(to) }, label));
     const home = up.length === 0;
+    if (path.length) document.body.classList.toggle('is-new', ['about', 'projects', 'contact'].includes(path[0]));   // 這幾個地方的上方列跟首頁同一個樣子
     el.path.setAttribute('aria-label', t(lang, 'path'));
     el.crumbs.replaceChildren(...(path.length ? [step([], t(lang, 'home'), home), !home && path[0] !== 'universe' && step(up, nameOf(up), true)].filter(Boolean) : []));
   }
