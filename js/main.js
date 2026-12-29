@@ -53,11 +53,11 @@ const land = () => { if (!landing || moving || view !== 'map' || film.root.open)
 const showFilm = (more = false) => { told = true; again = more; if (film?.open(more)) scene?.pause(); };
 const ui = createUI({ content, sections, go, hover: (key) => scene?.setHover(key), replay: reduced ? null : () => scene?.replay(), refilm: film && (() => showFilm(true)), pickTitan: (i) => scene?.setTitan(i), pickNear: (id) => scene?.setNear(id), select: (name) => name && scene?.select(name), hint: (name) => scene?.hint(name), turn: (on) => scene?.turn(on), back: () => !!scene?.back(), reduced });
 const gaze = createGaze(h, { reduced, onrow(on, two) { ui.el.marks.classList.toggle('is-row', on); ui.el.marks.classList.toggle('is-two', two); } }); document.getElementById('map').prepend(gaze.root);
-const render = () => { ui.render({ path, lang, view, hasMap: canMap }); film?.render(lang); ui.el.edit.classList.toggle('is-signin', canSignIn); ui.el.edit.textContent = t(lang, canSignIn ? 'signIn' : editor?.on ? 'done' : 'edit'); ui.el.edit.hidden = !(canSignIn || store?.canEdit) || !scene || view === 'list' || failed; widths.clear(); };
+const render = () => { ui.render({ path, lang, view, hasMap: canMap }); film?.render(lang); ui.el.edit.classList.toggle('is-signin', canSignIn); ui.el.edit.textContent = t(lang, canSignIn ? 'signIn' : editor?.on ? 'done' : 'edit'); const held = document.activeElement === ui.el.edit; if (canSignIn || editor?.on) ui.el.more.before(ui.el.edit); else ui.el.choices.append(ui.el.edit); if (held) ui.el.edit.focus({ preventScroll: true }); ui.el.edit.hidden = !(canSignIn || store?.canEdit) || !scene || view === 'list' || failed; widths.clear(); };
 const canSignIn = !!login?.ready && !store;
 let editor = null;
 const widths = new Map();
-document.fonts?.load('400 20px Huninn', [...sections.map((s) => t(lang, s)), ...content.projects.map((p) => pick(p.title, lang)), t(lang, 'universe')].join('')).catch(() => {});
+document.fonts?.load('400 20px GoRound', [...sections.map((s) => t(lang, s)), ...content.projects.map((p) => pick(p.title, lang)), t(lang, 'universe')].join('')).catch(() => {});
 document.fonts?.addEventListener?.('loadingdone', () => widths.clear());
 
 addEventListener('hashchange', () => {
@@ -96,6 +96,7 @@ function onState(s) {
     else ui.focusPlace(path);
   }
   leaving = null; land();
+  if (body.classList.contains('is-intro')) setTimeout(() => body.classList.remove('is-intro'), 2600);
   if (inMaps() && history.state?.map) scene?.select(history.state.map);
 }
 
@@ -140,7 +141,11 @@ function onFrame(where, { depth, section, fit }) {
       const half = widths.get(key), n = Math.round(Math.max(half - p.x, 0) + Math.min(innerWidth - half - p.x, 0));
       if (el.dataset.n !== String(n)) { el.dataset.n = n; el.style.setProperty('--nudge', `${n}px`); }
     } else if (far) settle(key, el, p, r);
-    else el.classList.toggle('is-flipped', p.x > innerWidth * (key === 'about' ? 0.3 : key === 'unknown' && innerWidth < innerHeight ? 0.15 : 0.64));
+    else if (key !== 'about') {
+      if (!widths.has(key)) widths.set(key, el.lastElementChild.offsetWidth);
+      const room = widths.get(key) + (key === 'amphoreus' ? 54 : 30);
+      el.classList.toggle('is-flipped', p.x < innerWidth / 2 ? p.x > room : p.x + room > innerWidth);
+    }
   }
 }
 
@@ -171,6 +176,7 @@ const typing = (e) => e.target instanceof Element && !!e.target.closest('input:n
 addEventListener('keydown', (e) => {
   if (typing(e)) return;
   byKeyboard = true;
+  if (e.key === 'Escape' && ui.openMore(false, true)) return;
   if (view !== 'map' || !scene || e.ctrlKey || e.metaKey || e.altKey) return;
   if ((e.key === 'Escape' || e.key === '-') && ui.menu.open && !moving && ui.menu.leave()) return;
   if (e.key === 'Escape' && path.length && path[0] !== UNIVERSE[0]) go(parentPath(path));
@@ -195,6 +201,7 @@ function setView(next) {
   view = next; film?.close(true); ui.menu.shut(); scene?.leave();
   if (view === 'list') { scene?.pause(); render(); ui.scrollList(path); } else if (!scene) { ui.notify(''); lost.length = 0; rebuild(); } else { render(); scrollTo(0, 0); ui.notify(''); scene.jumpTo(path); run(); }
 }
+ui.el.far.addEventListener('click', () => go(UNIVERSE));
 ui.el.view.addEventListener('click', () => setView(view === 'list' ? 'map' : 'list'));
 
 const sync = () => { stale = false; scene?.update(sections, content.projects); };
@@ -272,7 +279,7 @@ else {
     if (mine === build) await opening?.finish();
     if (mine === build) {
       scene.jumpTo(path);
-      if (!reduced) scene.intro();
+      if (!reduced) { if (!path.length) body.classList.add('is-intro'); scene.intro(); }
       live = true; run();
       body.classList.remove('is-loading');
       opening?.close();

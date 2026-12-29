@@ -24,11 +24,11 @@ function bakeHaze(renderer, size) {
       float edge = 1. - smoothstep(.5, 1., r + .18*(flow-.5));
 
       vec3 c = mix(vec3(1.,.55,.22), vec3(.42,.38,.58), smoothstep(.04,.45,r)) * exp(-r*5.2) * (.35 + .55*flow);
-      c += mix(vec3(.84,.74,.70), vec3(.34,.42,.62), smoothstep(.16,.62,r)) * arms * exp(-r*2.3) * .62;
+      c += mix(vec3(.84,.74,.70), vec3(.20,.34,.70), smoothstep(.16,.62,r)) * arms * exp(-r*2.3) * .62;
       vec2 kw = p*58. + 2.6*vec2(fbm(p*40.+3.), fbm(p*40.+53.)); float kn = fbm(kw+40.), kf = fbm(kw*3.1+8.);
       float knots = smoothstep(.53,.80, kn)*pow(kf*1.75, 2.2) * smoothstep(.45,.97,major) * smoothstep(.24,.36,r);
-      c += vec3(1.,.22,.30) * knots * exp(-r*1.6) * .1;
-      c += vec3(.42,.62,1.) * pow(smoothstep(.5,.86, fbm(kw*1.2+9.)), 2.) * major * smoothstep(.28,.42,r) * exp(-r*1.9) * .55;
+      c += vec3(1.,.22,.30) * knots * exp(-r*1.6) * 1.05;
+      c += vec3(.42,.62,1.) * pow(smoothstep(.5,.86, fbm(kw*1.2+9.)), 2.) * major * smoothstep(.28,.42,r) * exp(-r*1.9) * 1.6;
 
       float lane = pow(.5+.5*cos(2.*ph - 1.0), 6.) * smoothstep(.13,.26,r) * smoothstep(.9,.4,r);
       float wisps = smoothstep(.58,.95, ridge(un*15.+5.)) * smoothstep(.06,.22,r), hair = smoothstep(.7,.97, ridge(un*38.+2.));
@@ -63,9 +63,9 @@ export function createGalaxy(renderer, { count, bake }) {
   const haze = [[0, 1], [0.1, 0.24], [-0.1, 0.24], [0.24, 0.09], [-0.24, 0.09]].map(([y, gain], i) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(RADIUS * 2, RADIUS * 2), new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-      uniforms: { map: { value: map }, uFade: { value: 1 }, gain: { value: gain }, blur: { value: i ? 1.5 + i * 0.4 : 0 } },
+      uniforms: { map: { value: map }, uFade: { value: 1 }, gain: { value: gain }, blur: { value: i ? 1.5 + i * 0.4 : 0 }, lit: { value: 0 } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: 'varying vec2 vUv; uniform sampler2D map; uniform float uFade, gain, blur; void main(){ gl_FragColor = vec4(texture2D(map, vUv, blur).rgb*(gain*uFade), 1.); }',
+      fragmentShader: 'varying vec2 vUv; uniform sampler2D map; uniform float uFade, gain, blur, lit; void main(){ vec2 c = vUv - .5; gl_FragColor = vec4(texture2D(map, vUv, blur).rgb*(gain*uFade*(1. + lit*exp(-dot(c,c)*90.))), 1.); }',
     }));
     m.rotation.x = -Math.PI / 2; m.position.y = y; m.renderOrder = -4;
     spin.add(m);
@@ -81,7 +81,8 @@ export function createGalaxy(renderer, { count, bake }) {
       a = armAngle(r) + Math.PI * Math.floor(rnd() * 2) + (rnd() < 0.22 ? Math.PI / 2 : 0) + gauss(rnd) * (0.19 + 0.14 * r);
       y = gauss(rnd) * 0.011;
       const v = rnd();
-      tint = v < 0.72 ? [0.66, 0.76, 1] : [0.9, 0.92, 1];
+      tint = v < 0.05 ? [1, 0.3, 0.38] : v < 0.72 ? [0.45, 0.62, 1] : [0.88, 0.9, 1];
+      if (v < 0.05) size *= 1.4;
     } else if (kind < 0.86) {
       r = Math.min(1, -Math.log(1 - rnd() * 0.98) * 0.27); a = rnd() * 6.2832; y = gauss(rnd) * 0.02;
       tint = rnd() < 0.6 ? [1, 0.7, 0.45] : [0.6, 0.74, 1];
@@ -89,7 +90,7 @@ export function createGalaxy(renderer, { count, bake }) {
       r = Math.abs(gauss(rnd)) * 0.075; a = rnd() * 6.2832; y = gauss(rnd) * 0.04 * Math.exp(-r * 6);
       tint = [0.5, 0.27, 0.12]; size *= 0.7;
     }
-    const b = 0.25 + 0.6 * rnd() + (rnd() < 0.004 ? 2 : 0);
+    const b = 0.25 + 0.6 * rnd() + (rnd() < 0.012 ? 4 : 0);
     const x = Math.cos(a) * r, z = Math.sin(a) * r, long = kind < 0.86 ? 0 : 1.7 * (x * BAR[0] + z * BAR[1]);
     return { pos: [(x + long * BAR[0]) * RADIUS, y * RADIUS, -(z + long * BAR[1]) * RADIUS], size, tint: tint.map((c) => c * b) };
   }, {
@@ -107,12 +108,12 @@ export function createGalaxy(renderer, { count, bake }) {
 
   return {
     group, points,
-    update({ depth, px, time, gain }) {
+    update({ depth, px, time, gain, heart, lit }) {
       const outer = smooth(-1, -0.35, depth);
       spin.rotation.y = -time * 0.008;
-      for (const m of haze) { m.material.uniforms.uFade.value = (1 - smooth(0.08, 0.6, depth)) * gain * (0.75 + 0.25 * outer); m.visible = depth < 0.6; }
+      for (const m of haze) { m.material.uniforms.uFade.value = (1 - (heart ? smooth(0.04, 0.36, depth) : smooth(0.08, 0.6, depth))) * gain * (0.75 + 0.25 * outer); m.material.uniforms.lit.value = lit; m.visible = depth < 0.6; }
       const u = points.material.uniforms;
-      u.uFade.value = 0.34 * (1 - smooth(0.55, 0.95, depth)) * gain * (0.35 + 0.65 * outer);
+      u.uFade.value = (1 - smooth(0.55, 0.95, depth)) * gain * (0.35 + 0.65 * outer);
       u.uPx.value = px; u.uTime.value = time;
       group.visible = depth < 0.95;
     },

@@ -38,7 +38,7 @@ export function createSky(renderer, { size, count }) {
 
   const rnd = seeded(7), tip = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0.52, 0.8, -0.3).normalize());
   const stars = createPoints(count, () => {
-    const u = rnd() < 0.5 ? rnd() * 2 - 1 : Math.max(-1, Math.min(1, gauss(rnd) * 0.17)), a = rnd() * 6.2832, s = Math.sqrt(1 - u * u), v = rnd(), big = rnd() ** 14, b = 0.18 + 0.6 * rnd() ** 3 + big * 1.6;
+    const u = rnd() < 0.5 ? rnd() * 2 - 1 : Math.max(-1, Math.min(1, gauss(rnd) * 0.17)), a = rnd() * 6.2832, s = Math.sqrt(1 - u * u), v = rnd(), big = rnd() ** 14, b = 0.25 + 0.9 * rnd() ** 3 + big * 5;
     const tint = v < 0.3 ? [1, 0.76, 0.52] : v < 0.52 ? [0.7, 0.82, 1] : [1, 0.97, 0.93];
     return { pos: new THREE.Vector3(s * Math.cos(a), u, s * Math.sin(a)).applyQuaternion(tip).multiplyScalar(400).toArray(), size: 0.8 + 1.6 * big, tint: tint.map((c) => c * b) };
   }, { max: 14 });

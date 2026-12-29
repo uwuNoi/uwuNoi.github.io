@@ -18,7 +18,7 @@
 <meta property="og:url" content="https://uwunoi.github.io/">
 <link rel="icon" href="images/icon.png?earth" type="image/png" sizes="96x96">
 <link rel="apple-touch-icon" href="images/icon-phone.png?earth">
-<link rel="stylesheet" href="css/huninn.css">
+<link rel="stylesheet" href="css/goround.css">
 <link rel="stylesheet" href="css/style.css">
 <link rel="modulepreload" href="js/main.js">
 <link rel="modulepreload" href="js/opening.js">
@@ -32,9 +32,13 @@
 <header class="bar">
   <nav id="path"><ol id="crumbs"></ol></nav>
   <div class="tools">
-    <button id="view" type="button"></button>
-    <button id="lang" type="button"></button>
-    <button id="edit" type="button" hidden></button>
+    <button id="more" type="button" aria-expanded="false" aria-controls="choices"></button>
+    <div id="choices" hidden>
+      <button id="far" type="button"></button>
+      <button id="view" type="button"></button>
+      <button id="lang" type="button"></button>
+      <button id="edit" type="button" hidden></button>
+    </div>
   </div>
 </header>
 
