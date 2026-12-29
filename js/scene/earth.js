@@ -12,14 +12,14 @@ const WORLD = 'varying vec3 vN, vW; varying vec2 vUv; void main(){ vUv = uv; vN 
 function createGlobe(shared) {
   return new THREE.Mesh(new THREE.SphereGeometry(1, 160, 96), new THREE.ShaderMaterial({
     uniforms: shared, vertexShader: WORLD.replace('varying vec2 vUv;', 'varying vec2 vUv; varying vec3 vE;').replace('vUv = uv;', 'vUv = vec2(uv.x, 1.-uv.y); vE = normalize(mat3(modelMatrix)*vec3(position.z,0.,-position.x)+1e-5);'),
-    fragmentShader: `varying vec3 vN, vW, vE; varying vec2 vUv; uniform vec3 light; uniform float has; uniform sampler2D dayMap, cloudMap, nightMap; ${NOISE}
+    fragmentShader: `varying vec3 vN, vW, vE; varying vec2 vUv; uniform vec3 light; uniform float has, drift; uniform sampler2D dayMap, cloudMap, nightMap; ${NOISE}
       void main(){
         vec3 N = normalize(vN), V = normalize(cameraPosition-vW), E = normalize(vE), P = cross(N,E); float mu = dot(N,light), nv = max(dot(N,V),0.);
         vec3 c = mix(vec3(.012,.035,.085), pow(texture2D(dayMap,vUv).rgb, vec3(2.1)), has);
         float sea = mix(1., smoothstep(1.2,2.2,c.b/max(c.r,.002)), has);
         if (vUv.y < .12) { float th = 3.14159*vUv.y, la = 6.28318*vUv.x, ice = has*sea*(1.-smoothstep(.060,.074, vUv.y + .05*(fbm(vec3(sin(th)*cos(la), sin(th)*sin(la), 0.)*9.)-.5))); c = mix(c, vec3(.66,.72,.78), ice); sea *= 1.-ice; }
         vec2 toSun = vec2(dot(light,E), -dot(light,P))*vec2(.5/max(.25,sin(3.14159*vUv.y)),1.)*.0034/max(mu,.25);
-        float cloud = smoothstep(.10,.92, texture2D(cloudMap,vUv).r)*has, shade = smoothstep(.10,.92, texture2D(cloudMap,vUv+toSun).r)*has;
+        vec2 sky = vec2(vUv.x-drift, vUv.y); float cloud = smoothstep(.10,.92, texture2D(cloudMap,sky).r)*has, shade = smoothstep(.10,.92, texture2D(cloudMap,sky+toSun).r)*has;
         float sun = smoothstep(-.04,.16,mu)*max(mu,0.) + .018*smoothstep(-.18,.1,mu);
         vec3 warm = mix(vec3(1.,.42,.17), vec3(1.,.97,.92), smoothstep(-.02,.30,mu));
         c = mix(c, vec3(dot(c,vec3(.3,.55,.15))), .16*(1.-sea)); vec3 land = c*mix(vec3(1.35), vec3(.80,.86,.92), sea);
@@ -69,7 +69,7 @@ function createOrbit(r) {
 
 export function createEarth({ maps }, renderer) {
   const group = new THREE.Group(), globe = new THREE.Group(), lean = new THREE.Group(), system = new THREE.Group();
-  const shared = { light: { value: SUN }, has: { value: 0 }, dayMap: { value: null }, cloudMap: { value: null }, nightMap: { value: null } };
+  const shared = { light: { value: SUN }, has: { value: 0 }, dayMap: { value: null }, cloudMap: { value: null }, nightMap: { value: null }, drift: { value: 0 } };
   const earth = createGlobe(shared), moon = createMoon(shared), sun = SUN.clone().multiplyScalar(AU);
   lean.rotation.set(...TILT); lean.add(earth); globe.scale.setScalar(R); globe.add(lean, createAir(shared));
 
@@ -93,8 +93,9 @@ export function createEarth({ maps }, renderer) {
       });
     },
     sync() {},
-    update({ dt, px, depth, tall, rest }) {
-      since = depth < 0.3 ? 0 : since + (rest ? 0 : dt);
+    // spin：首頁上轉得比較快，雲又比地面快一點；在這個地方裡面是 1，跟原本一樣
+    update({ dt, px, depth, tall, rest, spin = 1 }) {
+      since = depth < 0.3 ? 0 : since + (rest ? 0 : dt * spin); if (spin > 1 && !rest) shared.drift.value += dt * (spin - 1) * 0.007 * 0.3 / 6.2832;
       if (ready) shared.has.value = Math.min(1, shared.has.value + dt / 0.7);
       earth.rotation.y = -Math.PI / 2 - HERE - 0.12 + since * 0.007;
       moon.position.set(...(tall ? [-17, -5, -100.6] : [32, -24, -94.3])); moon.scale.setScalar(smooth(0.85, 0.97, depth)); moon.visible = depth > 0.85;

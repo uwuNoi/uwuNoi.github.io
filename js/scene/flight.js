@@ -47,7 +47,8 @@ export function createFlight(count) {
     // 還沒決定要走，只是往外拉了一點：順著同一條路退一小段，放手就回去
     pull(v) { this.lean = true; this.to = 1; seg = { rest: 1 - 0.16 * v }; },
     done() { this.on = this.lean = false; near.visible = false; seg = null; this.v = 0; },
-    get landed() { return this.on && !this.lean && this.s === this.to && (this.kind === 'plain' || this.kind === 'dark' || this.lit === this.to); },
+    // 第一次去 ???：畫面已經全黑，最後那一小段看不見，不用等它走完
+    get landed() { return this.on && !this.lean && (this.s === this.to || this.kind === 'dark' && this.to === 1 && this.s > 0.985) && (this.kind === 'plain' || this.kind === 'dark' || this.lit === this.to); },
     get resting() { return this.lean && seg.rest === 1 && this.s > 0.9995; },
 
     step(dt, { homeward, ready }) {

@@ -210,7 +210,7 @@ function createWorld(geometry, shared) {
   })));
 }
 
-function createRocks(count, shared) {
+export function createRocks(count, shared) {
   const rnd = seeded(5), g = new THREE.IcosahedronGeometry(1, 1), a = [], b = [];
   const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 0.78 + 0.3 * Math.sin(x * 3.7 + y * 2.3) * Math.cos(z * 2.9) + 0.14 * Math.sin(z * 7.7 + x * 5); p.setXYZ(i, x * k * 1.25, y * k * 0.7, z * k); }
   g.computeVertexNormals();
@@ -283,7 +283,7 @@ export async function createUnknown({ shards, rocks, swarm, stars, maps }, rende
   let asked = false, gone = false, idle = 0;
 
   return {
-    group, doom, planets: [], reach: 1.7, light, sun,
+    group, doom, planets: [], reach: 1.7, light, sun, stones, shell,
     ready: false,
     wake() {
       if (asked) return;

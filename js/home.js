@@ -57,10 +57,10 @@ export function createHome({ root, veil, name: nameButton, jumps, reduced, enter
   const picture = (p) => (p.compare ? compare(p) : p.image && h('figure', { class: 'pair' }, h('img', { class: 'lone', src: p.image, alt: pick(p.imageAlt, lang), loading: 'lazy' }), pick(p.credit, lang) && h('figcaption', {}, pick(p.credit, lang))));
 
   const fly = (key, path) => !plain && h('button', { type: 'button', class: 'btn', onclick: () => go(path, path[0]) }, t(lang, build ? { flyEarth: 'editAbout', flyPlanet: 'editWork', flyStar: 'editContact' }[key] : key));
-  // 星球畫在這個空框裡；旁邊的按鈕做同一件事，所以框只給滑鼠和手指用
-  const world = (key, path) => !plain && h('div', { class: 'world', 'data-world': key, 'aria-hidden': 'true', onclick: () => go(path, key) });
+  // 星球畫在這個空框裡；旁邊的按鈕做同一件事，所以框只給滑鼠和手指用。作品那個星系沒有自己的按鈕，框本身就是按鈕，鍵盤才走得到
+  const world = (key, path) => !plain && key === 'projects' ? h('button', { type: 'button', class: 'world', 'data-world': key, 'aria-label': t(lang, 'works'), onclick: () => go(path, key) }) : !plain && h('div', { class: 'world', 'data-world': key, 'aria-hidden': 'true', onclick: () => go(path, key) });
   const section = (key, title, path, body) => h('section', { class: 'sec grid', id: `home-${key}`, 'data-veil': '.74', 'aria-labelledby': `home-${key}-title` },
-    world(key, path), h('div', { class: 'sec-text' }, h('h2', { id: `home-${key}-title`, tabindex: '-1' }, title), body));
+    world(key, path), h('div', { class: 'sec-text' }, title && h('h2', { id: `home-${key}-title`, tabindex: '-1' }, title), body));
 
   function row(s) {
     const text = pick(s.text, lang).trim(), title = pick(s.title, lang), code = isCode(text);
@@ -109,13 +109,13 @@ export function createHome({ root, veil, name: nameButton, jumps, reduced, enter
   function setName(name) { if (heading.textContent === name) return; heading.textContent = name; nameButton.textContent = name; measure(); }
 
   function render(next) {
-    ({ lang, site, projects, sections, build = null, plain = false } = next);
+    ({ lang, site, projects, sections, build = null, plain = false } = next); const { extra = null } = next;
     const mark = current(), was = !away && mark ? mark.getBoundingClientRect().top : null, id = mark?.id;
     setName(site.name);
     const line = pick(site.tagline, lang).trim(), hasPeople = site.contacts.length > 0;
     first.replaceChildren(heading, ...[line && !build && h('p', { class: 'tagline' }, line), build?.hero?.({ setName }),
       h('p', { class: 'cta' }, h('button', { type: 'button', class: 'btn solid', onclick: () => scrollToSection('about') }, t(lang, 'about')), hasPeople && h('button', { type: 'button', class: 'btn', onclick: () => scrollToSection('contact') }, t(lang, 'contactMe')))].flat().filter(Boolean));
-    main.replaceChildren(...[about(), works(), people(), beyond()].filter(Boolean));
+    main.replaceChildren(...[extra && section('place', null, null, extra), extra?.dataset.of !== 'about' && about(), works(), people(), beyond()].filter(Boolean));
     credit.replaceChildren(h('p', {}, t(lang, 'skyCredit')));
     nameButton.textContent = site.name;
     jumps.setAttribute('aria-label', t(lang, 'sections'));
@@ -161,7 +161,7 @@ export function createHome({ root, veil, name: nameButton, jumps, reduced, enter
   function restOf(key) {
     const s = key === 'top' ? null : document.getElementById(`home-${key}`);
     if (!s) return 0;
-    const side = s.querySelector(':scope > .world'), title = (!side || getComputedStyle(side).position === 'sticky') && s.querySelector('h2'), from = (title || s).getBoundingClientRect().top + top();
+    const side = s.querySelector(':scope > .world'), h2 = s.querySelector('h2'), title = (!side || side.getBoundingClientRect().left > h2?.getBoundingClientRect().left + 60) && h2, from = (title || s).getBoundingClientRect().top + top();
     return Math.max(0, from - (title || s.classList.contains('job') ? barHeight() + 32 : s.dataset.veil ? 0 : barHeight()));
   }
   function scrollToSection(key, { focus = true, instant = false } = {}) {
@@ -203,7 +203,7 @@ export function createHome({ root, veil, name: nameButton, jumps, reduced, enter
     const box = seek(from);
     update(); tell('return', { from });
     const all = entries(), back = used && (used.el.isConnected ? used.el : used.n === all.length ? all[used.i] : null), part = box?.closest('section'); used = null;
-    if (focus && back && part?.contains(back)) { back.focus({ preventScroll: true }); return; }
+    if (back && part?.contains(back)) { back.focus({ preventScroll: true }); return; }
     if (focus) (NEUTRAL[from?.[0]] ? box?.closest('button') : box?.closest('section')?.querySelector('h2') ?? heading)?.focus({ preventScroll: true });
   }
 
@@ -219,7 +219,7 @@ export function createHome({ root, veil, name: nameButton, jumps, reduced, enter
       return { el: heading, text: heading.textContent, rect: heading.getBoundingClientRect(), family: s.fontFamily, size: parseFloat(s.fontSize), weight: s.fontWeight, letterSpacing: parseFloat(s.letterSpacing) || 0, lineHeight: parseFloat(s.lineHeight), font: `${s.fontWeight} ${s.fontSize} ${s.fontFamily}` };
     },
     // 飛行時逐格控制整頁的濃淡（0 到 1）；傳 null 就交還給 CSS 的淡入淡出
-    fade(v) { for (const el of [root, veil]) { el.classList.toggle('is-driven', v !== null); el.style.setProperty('--home', v === null ? '' : String(v)); } },
+    fade(v) { if (away) page.classList.toggle('is-scrolled', v > 0 && root.scrollTop > 24); for (const el of [root, veil]) { el.classList.toggle('is-driven', v !== null); el.style.setProperty('--home', v === null ? '' : String(v)); } },
     // 星塵標題畫好以後開、停掉時關；字還在，只是變透明
     dust(on) { page.classList.toggle('has-dust', on); },
     on(type, f) { if (!heard.has(type)) heard.set(type, new Set()); heard.get(type).add(f); return () => heard.get(type).delete(f); },

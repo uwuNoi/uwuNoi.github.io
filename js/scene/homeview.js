@@ -5,6 +5,7 @@ import * as THREE from '../../vendor/three/three.min.js';
 import { compileFull, smooth, target } from './glsl.js';
 import { NIGHT_GLIDE, NIGHT_VIEWS, createNight, glideView, nightView } from './night.js';
 import { darkPlanet, darkRing, darkRocks } from './silhouette.js';
+import { createRocks } from './unknown.js';
 import { LOOK, createStardust, measureHeading } from './stardust.js';
 import { clamp } from './zoom.js';
 
@@ -13,6 +14,9 @@ const FOV = 45, DIST = 14, TAN = Math.tan((FOV / 2) * Math.PI / 180), RING_OPEN 
 const GLIDE = { desk: NIGHT_GLIDE.desk, phone: { yaw: -12, pitch: 4.1, roll: 7, fov: 47 } };
 const DUST = { high: 52000, phone: 16000 };
 Object.assign(LOOK, { tone: 0.4, glow: 0.5 });                             // 首頁的光暈比較弱，名字自己要亮一點
+// 首頁上時間走得比較快，停著看兩三秒就看得出每個世界自己在動；飛進去的路上慢慢回到原本的速度
+const RATE = { about: 8, projects: 4, contact: 3.5 };
+const RING_TURN = 6.2832 / 64, GLINT = { every: 6.5, lasts: 2.6, sweep: 2.6 }, ROCKS = 2;   // 環轉一圈的秒數；一點光多久走過一次、走多久、走多遠；石頭的速度
 const GLOW = { sky: 0.1, about: 0.16, projects: 0.18, contact: 0.2 };
 const mix = (a, b, t) => a + (b - a) * t, ramp = (a, b, v) => clamp((v - a) / (b - a)), ease = (x) => x * x * x * (x * (6 * x - 15) + 10);
 const toward = (v, to, step) => (v < to ? Math.min(to, v + step) : Math.max(to, v - step));
@@ -20,9 +24,9 @@ const toward = (v, to, step) => (v < to ? Math.min(to, v + step) : Math.max(to, 
 export function createHomeView({ renderer, post, home, tier, reduced, systems, makeSystem, flush, nextFrame }) {
   const level = tier.pixels >= 3e6 ? 'high' : tier.pixels >= 5e5 ? 'phone' : 'low';
   const back = new THREE.Scene(), front = new THREE.Scene(), lens = new THREE.PerspectiveCamera(FOV, 1, 0.05, 1200);
-  const planet = darkPlanet(), far = new THREE.Group(); far.add(planet);
+  const planet = darkPlanet(), rocks = darkRocks(createRocks(Math.round(40 + tier.rocks / 12), {}), planet.own), far = new THREE.Group(); far.add(planet, rocks);
   const off = new AbortController(), on = { signal: off.signal, passive: true };
-  let w = 1, h = 1, rw = 1, rh = 1, night = null, dust = null, ringSkin = null, rocks = null, loaded = false, dead = false;
+  let w = 1, h = 1, rw = 1, rh = 1, night = null, dust = null, ringSkin = null, loaded = false, dead = false;
 
   // ---- 版面：只在內容或視窗改變時量整頁，捲動時才量一次框的位置
   const top = () => home.top;                                                // 離開首頁時整頁凍在原地，位置一樣量得到
@@ -78,7 +82,7 @@ export function createHomeView({ renderer, post, home, tier, reduced, systems, m
       look.tx = clamp((g[0] - baseTilt[0]) / 22, -1, 1); look.ty = clamp((g[1] - baseTilt[1]) / 22, -1, 1);
     }, on);
   }
-  const over = (e) => { const q = e.target instanceof Element && e.target.closest('.q')?.querySelector('[data-world]'); hot = q ? places.find((p) => p.el === q)?.world ?? '' : ''; };
+  const over = (e) => { const q = e.target instanceof Element && (e.type !== 'focusin' || e.target.matches(':focus-visible')) && e.target.closest('.q')?.querySelector('[data-world]'); hot = q ? places.find((p) => p.el === q)?.world ?? '' : ''; };
   for (const n of ['pointerover', 'focusin']) home.root.addEventListener(n, over, on);
   home.root.addEventListener('pointerleave', () => { hot = ''; }, on); home.root.addEventListener('focusout', () => { hot = ''; }, on);
   const heard = [home.on('render', () => { stale = wordy = true; }), home.on('heading', () => { stale = wordy = true; }), home.on('return', () => { stale = true; })];
@@ -114,7 +118,7 @@ export function createHomeView({ renderer, post, home, tier, reduced, systems, m
     projects: (u) => { const s = smooth(0.1, 0.92, u); return { yaw: 0.5 - 1.1 * u, pitch: 0.07 + 1.08 * s, dist: 15.5 - 3 * near(u), fill: w < h ? 1.02 : 1.3, drift: 0.12 }; },
     // 從星球旁邊飛過去：靠近時變大變亮，然後落在後面
     contact: (u) => ({ yaw: 0.2 - 0.6 * u, pitch: 0.05, dist: 23 - 11 * near(u) ** 1.4, fill: 0.86, drift: 0.34, slide: 0.1 }),
-    amphoreus: (u) => ({ yaw: 0.75 - 1.1 * u, pitch: 0.34 - 0.5 * u, dist: 15 - 1.6 * near(u), fill: 1.4, drift: 0.2 }),
+    amphoreus: (u) => ({ yaw: 0.75 - 1.1 * u, pitch: 0.34 - 0.5 * u, dist: 15 - 1.6 * near(u), fill: w < h ? 1.15 : 1.28, drift: 0.05 }),
     unknown: (u) => ({ yaw: -0.3 + 0.8 * u, pitch: 0.12, dist: 15.5 - 2.6 * near(u), fill: 1.06, drift: 0.28 }),
   };
 
@@ -125,6 +129,7 @@ export function createHomeView({ renderer, post, home, tier, reduced, systems, m
     const v = VIEW[p.world](b.u), reach = p.world === 'projects' ? systems.projects.reach + 0.75 : 1.7;
     b.k = ((p.size * v.fill) / h) * TAN * DIST / reach; b.near = near(b.u);
     b.yaw = v.yaw + look.x * 0.09 + (reduced ? 0 : Math.sin(time * 0.06) * 0.03); b.pitch = clamp(v.pitch + look.y * 0.05, -1.45, 1.45); b.dist = v.dist;
+    if (b.lift) b.k *= 1 + 0.015 * (b.lift - 1);                             // 指到的剪影亮一點、近一點
     // 比星空近，所以跟文字也有一點錯開
     b.x = p.x + (v.slide ?? 0) * p.size * (b.u - 0.5) - look.x * 7; b.y = p.y + v.drift * p.size * (0.5 - b.u) * 2 - look.y * 5;
     // 0.84：地球的月亮和軌道線只在走進去的路上才出現，首頁用不到
@@ -136,31 +141,48 @@ export function createHomeView({ renderer, post, home, tier, reduced, systems, m
   const flatten = (group, k) => { group.position.set(0, 0, 0); group.scale.setScalar(k); group.visible = true; };
   // 回傳要畫的東西（seen 已經濾掉還沒做好的）；世界自己的 update 每一格都跑
   function ready(p, b, { dt, time, px }) {
-    const tall = w < h, s = systems[p.world], clock = reduced ? 0 : dt;
+    const tall = w < h, s = systems[p.world], clock = reduced ? 0 : dt; live(p.world, dt, 1, time);
     if (p.world === 'unknown') {
-      b.lift = mix(b.lift ?? 1, hot === 'unknown' ? 2.1 : 1, 1 - Math.exp(-dt * 6));
-      darkStep(b.k, time, b.lift); return far;
+      darkStep(b.k); return far;
     }
     flatten(s.group, b.k);
     if (p.world === 'amphoreus') {
       if (s.clock < 5) s.update({ time, dt: 0, px, depth: 1, rest: true, tall });
       s.update({ time, dt: clock, px, depth: 1, rest: reduced, tall }); s.place(1, 0, lens);
-      const band = ringSkin.band; b.lift = mix(b.lift ?? 1, hot === 'amphoreus' ? 2.1 : 1, 1 - Math.exp(-dt * 6)); ringSkin.own.lift.value = b.lift;
+      const band = ringSkin.band;
       s.group.updateMatrixWorld(true); return band;
     }
-    s.update({ time, dt: clock, px, depth: b.depth, boost: b.boost, tall, rest: reduced });
+    s.update({ time: time + ahead(p.world), dt, px, depth: b.depth, boost: b.boost, tall, rest: reduced, spin: RATE[p.world] }); breathe(p.world, 1, time);
     s.group.updateMatrixWorld(true); s.sync(); plateOf(p.world);
     return s.group;
   }
   // 恆星是疊加上去的，首頁後面的銀河很亮會透過來：原本只寫深度的那塊圓板這時順便塗黑
   const plateOf = (world) => { const b = places.find((p) => p.world === world)?.body; if (!b || !systems[world]) return null; if (b.of !== systems[world]) { b.of = systems[world]; b.plate = find(systems[world].group, (o) => o.material && !o.material.colorWrite) ?? null; } return b.plate; };
   // 暗的那顆行星和它的石頭（還沒進去以前，首頁和飛過去的路上看到的都是它）
-  function darkStep(k, time, lift = 1) {
-    const s = systems.unknown;
-    if (s && !rocks) { const stones = find(s.group, (o) => o.geometry?.getAttribute('orbit')); if (stones) { rocks = darkRocks(stones); far.add(rocks); } }
-    planet.own.lift.value = lift; planet.rotation.set(0.25, time * 0.02, 0); if (rocks) { rocks.own.idle.value = time; rocks.own.lift.value = lift; }
-    flatten(far, k * 1.7);
+  function darkStep(k) { flatten(far, k * 1.7); }
+  // 每個世界在首頁上自己的動作。k 是 1 時完全是首頁的樣子，飛進去的路上走到 0，剩下原本的速度和姿勢
+  const passed = {}, ahead = (world) => passed[world] ?? 0;
+  let ringTurn = 0;
+  function live(world, dt, k, time) {
+    if (RATE[world]) { if (!reduced) passed[world] = ahead(world) + dt * (RATE[world] - 1) * k; return; }
+    const b = places.find((p) => p.world === world)?.body; if (!b) return;
+    b.lift = mix(b.lift ?? 1, k === 1 && hot === world ? 3 : 1, 1 - Math.exp(-dt * 12));
+    if (world === 'amphoreus') {
+      if (!ringSkin) return;
+      if (!reduced) ringTurn += dt * RING_TURN; if (k === 1) ringTurn = Math.atan2(Math.sin(ringTurn), Math.cos(ringTurn));   // 在首頁上隨時收回半圈以內，飛進去時只要轉回一點點
+      ringSkin.band.rotation.z = ringTurn * k; ringSkin.own.lift.value = b.lift;
+      const u = (time % GLINT.every) / GLINT.lasts, turn = Math.floor(time / GLINT.every) * 2.4;
+      ringSkin.own.glint.value.set(turn - GLINT.sweep * u, u < 1 && !reduced ? Math.sin(Math.PI * u) ** 2 * k : 0);
+    } else {
+      // 光繞著它的邊緣慢慢爬，像是有顆看不見的星在後面走
+      const a = 0.62 * Math.sin(time * 0.29) + 0.16 * Math.sin(time * 0.13 + 1) - 0.135;
+      planet.own.sun.value.set(-0.72 * Math.cos(a) - 0.6 * Math.sin(a), 0.6 * Math.cos(a) - 0.72 * Math.sin(a), 0.12).normalize();
+      planet.own.lift.value = b.lift; planet.rotation.set(0.25, time * 0.02, 0); rocks.own.idle.value = time * ROCKS;
+    }
   }
+  // 恆星的日冕五秒左右一次輕輕起伏
+  function breathe(world, k, time) { if (world !== 'contact' || reduced || !systems.contact) return; stars ??= find(systems.contact.group, (o) => o.material?.uniforms?.power); if (stars) stars.material.uniforms.power.value *= 1 + 0.07 * Math.sin(time * 1.25) * k; }
+  let stars = null;
   const find = (o, f) => { let hit = null; o.traverse((c) => { if (!hit && f(c)) hit = c; }); return hit; };
 
   // ---- 一格
@@ -249,7 +271,7 @@ export function createHomeView({ renderer, post, home, tier, reduced, systems, m
   })());
 
   return {
-    load, draw, count, far, plateOf, darkStep, planet, lit: firstLight, get begun() { return begun; },
+    load, draw, count, far, plateOf, darkStep, planet, rocks, live, breathe, ahead, spin: (world, k) => 1 + ((RATE[world] ?? 1) - 1) * k, still() { if (ringSkin) ringSkin.band.rotation.z = 0; }, lit: firstLight, get begun() { return begun; },
     // 這個地方在首頁上有沒有自己的框；以及它現在在首頁上的樣子
     has(world) { if (stale) layout(); return !!VIEW[world] && places.some((p) => p.world === world); },
     stance(world, dt, time) { if (stale) layout(); if (top() !== seenY) measure(); const p = places.find((q) => q.world === world); return p ? stance(p, dt, time) : null; },

@@ -8,7 +8,7 @@ import { createGalaxy, createSwarm } from './galaxy.js';
 import { compileFull, drawFull, fullscreen, smooth, target } from './glsl.js';
 import { createHomeView } from './homeview.js';
 import { createPost } from './post.js';
-import { litRing } from './silhouette.js';
+import { litRing, risingRocks } from './silhouette.js';
 import { createSky } from './sky.js';
 import { createSystem } from './system.js';
 import { createTrain } from './train.js';
@@ -169,7 +169,7 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
     mode = 'home'; depth = aim = settled = vel = 0; focus = []; count = slow = 0; shade = 0; train?.stop(); ride = null;
     for (const s in systems) systems[s].group.visible = false;
   }
-  function toMap() { mode = 'map'; count = slow = 0; gain = born = 1; gate = null; }
+  function toMap() { view?.still(); view?.show.done?.(); mode = 'map'; count = slow = 0; gain = born = 1; gate = null; }
   // 從首頁起飛，或是回頭飛回首頁
   function fly(path, from) {
     const kind = fliesTo(path); let hold = 0;
@@ -191,7 +191,7 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
   function landed() {
     const path = trip.path, up = trip.to === 1, dark = trip.kind === 'dark'; trip.done(); trip.train = false; restore();
     if (up) {
-      home.fade(null); toMap(); depth = aim = path.length; vel = 0; focus = path; settled = -9; if (dark) { shade = show.ok ? 1 : 0; show.t = 0; }
+      home.fade(null); toMap(); depth = aim = path.length; vel = 0; focus = path; settled = -9; if (dark) { shade = show.ok ? 1 : 0; show.t = 0; if (!show.ok) hush.dark = Math.max(hush.dark, 0.85); }
       if (want && !want.home && !samePath(want.path, path)) { const to = want.path; want = null; travel(to); } else want = null;
       return;
     }
@@ -207,13 +207,13 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
     const { path, home: homeward } = want;
     if (mode === 'fly') {
       const on = !homeward && path[0] === trip.path[0]; tell();
-      if (trip.hold > 0 && on) { trip.done(); toMap(); settled = -9; return; }
+      if (trip.hold > 0 && on) { trip.done(); trip.train = false; restore(); home.fade(null); toMap(); settled = -9; want = null; return; }
       head(on ? 1 : 0); return;
     }
     if (mode === 'home') {
-      if (homeward) { want = null; if (moving) { moving = false; onState({ moving, path: [], from: [] }); } return; }
+      if (homeward) { want = null; home.fade(null); if (moving) { moving = false; onState({ moving, path: [], from: [] }); } return; }
       tell();
-      if (flies(path)) { if (!close) { after(makeNear()); return; } fly(stopOf(path), 0); head(1); return; }
+      if (flies(path)) { if (!close) { home.fade(1); after(makeNear()); return; } fly(stopOf(path), 0); head(1); return; }
       if (!mapped) { after(makeMap()); return; }
       dissolve(0.45); toHome(); toMap(); home.fade(null); want = null; if (depthOf(path)) travel(path); else settled = 0;
       return;
@@ -275,7 +275,8 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
     if (moving) settled = -9;
     onState({ moving, path: pathNow() });
   }
-  function zoomBy(d, x, y) {
+  // floor：最多往外退到哪一層
+  function zoomBy(d, x, y, floor = -1.12) {
     const now = performance.now();
     if (hold && now - wheelAt < 260) { wheelAt = now; return; }
     hold = false;
@@ -292,7 +293,7 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
       if (origin === 9) next = Math.min(next, 3);
       if (leaf() && origin === 3 && next > 3.2 && onward(focus)) { goTo(onward(focus)); wheelAt = now; origin = 9; return; }
     }
-    aim = clamp(next, -1.12, leaf() && origin < focus.length ? focus.length : focus[0] === INSIDE[0] && origin < focus.length ? origin + 1 : origin === 3 && leaf() && onward(focus) ? 3.3 : deepest());
+    aim = clamp(next, floor, leaf() && origin < focus.length ? focus.length : focus[0] === INSIDE[0] && origin < focus.length ? origin + 1 : origin === 3 && leaf() && onward(focus) ? 3.3 : deepest());
   }
   function nearest(keys, x, y) {
     let best = keys[0], min = Infinity;
@@ -331,7 +332,7 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
 
   const spin = { yaw: 0, pitch: 0, vx: 0, vy: 0, held: false };
   const v = new THREE.Vector3(), seek = new THREE.Vector3(), look = { x: 0, y: 0, tx: 0, ty: 0, on: 0 }, wave = { age: 9 };
-  let last = 0, time = 0, hovered = '', marks = {}, warp = 0;
+  let tail = 0, last = 0, time = 0, hovered = '', marks = {}, warp = 0;
   let wide = false;
   let trash = [], kept = 0;
   const where = (key) => marks[key];
@@ -353,14 +354,16 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
   function drawHome(dt, output = null) { if (!reduced) time += dt; view.draw({ dt, time, px, output }); }
 
   // ---- 飛行中：原本的 draw() 照「已經在那個地方」畫，只把鏡頭、世界的大小和位置換成路上的樣子（trip.pose），後面墊上首頁的星空
-  let lit = null, swapped = false, dawn = null;
-  const sunward = new THREE.Vector3(), night0 = new THREE.Vector3(-0.72, 0.6, -0.3).normalize(), rolled = new THREE.Quaternion(), axisZ = new THREE.Vector3(0, 0, 1);
+  let lit = null, risen = null;
+  let rising = null;
+  const sunward = new THREE.Vector3(), night0 = new THREE.Vector3(-0.72, 0.6, -0.3).normalize(), dusk = new THREE.Vector3(1, 0.9, 0.76), dawn = new THREE.Vector3(0.4, 0.55, 0.78), rolled = new THREE.Quaternion(), axisZ = new THREE.Vector3(0, 0, 1);
   function restore() {
+    view?.still(); if (risen) { risen.stones.material = risen.was; risen = null; }
     if (lit) lit.band.material = lit.was;
     if (sky) { sky.dome.material.blending = THREE.NormalBlending; sky.group.rotation.y = 0; }
     if (swarm) { swarm.rotation.y = 0; swarm.material.uniforms.uMax.value = 26; }
     const plate = trip && view?.plateOf(trip.world); if (plate) plate.material.colorWrite = false;
-    if (view) { view.far.visible = false; view.planet.own.veil.value = 1; view.planet.material.transparent = false; }
+    if (view) { view.far.visible = false; view.planet.own.veil.value = 1; view.planet.own.tint.value.copy(dusk); view.planet.material.transparent = view.rocks.material.transparent = false; }
     if (systems.unknown) systems.unknown.sun.visible = systems.unknown.group.children[0].visible = true;
   }
   // 飛行中的鏡頭：a 是首頁上的樣子，b 是那個地方的樣子
@@ -381,9 +384,12 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
       const u = lit.skin.own.front; u.value = 1.4 * trip.lit; band.material = trip.lit < 1 ? lit.skin : lit.was;
     }
     if (trip.world === 'unknown') {
-      const real = trip.kind === 'dawn' ? systems.unknown : null, veil = real ? 1 - smooth(0.08, 0.34, trip.lit) : 1, m = view.planet;
-      view.darkStep(real ? k * mix(1, 1.92 / 1.7, trip.s) : k, time); view.far.visible = veil > 0; m.own.veil.value = veil; m.material.transparent = veil < 1;
-      if (real) { real.group.visible = trip.lit > 0.02; real.group.scale.setScalar(k * mix(1.7 / 1.92, 1, trip.s) * 0.997); real.light.copy(sunward.copy(night0).lerp(real.light, smooth(0.1, 1, trip.lit))).normalize(); real.sun.visible = trip.lit === 1; }
+      const real = trip.kind === 'dawn' ? systems.unknown : null, up = trip.lit, veil = real ? 1 - smooth(0.05, 0.6, up) : 1, m = view.planet;
+      view.darkStep(real ? k * mix(1, 1.92 / 1.7, trip.s) : k); view.far.visible = veil > 0; m.own.veil.value = veil; m.material.transparent = view.rocks.material.transparent = veil < 1; m.own.tint.value.copy(dusk).lerp(dawn, smooth(0, 0.4, up));
+      if (real) { // 大氣、石頭、太陽都跟著天亮一起出現，沒有一樣是忽然冒出來的
+        real.group.visible = up > 0; if (up < 1 && !risen) { risen = { stones: real.stones, was: real.stones.material }; real.stones.material = rising ??= risingRocks(real.stones); } if (risen) { if (up === 1) { real.stones.material = risen.was; risen = null; } else rising.on.value = smooth(0.1, 0.7, up); }
+        real.shell.material.uniforms.power.value *= smooth(0.02, 0.7, up); real.sun.material.uniforms.power.value *= smooth(0.7, 1, up);
+        real.group.scale.setScalar(k * mix(1.7 / 1.92, 1, trip.s) * 0.997); real.light.copy(sunward.copy(night0).lerp(real.light, smooth(0.1, 1, trip.lit))).normalize();; }
       else if (systems.unknown) { systems.unknown.group.children[0].visible = false; systems.unknown.group.visible = hush.out < 1 && hush.dark > 0; }   // 那張臉在同一個群組裡，要讓它慢慢淡掉
     }
   }
@@ -400,7 +406,7 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
     const section = focus[0], inProjects = section === 'projects', isHome = section === 'about', system = systems[section];
     const t0 = clamp(depth + 1), t1 = clamp(depth), t2 = clamp(depth - 1), e1 = smooth(0, 1, depth), e2 = smooth(1, 2, depth);
     const floor = leaf() ? focus.length : 9, portal = clamp(depth - floor);
-    const isUnknown = section === 'unknown', isRing = section === 'amphoreus', cover = isUnknown && !show.seen && !reduced && !wide ? smooth(0.06, 0.5, depth) * (show.ok ? 1 - smooth(0.45, 1, hush.out) : 1) : 0, dark = tr && !(tr.hold > 0) ? 0 : Math.max(cover, shade), t = !isUnknown || show.seen || reduced || wide ? END : show.t;
+    const isUnknown = section === 'unknown', isRing = section === 'amphoreus', cover = isUnknown && !show.seen && !reduced && !wide ? smooth(0.06, 0.5, depth) * (show.ok ? 1 - smooth(0.45, 1, hush.out) : 1) : 0, dark = tr && !(tr.hold > 0) ? (tr.kind === 'dark' ? smooth(0.84, 0.982, tr.s) : 0) : Math.max(cover, shade), t = !isUnknown || show.seen || reduced || wide ? END : show.t;
     if (isRing && depth > 0.3 && !preparing && !shut) openMap();
     gazing = isRing && focus.length > 2 && depth > 2.32; if (gazing) { if (train.flying) train.stop(); marks = {}; black.visible = false; gaze.draw(focus[2], depth, dt, [w, h, panel[0] * 2]); if (focus[2] === 'titans') gaze.spots.forEach((p, i) => { marks[[...INSIDE, 'titans', i].join('/')] = p; }); onFrame(where, { depth, section, moving, fit }); return; }
     gaze.hide(); if (isRing && atlas && depth >= 1.5 && depth <= 2.32) {
@@ -426,7 +432,9 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
     const sysFit = inProjects ? fit.system : (isRing ? fit.ring : fit.close) / 1.7;
     const touch = !tr && isRing && depth > 0.9 && (spin.held || (look.nx !== undefined && Math.hypot((look.nx * w) / 2 + panel[0] * shift, (look.ny * h) / 2 - down * shift) < (1.3 * sysFit * h) / (2 * HALF_H)));
     const start = tr && view.stance(section, dt, time), ts = tr ? tr.s : 1, boost = start ? mix(start.boost, fit.boost, ts) : fit.boost;
-    const fx = system?.update({ time, dt, px, depth: !start ? depth : isRing ? 0.3 + 0.7 * tr.lit : mix(start.depth, depth, ts), boost, t, tall, rest: reduced || wide, touch, at: start && isRing ? tr.at : undefined });
+    if (start) view.live(section, dt, 1 - smooth(0, 0.9, ts), time);
+    const fx = system?.update({ time: time + (view?.ahead(section) ?? 0), dt, px, spin: start ? view.spin(section, 1 - ts) : 1, depth: !start ? depth : isRing ? 0.3 + 0.7 * tr.lit : mix(start.depth, depth, ts), boost, t, tall, rest: reduced || wide, touch, at: start && isRing ? tr.at : undefined });
+    if (start) view.breathe(section, 1 - ts, time);
     black.visible = dark > 0; black.material.uniforms.a.value = dark; if (isUnknown) system?.doom.update({ ...hush, time, w, h, look });
     if (isHome && depth > 0.02 && !preparing) system?.wake();
     if (isUnknown && depth > 0.02 && !preparing) { if (system) system.wake(); else if (!tr || tr.kind === 'dawn' || tr.s > 0.86) warm(); }
@@ -514,7 +522,8 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
     u.warp.value = warp * (1 - 0.86 * train.close); if (tr) u.warp.value = warp = 0; u.center.value.set(0.5 - (panel[0] * shift * ts) / w, 0.5 + ((section ? down * shift : rise) * ts) / h);
     u.iris.value = gate && born < 1 ? 0.02 + 1.7 * born ** 2.2 : 9; if (gate) u.rim.value.set(...gate); u.time.value = time; u.veil.value = tr ? 0 : veil; u.glow.value = mix(tr ? view.glow : 0, fx?.glow ?? 0.2, isRing && tr ? 1 - tr.night : come);
     u.flash.value = isRing && depth > 1.02 ? 1.7 * Math.exp(-(((depth - 1.5) / 0.13) ** 2)) : fx?.flash ?? 0; u.shock.value.set(...(fx?.shock ?? [0, 0]));
-    if (tr) { u.flash.value = 0; u.shock.value.set(0, 0); }
+    // 那個地方的閃光還沒退完就走：讓它自己很快退完，不要一格切掉
+    if (tr) { u.flash.value = tail *= Math.exp(-dt * 12); u.shock.value.set(0, 0); } else tail = u.flash.value;
     post.render(post.main, output);
     onFrame(where, { depth, section, moving, fit });
   }

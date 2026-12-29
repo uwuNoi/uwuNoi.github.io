@@ -4,16 +4,20 @@ import * as THREE from '../../vendor/three/three.min.js';
 import { NOISE } from './glsl.js';
 
 const EDGE = 'vec3 edge(vec3 N, vec3 V, float k, float up){ return tint*pow(1.-clamp(dot(N,V),0.,1.), k)*smoothstep(-.05,.85,dot(N,sun))*up; }';
+// 環的那一圈光：受光那一側亮一點、另一側只剩一線，每隔幾秒有一點光沿著邊緣走過去。沒點亮和正在點亮時用同一段
+const RIM = `uniform float lift; uniform vec3 tint, sun; uniform vec2 glint; ${EDGE}
+  vec3 dark(vec3 N, vec3 V, vec3 p, float side){ float f = 1.-clamp(dot(N,V),0.,1.), g = exp(-(1.-cos(atan(p.y,p.x)-glint.x))*26.)*glint.y, brink = smoothstep(.90, 1., abs(side));
+    return vec3(.0004,.0005,.0007) + edge(N, V, 2.4, .13*lift) + tint*lift*(brink*(.03 + .035*smoothstep(-.4,.9,dot(N,sun)) + .5*g) + pow(f, 5.)*(.03 + .3*g)); }`;
 const looks = (tint) => ({ tint: { value: new THREE.Vector3(...tint) }, sun: { value: new THREE.Vector3(-0.72, 0.6, 0.12).normalize() }, lift: { value: 1 } });
 
 // 環：頂點程式照原本的，碎片怎麼飄，剪影就怎麼飄。burst 是原本那段動畫裡環碎開的時間
 export function darkRing(band, burst) {
-  const own = looks([0.6, 0.72, 0.95]);
+  const own = { ...looks([0.6, 0.72, 0.95]), glint: { value: new THREE.Vector2(0, 0) } };
   return Object.assign(new THREE.ShaderMaterial({
     side: THREE.DoubleSide, uniforms: { ...band.material.uniforms, ...own }, vertexShader: band.material.vertexShader,
-    fragmentShader: `varying vec2 vShape; varying vec3 vN, vV; uniform float t, lift; uniform vec3 tint, sun; ${EDGE}
+    fragmentShader: `varying vec4 vLook; varying vec2 vShape; varying vec3 vN, vV, vP; uniform float t; ${RIM}
       void main(){ if (vShape.x > .5 ? t < ${burst.toFixed(2)} : gl_FrontFacing) discard; vec3 N = normalize(vN), V = normalize(vV); if (dot(N,V) < 0.) N = -N;
-        gl_FragColor = vec4(vec3(.0004,.0005,.0007) + edge(N, V, 2.4, .13*lift), 1.); }`,
+        gl_FragColor = vec4(dark(N, V, vP, vLook.y), 1.); }`,
   }), { own });
 }
 
@@ -23,11 +27,10 @@ export function litRing(band, skin) {
   const own = { ...skin.own, front: { value: 0 } }, m = band.material;
   return Object.assign(new THREE.ShaderMaterial({
     transparent: true, side: m.side, uniforms: { ...m.uniforms, ...own }, vertexShader: m.vertexShader,
-    fragmentShader: `uniform float front, lift; uniform vec3 tint, sun; ${EDGE}\n${m.fragmentShader.replace('void main()', 'void whole()')}
+    fragmentShader: `uniform float front; ${RIM}\n${m.fragmentShader.replace('void main()', 'void whole()')}
       void main(){ whole(); vec3 N = normalize(vN), V = normalize(vV); if (dot(N,V) < 0.) N = -N;
         float d = length(vP.xy)/1.75, on = 1.-smoothstep(front-.3, front, d), lip = 4.*on*(1.-on)*(1.-smoothstep(1., 1.4, front));
-        vec3 dark = vec3(.0004,.0005,.0007) + edge(N, V, 2.4, .13*lift);
-        gl_FragColor = vec4(mix(dark, gl_FragColor.rgb*(1.+.7*lip) + vec3(.9,.8,.62)*lip*.12, on*on*(3.-2.*on)), mix(1., gl_FragColor.a, on)); }`,
+        gl_FragColor = vec4(mix(dark(N, V, vP, vLook.y), gl_FragColor.rgb*(1.+.7*lip) + vec3(.9,.8,.62)*lip*.12, on*on*(3.-2.*on)), mix(1., gl_FragColor.a, on)); }`,
   }), { own });
 }
 
@@ -45,11 +48,17 @@ export function darkPlanet() {
   return Object.assign(m, { own });
 }
 
-// 真的那顆載入以後，繞著它的石頭也變成剪影；石頭的軌道是原本的
-export function darkRocks(stones) {
-  const own = { ...looks([1, 0.9, 0.76]), t: { value: 99 }, idle: { value: 0 } };
+// 繞著它的石頭：形狀和軌道是原本的，只剩剪影。sun 跟行星共用，光繞過去時石頭一起亮
+export function darkRocks(stones, { sun, tint, lift, veil }) {
+  const own = { sun, tint, lift, veil, t: { value: 99 }, idle: { value: 0 } };
   return Object.assign(new THREE.Mesh(stones.geometry, new THREE.ShaderMaterial({
     uniforms: { ...stones.material.uniforms, ...own }, vertexShader: stones.material.vertexShader,
-    fragmentShader: 'varying vec3 vW; uniform vec3 tint, sun; uniform float lift; void main(){ vec3 n = cross(dFdx(vW),dFdy(vW)); n /= max(length(n), 1e-12); gl_FragColor = vec4(vec3(.0004,.0004,.0005) + tint*max(dot(n,sun),0.)*.007*lift, 1.); }',
+    fragmentShader: 'varying vec3 vW; uniform vec3 tint, sun; uniform float lift, veil; void main(){ vec3 n = cross(dFdx(vW),dFdy(vW)); n /= max(length(n), 1e-12); gl_FragColor = vec4(vec3(.0004,.0004,.0005) + tint*max(dot(n,sun),0.)*.014*lift, veil); }',
   })), { own, frustumCulled: false });
+}
+
+// 飛進已經看過的那一顆：原本的石頭跟著天亮慢慢出現，全部出來以後換回原本的材質
+export function risingRocks(stones) {
+  const on = { value: 0 }, m = stones.material;
+  return Object.assign(new THREE.ShaderMaterial({ transparent: true, uniforms: { ...m.uniforms, on }, vertexShader: m.vertexShader, fragmentShader: `uniform float on; ${m.fragmentShader.replace('void main()', 'void whole()')} void main(){ whole(); gl_FragColor.a = on; }` }), { on });
 }

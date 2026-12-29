@@ -33,7 +33,7 @@ export function createUI({ content, sections, go, hover, replay, parent, refilm,
   let { site, projects } = content;
   const el = { crumbs: $('crumbs'), path: $('path'), caption: $('caption'), marks: $('marks'), panels: $('panels'), dive: $('dive'), skip: $('skip'), ask: $('ask'), map: $('map'), scale: $('scale').firstElementChild, universe: $('universe'), lang: $('lang'), edit: $('edit'), more: $('more'), drawer: $('drawer'), tools: $('tools'), notice: $('notice') };
   const marks = new Map(), panels = new Map(), menu = createMenu($('atlas'), h, { select, hint, turn, back, go, replay: refilm, reduced });
-  let lang = 'zh', build = null, marked = '', titan = -1, near = '';
+  let lang = 'zh', build = null, marked = '', titan = -1, near = '', bare = false, kept = null;
 
   // 右上角的選單：宇宙、語言、編輯，手機上還有這一頁的段落
   const opened = () => !el.drawer.hidden;
@@ -130,7 +130,9 @@ export function createUI({ content, sections, go, hover, replay, parent, refilm,
     el.caption.querySelector('.said-of')?.replaceChildren(...saying());
   }
 
+  // 人在首頁上的時候，星圖和每個地方的內容都還不放進網頁：有兩個地方不能先說出來
   function renderMarks() {
+    if (bare) { marks.clear(); marked = ''; el.marks.replaceChildren(); return; }
     const focused = document.activeElement?.dataset?.key;
     const list = [[MAP, 'star'], ...NEIGHBOURS.map((n) => [[`~${n.id}`], 'near', '', n]), ...sections.map((s) => [[s], 'star']), ...projects.map((p) => [['projects', p.id], 'planet', p.status === 'building' && t(lang, 'building')]),
       ...(sections.includes('amphoreus') ? [[INSIDE, 'gate'], ...site.amphoreus.inside.titans.list.map((s, i) => [[...INSIDE, 'titans', i], 'titan', pick(s.of, lang), s])] : [])];
@@ -155,7 +157,10 @@ export function createUI({ content, sections, go, hover, replay, parent, refilm,
     if (focused) marks.get(focused)?.focus({ preventScroll: true });
   }
 
+  // 沒有 3D 的時候，直接打開某個地方的網址：把那個地方的內容拿給首頁放
+  function entryOf(path) { const own = path.length === 1 && { about: aboutEntry, amphoreus: amphoreusEntry, unknown: unknownEntry }[path[0]]; if (!own) return null; const e = own('h2'); e.dataset.of = path[0]; e.querySelector('h2').id = 'home-place-title'; e.querySelector('.again')?.remove(); return e; }
   function renderPanels() {
+    if (bare) { panels.clear(); el.panels.replaceChildren(); return; }
     const entries = { about: aboutEntry, contact: contactEntry, amphoreus: amphoreusEntry, unknown: unknownEntry };
     const all = [...sections.filter((s) => entries[s]).map((s) => [s, entries[s]('h1')]), ...projects.map((p) => [`projects/${p.id}`, projectEntry(p, 'h1')]), ...(sections.includes('amphoreus') ? PLACES.map((p) => [[...INSIDE, p].join('/'), placeEntry(p, 'h1')]) : [])];
     panels.clear();
@@ -207,26 +212,28 @@ export function createUI({ content, sections, go, hover, replay, parent, refilm,
     setBuilder(b) { build = b; },
     get panel() { return el.panels.querySelector('.is-open'); },
     get builder() { return build; }, get near() { return near; },
-    render({ path, lang: next, hasMap }) {
-      lang = next; el.bar = 0;
+    render({ path, lang: next, hasMap, bare: only = false }) {
+      lang = next; el.bar = 0; bare = only;
       document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en';
       el.universe.textContent = t(lang, 'universe');
       el.universe.hidden = !hasMap;
       el.more.setAttribute('aria-label', t(lang, 'menu')); el.drawer.setAttribute('aria-label', t(lang, 'menu'));
       el.drawer.querySelector('.drawer-jumps').replaceChildren(...['about', ...(site.contacts.length ? ['contact'] : [])].map((k) => h('button', { type: 'button', 'data-to': k }, t(lang, k))));
       el.skip.textContent = t(lang, 'skip');
-      ['ask', 'askWarn', 'askPlay', 'askLater'].forEach((k, i) => { el.ask.children[i].textContent = t(lang, k); });
+      ['ask', 'askWarn', 'askPlay', 'askLater'].forEach((k, i) => { el.ask.children[i].textContent = bare ? '' : t(lang, k); });
       el.lang.textContent = t(lang, 'langButton');
       el.lang.setAttribute('aria-label', t(lang, 'langLabel'));
       renderMarks();
-      renderPanels(); menu.render(lang, site.amphoreus ? PLACES.map((p) => [[...INSIDE, p], nameOf([...INSIDE, p])]) : [], site.amphoreus && { maps: site.amphoreus.maps, heirs: site.amphoreus.heirs, titans: site.amphoreus.inside.titans.list });
+      // 首頁上不留地圖選單的字，那裡寫著兩個問號是什麼；離開首頁再放回來
+      const atlas = $('atlas'); if (bare) { kept ??= [...atlas.childNodes]; atlas.replaceChildren(); } else if (kept) { atlas.append(...kept); kept = null; }
+      renderPanels(); if (!bare) menu.render(lang, site.amphoreus ? PLACES.map((p) => [[...INSIDE, p], nameOf([...INSIDE, p])]) : [], site.amphoreus && { maps: site.amphoreus.maps, heirs: site.amphoreus.heirs, titans: site.amphoreus.inside.titans.list });
       renderPlace(path); if (shown) title(shown);
     },
-    renderPlace, renderCrumbs, title,
-    showScale(depth, section, fit) {
+    renderPlace, renderCrumbs, title, entryOf, get bare() { return bare; },
+    showScale(depth, section, fit, quiet) {
       const text = formatScale(scaleExponent(depth, section, fit, el.bar ||= el.scale.parentElement.offsetWidth), lang);
       if (text === el.scale.textContent) return;
-      const bar = el.scale.parentElement; if (el.scale.textContent) { bar.classList.add('is-on'); clearTimeout(still); still = setTimeout(() => bar.classList.remove('is-on'), 900); }
+      const bar = el.scale.parentElement; if (quiet) { clearTimeout(still); bar.classList.remove('is-on'); } else if (el.scale.textContent) { bar.classList.add('is-on'); clearTimeout(still); still = setTimeout(() => bar.classList.remove('is-on'), 900); }
       el.scale.textContent = text;
     },
     notify(key) {

@@ -32,7 +32,7 @@ const wob = (x) => { const f = x - Math.floor(x) - 0.5; return 16 * f * (Math.ab
 const num = (v) => v.toFixed(4);
 
 const VERT = `
-attribute vec2 aOff, aScatter; attribute vec4 aSeed, aStar; attribute vec3 aTint;
+attribute vec2 aOff, aScatter; attribute float aLit; attribute vec4 aSeed, aStar; attribute vec3 aTint;
 uniform vec2 uView, uOrigin, uMid; uniform vec4 uRing[2]; uniform float uPx, uTime, uGather, uAway, uFlux, uGain, uUnit, uFine;
 varying vec3 vCol; varying vec4 vShape;
 vec2 rot(vec2 v, float a){ float c = cos(a), s = sin(a); return vec2(c*v.x - s*v.y, s*v.x + c*v.y); }
@@ -62,7 +62,7 @@ void main(){
   float sky = mix(.2, 1., smoothstep(.1, .85, e));
   bool cloud = aStar.w < 0.;
   if (cloud) tw = (1. + (tw - 1.)*.2)*smoothstep(.75, 1., e)*(1. - smoothstep(0., .45, a));   // the glow belongs to the word, not to the sky
-  float lum = aStar.x*uFlux*tw*wave*sky*(1. - smoothstep(.3, 1., a))*uGain;
+  float lum = aStar.x*aLit*uFlux*tw*wave*sky*(1. - smoothstep(.3, 1., a))*uGain;
   lum *= 1. + min(dot(aOff, aOff)/2500., 1.)*.45;
   // a burst is also a ring of light that runs through the stars
   for (int k = 0; k < 2; k++) { float u = (length(rel + aOff - uRing[k].xy) - uRing[k].z)/(uUnit*.11); lum *= 1. + uRing[k].w*exp(-u*u); }
@@ -160,9 +160,18 @@ export function createStardust({ count = 48000, still = false } = {}) {
     tint[i * 3] = c[0] / y; tint[i * 3 + 1] = c[1] / y; tint[i * 3 + 2] = c[2] / y;
   }
 
+  // What the wind of a passing pointer does to a star: how hard it is hit, which way off the straight line it goes, and how long it hangs before it turns home.
+  // Their own dice, so that the resting word is not touched. Many barely move and some fly far: the letters thin out into dust instead of bending.
+  // The soft clouds of light behind them stay where they are and go dim (lit) until the dust is back.
+  const gale = new Float32Array(count * 3), wait = new Float32Array(count), hold = new Float32Array(count), lit = new Float32Array(count).fill(1), dice = seeded(0x2b17);
+  for (let i = 0; i < count; i++) {
+    const a = (dice() + dice() - 1) * 1.5, soft = i >= heroes && i < puffs;
+    gale[i * 3] = soft ? 1 : 0.12 + 1.9 * dice() ** 2.2; gale[i * 3 + 1] = Math.cos(a); gale[i * 3 + 2] = Math.sin(a); wait[i] = 0.4 + 1.2 * dice();
+  }
+
   const geometry = new THREE.BufferGeometry();
   const attr = (name, array, size, live) => { const a = new THREE.BufferAttribute(array, size); if (live) a.setUsage(THREE.DynamicDrawUsage); geometry.setAttribute(name, a); return a; };
-  const aHome = attr('position', home, 2), aOff = attr('aOff', off, 2, true), aSeed = attr('aSeed', seed, 4), aStar = attr('aStar', star, 4);
+  const aHome = attr('position', home, 2), aOff = attr('aOff', off, 2, true), aSeed = attr('aSeed', seed, 4), aStar = attr('aStar', star, 4), aLit = attr('aLit', lit, 1, true); aLit.addUpdateRange(heroes, puffs - heroes);
   attr('aTint', tint, 3); attr('aScatter', scatter, 2);
   const uniforms = {
     uView: { value: new THREE.Vector2(1, 1) }, uOrigin: { value: new THREE.Vector2() }, uMid: { value: new THREE.Vector2() },
@@ -174,7 +183,7 @@ export function createStardust({ count = 48000, still = false } = {}) {
   points.frustumCulled = false; points.renderOrder = 50; points.visible = false;
 
   const origin = uniforms.uOrigin.value, info = { count, ready: false, live: 0, ms: 0, samples: 0, sampleMs: 0 };
-  let key = '', token = 0, size = 100, box = [0, 0, 0, 0], reach = 80, ring = 200, gust = 1;
+  let dimmed = false, key = '', token = 0, size = 100, box = [0, 0, 0, 0], reach = 80, ring = 200, gust = 1;
 
   function sample({ lines, font, letterSpacing }) {
     const t0 = performance.now();
@@ -283,7 +292,7 @@ export function createStardust({ count = 48000, still = false } = {}) {
     const lift = clouds > 0 ? (LOOK.glow / (1 - LOOK.glow)) * (stars / clouds) : 0;
     for (let i = heroes; i < puffs; i++) star[i * 4] *= lift;
     const total = stars + clouds * lift;
-    off.fill(0); vel.fill(0);
+    off.fill(0); vel.fill(0); hold.fill(0); lit.fill(1); aLit.needsUpdate = true;
     aHome.needsUpdate = aOff.needsUpdate = aSeed.needsUpdate = aStar.needsUpdate = true;
     uniforms.uFlux.value = (LOOK.tone * weighted) / total;
     uniforms.uUnit.value = size;
@@ -332,8 +341,8 @@ export function createStardust({ count = 48000, still = false } = {}) {
   const MAXB = 4, bX = new Float32Array(MAXB), bY = new Float32Array(MAXB), bF = new Float32Array(MAXB), bLo = new Float32Array(MAXB), bHi = new Float32Array(MAXB), bP = new Float32Array(MAXB);
 
   function simulate(dt, time, wind) {
-    const R2 = reach * reach, px = P.x, py = P.y, speed = Math.hypot(P.vx, P.vy), Vx = P.vx * 0.65 * gust, Vy = P.vy * 0.65 * gust;
-    const push = (40 + speed * 2) * gust, band = ring * 0.14, damp = 2 * ZETA;
+    const R2 = reach * reach, px = P.x, py = P.y, speed = Math.hypot(P.vx, P.vy), Vx = P.vx / (speed + 1), Vy = P.vy / (speed + 1);
+    const push = 6.2 * Math.max(0, speed - 25) * gust, band = ring * 0.14, damp = 2 * ZETA;
     let nb = 0;
     for (const u of bursts) {
       // the front outruns every star it throws, so nothing piles up on it
@@ -342,19 +351,16 @@ export function createStardust({ count = 48000, still = false } = {}) {
       bX[nb] = u.x; bY[nb] = u.y; bF[nb] = front; bP[nb] = 15000 * gust * Math.max(0, 1 - front / ring) ** 2;
       bLo[nb] = Math.max(0, front - band * 2.4) ** 2; bHi[nb] = (front + band * 2.4) ** 2; nb++;
     }
-    let live = 0;
+    let live = 0; dimmed = false;
     for (let i = 0, j = 0; i < count; i++, j += 2) {
-      let ox = off[j], oy = off[j + 1], vx = vel[j], vy = vel[j + 1], fx = 0, fy = 0, hit = false;
+      let ox = off[j], oy = off[j + 1], vx = vel[j], vy = vel[j + 1], fx = 0, fy = 0, wx = 0, wy = 0, hit = false;
       const cx = home[j] + ox, cy = home[j + 1] + oy;
       if (wind) {
         const dx = cx - px, dy = cy - py, r2 = dx * dx + dy * dy;
         if (r2 < R2) {
-          // the air around something that moves: carried along in front and behind, parted to the sides
-          let f = 1 - r2 / R2; f *= f;
-          const along = ((Vx * dx + Vy * dy) / (r2 + 16)) * 0.7, g = f * 14, out = (push * f) / Math.sqrt(r2 + 16);
-          fx = (Vx * 0.65 + dx * along - vx) * g + dx * out;
-          fy = (Vy * 0.65 + dy * along - vy) * g + dy * out;
-          hit = true;
+          // a puff of air: outward from the pointer and a little along with it, each star with its own strength and its own way
+          const f = 1 - r2 / R2, g = push * f * f * gale[i * 3], c = gale[i * 3 + 1], s = gale[i * 3 + 2], d = 1 / Math.sqrt(r2 + 30), ux = dx * d + Vx * 0.45, uy = dy * d + Vy * 0.45;
+          if (i >= heroes && i < puffs) { if (g > 60) { lit[i] *= Math.exp(-g * dt * 0.0035); hold[i] = 0.7; dimmed = true; } } else { wx = (ux * c - uy * s) * g; wy = (ux * s + uy * c) * g; if (g > 60) { hit = true; hold[i] = wait[i]; } }
         }
       }
       for (let b = 0; b < nb; b++) {
@@ -364,14 +370,18 @@ export function createStardust({ count = 48000, still = false } = {}) {
         fx += dx * g; fy += dy * g;
         hit = true;
       }
+      if (lit[i] !== 1) { if (hold[i] > 0) { hold[i] -= dt; if (hold[i] < 0) hold[i] = 0; } else { lit[i] += (1.02 - lit[i]) * (1 - Math.exp(-dt * 2.6)); if (lit[i] > 1) lit[i] = 1; } live++; dimmed = true; }
       if (!hit && ox === 0 && oy === 0 && vx === 0 && vy === 0) continue;
       const w = omega[i], m2 = ox * ox + oy * oy, m = light[i], k = skew[i];
-      let ax = (fx - k * fy) * m - w * w * ox - damp * w * vx - 0.5 * w * oy;
-      let ay = (fy + k * fx) * m - w * w * oy - damp * w * vy + 0.5 * w * ox;
+      // while it hangs in the air the pull home is almost gone, and comes back over the last half second
+      const cloud = i >= heroes && i < puffs, h = cloud ? 0 : hold[i], pull = h > 0 ? Math.max(0.04, 1 - h * 2) : 1, w2 = w * w * pull, slow = damp * w * pull + 3.4 * (1 - pull), curl = 0.5 * w * pull;
+      if (h > 0) hold[i] = Math.max(0, h - dt);
+      let ax = (fx - k * fy) * m + wx - w2 * ox - slow * vx - curl * oy;
+      let ay = (fy + k * fx) * m + wy - w2 * oy - slow * vy + curl * ox;
       if (m2 > 4) {
         // eddies, stronger the further a star has strayed, so the way home is never a straight line;
         // always weaker than the star's own spring, or the lightest dust would never come back
-        const amp = Math.min(Math.sqrt(m2), 70) * 0.3 * w * w;
+        const amp = Math.min(Math.sqrt(m2), 70) * 0.3 * w2;
         ax += amp * wob(cy * 0.012 + time * 0.31 + (i & 15) * 0.02); ay += amp * wob(cx * 0.011 - time * 0.27 + (i & 7) * 0.035);
       }
       vx += ax * dt; vy += ay * dt; ox += vx * dt; oy += vy * dt;
@@ -413,7 +423,7 @@ export function createStardust({ count = 48000, still = false } = {}) {
       const u = bursts[bursts.length - 1 - k], front = u ? ring * BURST * u.age : 0;
       if (u) uniforms.uRing.value[k].set(u.x, u.y, front, 2.6 * Math.max(0, 1 - front / (ring * GLINT)) ** 1.5); else uniforms.uRing.value[k].set(0, 0, 0, 0);
     }
-    aOff.needsUpdate = true;
+    aOff.needsUpdate = true; if (dimmed) aLit.needsUpdate = true;
     info.ms = performance.now() - t0;
   }
 

@@ -59,7 +59,10 @@ const sizeOf = (tier) => SIZES[tier] || (tier && typeof tier === 'object' ? (tie
 const file = (name) => new URL(`../../images/sky/${name}`, import.meta.url).href;
 
 // ---- how the eye drifts by itself (all of it stops when still)
-const DRIFT = { deg: 7, period: 280 };                                  // the sky slides along the river: at most 0.16 degrees a second, back after 140 s
+// the sky never stands still: the direction goes round an ellipse while the whole sky tips to and fro, so when it slides least along the river
+// it tips most. Something like 6 pixels a second on a laptop, at every moment; begin: seconds until the ellipse is as large as it gets
+const DRIFT = { yaw: 7.5, pitch: 5, roll: 4, period: 60, begin: 8 };
+const FALLING = { every: [8, 15], lasts: [0.7, 1.1], length: [0.16, 0.34] };   // a shooting star: seconds between two, seconds one lasts, length of its path in screen heights
 const WANDER = [0.02, 47, 0.014, 61];                                   // the eye's own slow path, sideways and up: gives the near stars a breath of depth
 const EYE = { ahead: 0.22, pointer: 0.035, scroll: 0.05, look: [0.45, 0.3] };   // eye in front of its pivot; eye travel for pointer and scroll; degrees the whole sky turns for the pointer
 const HOME = [-12, -16];                                                // yaw and pitch from where the catalogue is seen undisplaced: the middle of the named views
@@ -139,7 +142,7 @@ const STAR_V = `attribute vec3 mag; varying vec3 vK; varying vec3 vS;
     vec3 t = bv < .4 ? mix(vec3(.74,.86,1.16), vec3(.95,.98,1.05), clamp((bv+.3)/.7, 0., 1.)) : mix(vec3(1.,.97,.93), vec3(1.22,.88,.58), clamp((bv-.4)/1.3, 0., 1.));
     float tw = 1.;
     if (uTwinkle > 0. && m < uTwLim) {                                                          // scintillation: a slow swell, a beat, a fast shimmer, and a breath of colour
-      float A = uTwinkle*(.08 + .2*smoothstep(uTwLim, uTwLim-3.5, m));
+      float A = uTwinkle*(.08 + .2*smoothstep(uTwLim, uTwLim-3.5, m) + .3*smoothstep(3.4, 2.4, m));      // the two hundred brightest most of all
       vec4 ph = fract(h*vec4(13.37, 7.13, 29.71, 3.91) + vec4(.1,.4,.7,.2))*6.2832, w = vec4(2.2, 5.9, .9, 13.)*(.7 + .6*fract(h*vec4(91.7, 47.3, 61.9, 23.1)));
       tw = 1. + A*(.5*sin(uTime*w.x+ph.x) + .3*sin(uTime*w.y+ph.y)*sin(uTime*w.z+ph.z) + .2*sin(uTime*w.w+ph.w));
       float cs = sin(uTime*w.y*.83+ph.w); t *= 1. + .35*A*vec3(cs, 0., -cs);
@@ -157,6 +160,11 @@ const STAR_F = `varying vec3 vK; varying vec3 vS; uniform float uPx, uGain; ${LO
     vec3 c = vK*e/(1.+max(vK.r, max(vK.g, vK.b))/6.9) + min(vK, vec3(9.))*w;
     gl_FragColor = vec4(unpost(seen(c*1.5, 1.))*uGain, 1.);
   }`;
+
+// a shooting star: one thin quad from its tail to its head, bright at the head
+const FALL_V = `attribute vec2 at; uniform vec2 uR, uA, uB; uniform float uWide, uPx; varying vec2 q;
+  void main(){ q = at; vec2 d = normalize(uB-uA+1e-4), p = mix(uA, uB, at.x) + vec2(-d.y, d.x)*at.y*uWide*uPx; gl_Position = vec4(p/(uR*.5)-1., 0., 1.); }`;
+const FALL_F = 'varying vec2 q; uniform float uPower; void main(){ float x = q.x, w = .25+.75*x, y = q.y/w; gl_FragColor = vec4(vec3(.82,.92,1.1)*(x*x*x*exp(-y*y*5.)*smoothstep(1.,.985,x))*uPower, 1.); }';
 
 const picture = (src) => new Promise((done, fail) => { const i = new Image(); i.onload = () => (i.decode ? i.decode().then(() => done(i), () => done(i)) : done(i)); i.onerror = () => fail(new Error(`cannot load ${src}`)); i.src = src; });
 function mapOf(image) {
@@ -203,10 +211,13 @@ export async function createNight(renderer, { tier = 'high', still = false, foll
   const flat = { depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, transparent: false };
   const dome = new THREE.Mesh(tri, new THREE.ShaderMaterial({ ...flat, uniforms: U, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 1., 1.); }', fragmentShader: DOME }));
   const stars = new THREE.Points(points, new THREE.ShaderMaterial({ ...flat, uniforms: U, vertexShader: STAR_V, fragmentShader: STAR_F }));
+  const strip = new THREE.BufferGeometry(); strip.setAttribute('position', new THREE.BufferAttribute(new Float32Array(18), 3)); strip.setAttribute('at', new THREE.BufferAttribute(new Float32Array([0, -1, 1, -1, 1, 1, 0, -1, 1, 1, 0, 1]), 2));
+  const V = { uR: U.uR, uPx: U.uPx, uA: { value: new THREE.Vector2() }, uB: { value: new THREE.Vector2() }, uWide: { value: 1.7 }, uPower: { value: 0 } };
+  const falling = new THREE.Mesh(strip, new THREE.ShaderMaterial({ ...flat, side: THREE.DoubleSide, uniforms: V, vertexShader: FALL_V, fragmentShader: FALL_F })); falling.renderOrder = -998; falling.frustumCulled = false; falling.visible = false;
   dome.renderOrder = -1000; stars.renderOrder = -999; dome.frustumCulled = stars.frustumCulled = false; dome.visible = false;
-  const group = new THREE.Group(); group.name = 'night'; group.add(dome, stars);
+  const group = new THREE.Group(); group.name = 'night'; group.add(dome, stars, falling);
   // both programs are built now, off the main thread where the browser can, so that neither the first frame nor the river's arrival stalls
-  const twins = new THREE.Scene(); twins.add(new THREE.Mesh(tri, dome.material), new THREE.Points(points, stars.material));
+  const twins = new THREE.Scene(); twins.add(new THREE.Mesh(tri, dome.material), new THREE.Points(points, stars.material), new THREE.Mesh(strip, falling.material));
   try { if (renderer.extensions.has('KHR_parallel_shader_compile')) await Promise.race([renderer.compileAsync(twins, new THREE.Camera()), new Promise((r) => setTimeout(r, 8000))]); } catch { /* built on first use instead */ }
 
   // ---- state
@@ -220,7 +231,8 @@ export async function createNight(renderer, { tier = 'high', still = false, foll
   function aim(now, scene, camera) {
     const to = now.getRenderTarget(); if (to) size.set(to.width, to.height); else now.getDrawingBufferSize(size);
     const v = S.view, W = size.x, H = size.y, t = still ? 0 : clock;
-    const x = (v.yaw + (still ? 0 : DRIFT.deg * Math.sin(6.2832 * t / DRIFT.period))) * D2R, b = v.pitch * D2R, r = v.roll * D2R, cr = Math.cos(r), sr = Math.sin(r);
+    const go = 6.2832 * t / DRIFT.period, k = 1 - Math.exp(-t / DRIFT.begin);
+    const x = (v.yaw + DRIFT.yaw * Math.sin(go)) * D2R, b = (v.pitch - DRIFT.pitch * Math.cos(go) * k) * D2R, r = (v.roll + DRIFT.roll * Math.cos(go) * k) * D2R, cr = Math.cos(r), sr = Math.sin(r);
     A.set(Math.cos(x), 0, -Math.sin(x)); B.set(-Math.sin(x) * Math.sin(b), Math.cos(b), -Math.cos(x) * Math.sin(b)); F.set(Math.sin(x) * Math.cos(b), Math.sin(b), Math.cos(x) * Math.cos(b));
     R.copy(A).multiplyScalar(cr).addScaledVector(B, -sr); Up.copy(A).multiplyScalar(sr).addScaledVector(B, cr);
     if (follow && camera) {                                               // the camera's own right, up and forward, read in the sky's frame
@@ -241,6 +253,15 @@ export async function createNight(renderer, { tier = 'high', still = false, foll
     suit(rest);
   }
   dome.onBeforeRender = stars.onBeforeRender = aim;
+
+  // ---- a shooting star now and then, in the upper part of the picture, never two at once
+  const any = ([a, b]) => mix(a, b, Math.random()); let next = 4 + 4 * Math.random(), fall = null;
+  function shoot(dt, free) {
+    if (!fall) { falling.visible = false; if (!free || (next -= dt) > 0) return; const W = S.w / S.h, a = (Math.random() < 0.5 ? 20 + 35 * Math.random() : 125 + 35 * Math.random()) * D2R; fall = { t: 0, T: any(FALLING.lasts), x: W * (0.1 + 0.8 * Math.random()), y: 0.55 + 0.4 * Math.random(), a, l: any(FALLING.length) }; }
+    fall.t += dt; const u = fall.t / fall.T; if (u >= 1) { fall = null; next = any(FALLING.every); falling.visible = false; return; }
+    const head = 1 - (1 - u) ** 1.7, tail = Math.max(0, head - 0.75 * Math.sin(Math.PI * Math.min(1, u * 1.15)) ** 0.7), H = S.h * (S.px || 1), put = (v, k) => v.set((fall.x + Math.cos(fall.a) * fall.l * (k - 0.5)) * H, (fall.y - Math.sin(fall.a) * fall.l * (k - 0.5)) * H);
+    put(V.uA.value, tail); put(V.uB.value, head); V.uPower.value = 1.6 * ramp(0, 0.15, u) * ramp(1, 0.6, u) * U.uGain.value; falling.visible = true;
+  }
 
   // ---- once: the grain and the river, a slice at a time
   const slices = async (material, to, texels) => {
@@ -326,7 +347,7 @@ export async function createNight(renderer, { tier = 'high', still = false, foll
     const kp = hard ? 1 : 1 - Math.exp(-dt / 0.35), tx = still || !pointer ? 0 : clamp(pointer.x, -1, 1), ty = still || !pointer ? 0 : clamp(pointer.y, -1, 1);
     S.pointer[0] = mix(S.pointer[0], tx, kp); S.pointer[1] = mix(S.pointer[1], ty, kp);
     S.scroll = still ? 0 : mix(S.scroll, scroll, hard ? 1 : 1 - Math.exp(-dt / 0.12));
-    S.h = h || 0; S.px = px || 0;
+    S.w = w || 0; S.h = h || 0; S.px = px || 0;
     if (baked) shown = still || snap ? 1 : Math.min(1, shown + dt / 0.8);                             // the river comes up like the rest of an exposure once it is baked
     // the entrance, on the sample's own clock: stars come strictly brightest first, the river as an exposure that doubles and doubles
     const e = clamp(exposure), o = 0.5 + 3.2 * e, on = ramp(0, 0.03, e) * Math.max(0, gain);
@@ -335,12 +356,13 @@ export async function createNight(renderer, { tier = 'high', still = false, foll
     U.uEx.value = e > 0 ? 1.5 * 2 ** (-8.5 * (1 - ramp(0.6, 3.7, o)) ** 1.5) * shown : 0;
     U.uGain.value = on; U.uTime.value = clock;
     const haze = Math.max(0, glow) * 4.686; U.uBeta.value = haze / (1 + haze);                 // post.js: six bloom levels, each 0.9 of the one before
+    if (!still && S.w && S.h) shoot(dt, e === 1 && !snap);
     stars.visible = on > 0; dome.visible = baked && on > 0 && U.uEx.value > 0;
   }
 
   function dispose() {
     dead = true; group.clear();
-    for (const x of [points, tri, dome.material, stars.material, river, grain]) x?.dispose();
+    for (const x of [points, tri, strip, dome.material, stars.material, falling.material, river, grain]) x?.dispose();
     U.uRiver.value = U.uGrain.value = null;
   }
   update();
