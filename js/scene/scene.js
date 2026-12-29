@@ -117,7 +117,7 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
       await nextFrame(); if (off.signal.aborted) return made.dispose();
       made.update({ time: 0, dt: 0, px: 1, depth: 1, t, tall: false }); renderer.setRenderTarget(small); renderer.render(made.group, camera); renderer.setRenderTarget(null);
     }
-    small.dispose(); systems.unknown = made; made.group.visible = false; scene.add(made.group);
+    small.dispose(); if (focus[0] === 'unknown') made.wake(); systems.unknown = made; made.group.visible = false; scene.add(made.group);
   })().catch((e) => { console.warn('彩蛋準備失敗', e); show.t = END; show.seen = gone = true; }));
   let shut = false, hold = false;
   let atlas = null, mapping = null, drafting = null, gazing = false, foot = 0;
@@ -356,7 +356,7 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
   // ---- 飛行中：原本的 draw() 照「已經在那個地方」畫，只把鏡頭、世界的大小和位置換成路上的樣子（trip.pose），後面墊上首頁的星空
   let lit = null, risen = null;
   let rising = null;
-  const sunward = new THREE.Vector3(), night0 = new THREE.Vector3(-0.72, 0.6, -0.3).normalize(), dusk = new THREE.Vector3(1, 0.9, 0.76), dawn = new THREE.Vector3(0.4, 0.55, 0.78), rolled = new THREE.Quaternion(), axisZ = new THREE.Vector3(0, 0, 1);
+  const sunward = new THREE.Vector3(), night0 = new THREE.Vector3(-0.72, 0.6, -0.3).normalize(), dusk = new THREE.Vector3(0.38, 0.65, 1), dawn = new THREE.Vector3(0.4, 0.55, 0.78), rolled = new THREE.Quaternion(), axisZ = new THREE.Vector3(0, 0, 1);
   function restore() {
     view?.still(); if (risen) { risen.stones.material = risen.was; risen = null; }
     if (lit) lit.band.material = lit.was;
@@ -605,7 +605,10 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
 
   return {
     goTo, jumpTo, zoomBy, begin, skip, replay, show,
-    warm: () => { if (sections.includes('unknown')) return warm(); },
+    warm: (textures = false) => {
+      if (!sections.includes('unknown')) return;
+      return textures ? warm().then(() => { if (!off.signal.aborted) systems.unknown?.wake(); }) : warm();
+    },
     ready: (path) => (path[0] === 'unknown' ? warm() : path[0] !== INSIDE[0] || path.length < 2 ? null : !told ? void openMap() : path.length > 2 ? gaze.ready(path[2]) : openMap()),
     setTitan(i) { gaze.pick(i); }, select(name) { atlas?.select(name); }, hint(name) { atlas?.hint(name); }, turn(on) { atlas?.turn(on); }, back() { const done = atMaps() && atlas.back(); if (done) strolled = performance.now(); return done; }, leave() { atlas?.leave(); }, get maps() { return atlas; }, fresh() { atlas?.fresh(); },
     update(nextSections, nextProjects) {

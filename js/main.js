@@ -58,7 +58,7 @@ const showFilm = (more = false) => { told = true; again = more; if (film?.open(m
 const ui = createUI({ content, sections, go, parent: up, hover: (key) => scene?.setHover(key), replay: reduced ? null : () => scene?.replay(), refilm: film && (() => showFilm(true)), pickTitan: (i) => scene?.setTitan(i), pickNear: (id) => scene?.setNear(id), select: (name) => name && scene?.select(name), hint: (name) => scene?.hint(name), turn: (on) => scene?.turn(on), back: () => !!scene?.back(), reduced });
 const gaze = createGaze(h, { reduced, onrow(on, two) { ui.el.marks.classList.toggle('is-row', on); ui.el.marks.classList.toggle('is-two', two); } }); document.getElementById('map').prepend(gaze.root);
 const home = createHome({ root: document.getElementById('home'), veil: document.getElementById('veil'), name: document.getElementById('name'), jumps: document.getElementById('jumps'), reduced, enter: (to) => go(to) });
-const drawHome = () => { old = false; home.render({ content, site: content.site, projects: content.projects, sections, lang, plain, build: ui.builder, extra: plain ? ui.entryOf(path) : null }); };
+const drawHome = () => { old = false; home.render({ path, content, site: content.site, projects: content.projects, sections, lang, plain, build: ui.builder, extra: plain ? ui.entryOf(path) : null }); };
 // 首頁和 3D 的地方只會有一個能用；沒有 3D 的裝置一直留在首頁
 function place(options) {
   const at = plain || isHome(path);
@@ -95,7 +95,9 @@ function stay() {
   if (['map', 'universe'].includes(path[0])) { path = []; history.replaceState(null, '', toHash(path)); }
   if (path.length > 1 && path[0] === INSIDE[0]) { path = path.slice(0, 1); history.replaceState(null, '', toHash(path)); }
   ui.renderPlace(path); drawHome(); place();
-  home.scrollToSection(ui.entryOf(path) ? 'place' : path.at(-1) ?? 'top', { focus: path.length > 0, instant: true });
+  const works = path[0] === 'projects' || (isHome(path) && leaving?.[0] === 'projects');
+  const section = works ? 'projects' : ui.entryOf(path) ? 'place' : path.at(-1) ?? 'top';
+  home.scrollToSection(section, { focus: works || path.length > 0, instant: true });
 }
 
 function onState(s) {
@@ -234,6 +236,13 @@ ui.el.skip.addEventListener('click', () => scene?.skip());
 ui.el.ask.querySelector('.open').addEventListener('click', () => scene?.begin());
 ui.el.ask.querySelector('.is-later').addEventListener('click', () => go(base));
 ui.el.dive.addEventListener('click', () => { const next = onward(path); if (next) go(next); else if (fromHome()) go([]); else if (reduced) go(UNIVERSE); else scene?.dive(); });
+// 到聯絡區時才下載暗星的貼圖，同一個場景只要求一次。
+const warmedScene = new WeakSet();
+home.on('scroll', ({ section }) => {
+  if (plain || !scene || warmedScene.has(scene) || !['contact', 'beyond'].includes(section)) return;
+  warmedScene.add(scene);
+  scene.warm(true);
+});
 // 游標停上去或手指按下去時先開始準備要去的地方
 const soon = (e) => { if (e.target instanceof Element && e.target.closest(e.type === 'pointerdown' ? '.acts button, .world, .q' : '.acts button, .q')) scene?.intent(); };
 for (const n of ['pointerover', 'pointerdown', 'focusin']) { home.root.addEventListener(n, soon, { passive: true }); ui.el.universe.addEventListener(n, () => scene?.intent(true), { passive: true }); }

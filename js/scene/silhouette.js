@@ -6,13 +6,13 @@ import { NOISE } from './glsl.js';
 const EDGE = 'vec3 edge(vec3 N, vec3 V, float k, float up){ return tint*pow(1.-clamp(dot(N,V),0.,1.), k)*smoothstep(-.05,.85,dot(N,sun))*up; }';
 // 環的那一圈光：受光那一側亮一點、另一側只剩一線，每隔幾秒有一點光沿著邊緣走過去。沒點亮和正在點亮時用同一段
 const RIM = `uniform float lift; uniform vec3 tint, sun; uniform vec2 glint; ${EDGE}
-  vec3 dark(vec3 N, vec3 V, vec3 p, float side){ float f = 1.-clamp(dot(N,V),0.,1.), g = exp(-(1.-cos(atan(p.y,p.x)-glint.x))*26.)*glint.y, brink = smoothstep(.90, 1., abs(side));
-    return vec3(.0004,.0005,.0007) + edge(N, V, 2.4, .13*lift) + tint*lift*(brink*(.03 + .035*smoothstep(-.4,.9,dot(N,sun)) + .5*g) + pow(f, 5.)*(.03 + .3*g)); }`;
+  vec3 dark(vec3 N, vec3 V, vec3 p, float side){ float f = 1.-clamp(dot(N,V),0.,1.), g = exp(-(1.-cos(atan(p.y,p.x)-glint.x))*26.)*glint.y, brink = smoothstep(.72, 1., abs(side));
+    return vec3(.0004,.0005,.0007) + edge(N, V, 1.6, .35*lift) + tint*lift*(brink*(.14 + .29*smoothstep(-.4,.9,dot(N,sun)) + .5*g) + pow(f, 3.)*(.1 + .3*g)); }`;
 const looks = (tint) => ({ tint: { value: new THREE.Vector3(...tint) }, sun: { value: new THREE.Vector3(-0.72, 0.6, 0.12).normalize() }, lift: { value: 1 } });
 
 // 環：頂點程式照原本的，碎片怎麼飄，剪影就怎麼飄。burst 是原本那段動畫裡環碎開的時間
 export function darkRing(band, burst) {
-  const own = { ...looks([0.6, 0.72, 0.95]), glint: { value: new THREE.Vector2(0, 0) } };
+  const own = { ...looks([1, 0.66, 0.29]), glint: { value: new THREE.Vector2(0, 0) } };
   return Object.assign(new THREE.ShaderMaterial({
     side: THREE.DoubleSide, uniforms: { ...band.material.uniforms, ...own }, vertexShader: band.material.vertexShader,
     fragmentShader: `varying vec4 vLook; varying vec2 vShape; varying vec3 vN, vV, vP; uniform float t; ${RIM}
@@ -36,14 +36,14 @@ export function litRing(band, skin) {
 
 // 還沒載入前的行星：一顆暗的球，只有一側有光，靠近光的地方看得出地面，所以像行星而不像黑洞
 export function darkPlanet() {
-  const own = { ...looks([1, 0.9, 0.76]), veil: { value: 1 } };              // veil 小於 1：飛過去時底下那顆真的慢慢透出來
+  const own = { ...looks([0.38, 0.65, 1]), veil: { value: 1 } };              // veil 小於 1：飛過去時底下那顆真的慢慢透出來
   const m = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), new THREE.ShaderMaterial({
     uniforms: own,
     vertexShader: 'varying vec3 vP, vN, vV; void main(){ vP = position; vN = normalize(mat3(modelMatrix)*position); vec4 w = modelMatrix*vec4(position,1.); vV = cameraPosition-w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
     fragmentShader: `varying vec3 vP, vN, vV; uniform float lift, veil; uniform vec3 tint, sun; ${NOISE} ${EDGE}
       void main(){ vec3 N = normalize(vN), V = normalize(vV), c = vec3(.0004,.0004,.0005); float day = smoothstep(.3,.95,dot(N,sun));
-        if (day > 0.) { float land = fbm(vP*3.4); c += tint*day*pow(1.-clamp(dot(N,V),0.,1.), 1.8)*(.002+.05*land*land*land)*lift; }
-        gl_FragColor = vec4(c + edge(N, V, 7., .2*lift), veil); }`,
+        if (day > 0.) { float land = fbm(vP*3.4); c += tint*day*pow(1.-clamp(dot(N,V),0.,1.), 1.8)*(.016+.16*land*land*land)*lift; }
+        gl_FragColor = vec4(c + edge(N, V, 4.5, .85*lift), veil); }`,
   }));
   return Object.assign(m, { own });
 }
