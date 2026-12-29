@@ -5,9 +5,16 @@ import { CALLS, drawChart, SPOTS } from './chart-art.js';
 
 const { PI, sin, cos, tan, min, max, exp, hypot, abs } = Math, mix = (a, b, t) => a + (b - a) * t, LENS = 26, RAD = PI / 180, HOTS = SPOTS.length + 3, HOURS = [[0, 0], [1, 0], [0, 1]];
 const MOOD = `uniform float sweep; uniform vec2 was, now, seat; float front(vec2 p){ return distance(p,seat)-sweep; } vec2 mood(vec2 p){ return mix(was,now,1.-smoothstep(-.5,.5,front(p))); }`;
+// aUse.z 是城市序號，-1 代表背景，-2 以下是花瓣的相位，同一片花瓣一起移動。
+// 緞帶（kind 6）沿曲線長度和橫向距離繪製內部摺痕，放大時也不需要額外紋理。
 const LINE = {
-  v: `attribute vec4 aSide, aUse; attribute vec3 aKind; uniform float px; varying vec4 vE; varying vec3 vK; varying vec4 vU; varying vec3 vW;
-  void main(){ vec3 p = position; vec4 m = modelViewMatrix*vec4(p,1.); float one = px*-m.z, half1 = max(aSide.z,.55*one), wide = half1+one; vE = vec4(aSide.xy,0.,1.); if (aSide.z > 0.) { p.xy += aSide.xy*aSide.w*wide; vE = vec4(aSide.w*wide, half1, one, min(1.,aSide.z/(.55*one))); m = modelViewMatrix*vec4(p,1.); } vK = aKind; vU = aUse; vW = p; gl_Position = projectionMatrix*m; }`,
+  v: `attribute vec4 aSide, aUse; attribute vec3 aKind; uniform float px, time; varying vec4 vE; varying vec3 vK; varying vec4 vU; varying vec3 vW;
+  void main(){ vec3 p = position;
+    if (aUse.z < -1.5) {
+      float phase = time * (.4 + .18 * fract(aUse.z)) + aUse.z * 39.;
+      p += vec3(.19 * sin(phase), .25 * cos(phase), .36 * sin(phase * .7));
+    }
+    vec4 m = modelViewMatrix*vec4(p,1.); float one = px*-m.z, half1 = max(aSide.z,.55*one), wide = half1+one; vE = vec4(aSide.xy,0.,1.); if (aSide.z > 0.) { p.xy += aSide.xy*aSide.w*wide; vE = vec4(aSide.w*wide, half1, one, min(1.,aSide.z/(.55*one))); m = modelViewMatrix*vec4(p,1.); } vK = aKind; vU = aUse; vW = p; gl_Position = projectionMatrix*m; }`,
   f: `varying vec4 vE; varying vec3 vK; varying vec4 vU; varying vec3 vW; uniform float time, born, look; uniform float hot[${HOTS}]; ${NOISE} ${MOOD}
   void main(){
     vec2 mo = mood(vW.xy); float n = mo.x, e = mo.y, a = 1., kind = vK.x, far = length(vW.xy*vec2(1.,1.15)-vec2(0.,1.2)); vec2 q = vW.xy; if (vU.y > .5) a *= vU.y < 1.5 ? 1.-n-e : vU.y < 2.5 ? n : e; else if (vU.x > .5 && vU.x < 1.5) a *= 1.-e; a = max(a,0.);
@@ -18,10 +25,25 @@ const LINE = {
     lo = mix(lo, vec3(.22,.15,.075), sunny+moony); hi = mix(hi, mix(vec3(1.1,.8,.42),vec3(.5,.42,.32),n), sunny); hi = mix(hi, mix(vec3(.42,.38,.32),vec3(.85,.95,1.2),n), moony);
     vec2 w1 = vec2(e*step(.5,vU.x)*step(vU.x,1.5), looped); lo = mix(lo, vec3(.17,.075,.27), max(w1.x,w1.y*e)); hi = mix(hi, vec3(1.2,.65,1.13), max(w1.x,w1.y*e)); lo = mix(lo, vec3(.2,.14,.1), looped*(1.-e)); hi = mix(hi, vec3(.56,.44,.32), looped*(1.-e)); hi = mix(hi, vec3(.46,.38,.28), e*max(sunny,moony)); vec3 c; float glint = pow(.5+.5*sin(q.x*.62+q.y*.4-time*.32+look*5.), 26.);
     if (kind > .5 && kind < 1.5) { float g = clamp(vK.y,0.,1.); vec3 deep = mix(vec3(.0035,.0042,.0085), vec3(.0028,.004,.0105), n), up = mix(vec3(.26,.105,.037), vec3(.036,.095,.28), n); up = mix(up, vec3(.19,.065,.26), w1.x); up = mix(up, mix(vec3(.052,.043,.038),vec3(.068,.043,.03),max(n,e)), min(1.,set0+sunny+moony+looped)); c = mix(deep, up, g*g*(.72+.5*noise(q*1.3)))*(.86+.28*noise(q*vec2(7.,19.))); c *= 1.+h*.9+rim*.8; a *= mix(1.,.94,g); }
+    else if (kind > 5.5) {
+      float u = vE.x, v = vE.y, arch = 4.*u*(1.-u);
+      float spine = v + .25*sin(u*5.+vW.z);
+      float vein = exp(-abs(spine)*48.) + .44*exp(-abs(abs(v)-.85)*45.);
+      float sheen = pow(.5+.5*cos(spine*4.+u*3.+look*4.+time*.18),4.);
+      vec3 dye = mix(vec3(.25,.066,.012), vec3(.018,.078,.28), n);
+      dye = mix(dye, mix(vec3(.11,.036,.32),vec3(.52,.086,.24),u),e);
+      c = vec3(.004,.006,.017) + dye*(.1+.34*arch+.52*sheen)*(.35+.7*vK.y)*(.74+leaf*.56);
+      c += hi * (vein*.2 + .023*sheen) * arch * (.6+e*.7);
+      c += vec3(.16,.49,.68)*pow(max(0.,v),5.)*arch*(.38*e+.15*n);
+      c *= .58+h+rim+lit;
+      a *= .94;
+    }
     else if (kind > 4.5) { float r2 = dot(vE.xy,vE.xy), g = max(0.,exp(-r2*3.6)-.027); c = mix(mix(vec3(.62,.27,.09),vec3(.13,.24,.62),n), mix(vec3(.6,.42,.2),vec3(.02),n), sunny); c = mix(c, mix(vec3(.02),vec3(.32,.42,.62),n), moony); c = mix(c, vec3(.02), sunny*e); c = mix(c, vec3(.42,.2,.66), w1.x); c = mix(c, mix(vec3(.02),vec3(.46,.24,.7),e), looped); c *= mix(1.,.6,set0); c *= g*vU.w*(1.+h*1.2+.1*sin(time*.9))*a; gl_FragColor = vec4(c*.5,0.); return; }
     else if (kind > 2.95 && kind < 3.5) { float s = noise(vec2(q.x*2.2+q.y*4.6, q.y*2.6-q.x*7.)); c = mix(lo*1.6, hi, .3+.7*smoothstep(.2,.75,s*.65+leaf*.35)); c *= vU.w*(.62+glint*.9+fleck*.5+h*.7+rim*1.4); }
     else { a *= clamp((vE.y-abs(vE.x))/vE.z+.5,0.,1.)*vE.w; if (kind > 1.5 && kind < 2.95) { float t = fract(vK.z/.17+vU.z*.3); a *= smoothstep(0.,.05,t)*(1.-smoothstep(kind-2.05,kind-2.,t)); } c = mix(lo, hi, patch1*.85+.1)*vU.w*(.78+glint*1.5+fleck*1.1+h*1.1+rim*2.2+lit*2.2); if (kind > 3.5) { float t = fract(vK.z*.9+time*.55); c = hi*vU.w*(.55+1.5*t*t*t); } }
-    if (a < .003) discard; gl_FragColor = vec4(c*a,a); }`,
+    if (a < .003) discard;
+    if (vU.z < -1.5) c *= mix(vec3(1.6,.45,.83),vec3(.55,1.35,1.74),fract(vU.z));
+    gl_FragColor = vec4(c*a,a); }`,
 };
 const BACK = `varying vec2 vUv; uniform float ratio, time, born; uniform vec2 lean; ${NOISE} ${MOOD} uniform vec4 view; uniform vec2 hub;
   void main(){ vec2 p = view.xy+(vUv-.5)*view.zw, s = p+lean*2.2; vec2 mo = mood(p); float n = mo.x, e = mo.y, cloud = fbm(s*.16+vec2(3.,7.)), veil = fbm(s*.42-cloud*1.6+time*.006); vec3 c = mix(vec3(.0028,.006,.016), vec3(.0017,.0038,.017), n)*(.55+1.5*cloud); c += mix(vec3(.009,.033,.065), vec3(.008,.028,.085), n)*pow(veil,3.)*2.4; c += e*vec3(.05,.019,.078)*pow(veil,2.4)*1.8*smoothstep(1.5,6.,length(p*vec2(.8,1.2)));

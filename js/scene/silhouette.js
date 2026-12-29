@@ -7,7 +7,10 @@ const EDGE = 'vec3 edge(vec3 N, vec3 V, float k, float up){ return tint*pow(1.-c
 // 環的那一圈光：受光那一側亮一點、另一側只剩一線，每隔幾秒有一點光沿著邊緣走過去。沒點亮和正在點亮時用同一段
 const RIM = `uniform float lift; uniform vec3 tint, sun; uniform vec2 glint; ${EDGE}
   vec3 dark(vec3 N, vec3 V, vec3 p, float side){ float f = 1.-clamp(dot(N,V),0.,1.), g = exp(-(1.-cos(atan(p.y,p.x)-glint.x))*26.)*glint.y, brink = smoothstep(.72, 1., abs(side));
-    return vec3(.0004,.0005,.0007) + edge(N, V, 1.6, .35*lift) + tint*lift*(brink*(.14 + .29*smoothstep(-.4,.9,dot(N,sun)) + .5*g) + pow(f, 3.)*(.1 + .3*g)); }`;
+    float ridge = exp(-pow(abs((abs(side)-.81)*16.),2.));
+    vec3 rim = mix(tint,vec3(.29,.56,1.),smoothstep(-.92,.82,side)*.62);
+    return vec3(.0004,.0005,.0007) + edge(N,V,1.6,.23*lift)
+      + rim*lift*(brink*(.19+.42*smoothstep(-.4,.9,dot(N,sun))+.74*g)+ridge*(.021+.15*g)+pow(f,3.)*(.13+.36*g)); }`;
 const looks = (tint) => ({ tint: { value: new THREE.Vector3(...tint) }, sun: { value: new THREE.Vector3(-0.72, 0.6, 0.12).normalize() }, lift: { value: 1 } });
 
 // 環：頂點程式照原本的，碎片怎麼飄，剪影就怎麼飄。burst 是原本那段動畫裡環碎開的時間
@@ -30,7 +33,7 @@ export function litRing(band, skin) {
     fragmentShader: `uniform float front; ${RIM}\n${m.fragmentShader.replace('void main()', 'void whole()')}
       void main(){ whole(); vec3 N = normalize(vN), V = normalize(vV); if (dot(N,V) < 0.) N = -N;
         float d = length(vP.xy)/1.75, on = 1.-smoothstep(front-.3, front, d), lip = 4.*on*(1.-on)*(1.-smoothstep(1., 1.4, front));
-        gl_FragColor = vec4(mix(dark(N, V, vP, vLook.y), gl_FragColor.rgb*(1.+.7*lip) + vec3(.9,.8,.62)*lip*.12, on*on*(3.-2.*on)), mix(1., gl_FragColor.a, on)); }`,
+        gl_FragColor = vec4(mix(dark(N, V, vP, vLook.y), gl_FragColor.rgb*(1.+.72*lip) + mix(vec3(.32,.79,1.),vec3(1.,.73,.27),on)*lip*.38, on*on*(3.-2.*on)), mix(1., gl_FragColor.a, on)); }`,
   }), { own });
 }
 

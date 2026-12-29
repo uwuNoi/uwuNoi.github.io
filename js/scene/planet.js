@@ -86,11 +86,13 @@ function ring(p, light) {
           float hole = box(vec2(hx,v), vec2(.27,.045), vec2(.73,.115), vec2(hs,sv)) + box(vec2(hx,v), vec2(.27,.885), vec2(.73,.955), vec2(hs,sv));
           a *= .985*(1.-hole);
           vec3 N = cross(dFdx(vW), dFdy(vW)); N /= max(length(N), 1e-12); if (dot(N,vV) < 0.) N = -N;
-          c += vec3(1.,.93,.82)*pow(max(dot(N, normalize(L+vV)),0.), 60.)*.5*shade;
+          float edge = 1. - smoothstep(.005, max(.024,sv), min(v, 1.-v));
+          c += vec3(1.,.65,.29)*edge*.64;
+          c += vec3(1.,.93,.82)*pow(max(dot(N, normalize(L+vV)),0.), 60.)*.31*shade;
         } else {
           float b = noise(vec2(v*26.,1.))*.6 + noise(vec2(v*90.,4.))*.4; c = mix(pal[0], pal[1], b)*1.4; a *= smoothstep(.25,.75,b)*.8;
         }
-        gl_FragColor = vec4(c*(.03 + 1.15*shade), a);
+        gl_FragColor = vec4(c*(.11 + 1.05*shade), a);
       }`,
   }));
   mesh.rotation.x = -Math.PI / 2;

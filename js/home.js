@@ -1,6 +1,6 @@
 // 首頁：蓋在固定的星空上、可以往下捲的一頁。3D 場景從這裡讀捲動進度、每個星球的位置和標題的字型。
 import { pick, t } from './i18n.js';
-import { brand, h, rowOf } from './ui.js';
+import { brand, h, rowOf, projectIndex, projectLinks } from './ui.js';
 export { isCode } from './ui.js';
 
 // 網頁上只看得到 q1、q2，不會把那兩個地方說出來
@@ -17,6 +17,8 @@ export function createHome({ root, veil, name: nameButton, jumps, reduced, enter
   // 標題從頭到尾是同一個元素，內容更新時只換裡面的字
   const heading = h('h1', { class: 'name', tabindex: '-1' }), first = h('section', { class: 'hero grid', id: 'top', 'data-veil': '0' });
   const main = h('div', { class: 'home-body' }), credit = h('footer', { class: 'home-credit grid' });
+  // 先讓標題套用頁面的字型，再量寬度，離開文件時量到的是預設字型。
+  first.append(heading);
   root.replaceChildren(first, main, credit);
 
   const go = (path, world) => { tell('enter', { path, world, rect: boxOf(world)?.getBoundingClientRect() ?? null }); enter(path); };
@@ -64,11 +66,13 @@ export function createHome({ root, veil, name: nameButton, jumps, reduced, enter
     const lead = pick(site.about, lang).trim(), rows = site.sections.filter((s) => s.home && pick(s.text, lang).trim());
     return section('about', t(lang, 'about'), ['about'], [lead && h('p', { class: 'sec-lead' }, lead), rows.length > 0 && h('dl', { class: 'rows' }, rows.map((s) => rowOf(s, lang))), h('p', { class: 'acts' }, fly('flyEarth', ['about']))]);
   }
-  const job = (p) => h('article', { class: 'job', id: `home-${p.id}` }, h('h3', {}, pick(p.title, lang) || t(lang, 'untitled')), picture(p),
+  const job = (p) => h('article', { class: 'job', id: `home-${p.id}` }, h('h3', {}, pick(p.title, lang) || t(lang, 'untitled')),
+    p.status === 'building' && h('p', { class: 'status' }, t(lang, 'building')), picture(p),
     pick(p.summary, lang) && h('p', { class: 'sum' }, pick(p.summary, lang)),
     p.tags.length > 0 && h('ul', { class: 'tags' }, p.tags.map((s) => h('li', {}, s))),
     pick(p.note, lang) && h('p', { class: 'note' }, pick(p.note, lang)),
-    h('p', { class: 'acts' }, p.open && h('a', { class: 'btn solid', href: p.open, target: '_blank', rel: 'noopener' }, t(lang, 'open')), fly('flyPlanet', ['projects', p.id])));
+    h('p', { class: 'acts' }, p.open && h('a', { class: 'btn solid', href: p.open, target: '_blank', rel: 'noopener' }, t(lang, 'open')), fly('flyPlanet', ['projects', p.id])),
+    plain && projectLinks(projects, p, lang, (to) => go(to, 'projects')));
   function works(path) {
     if (!projects.length && !build) return null;
     const button = (label, to) => h('button', { class: 'btn', type: 'button', onclick: () => go(to, 'projects') }, label);
@@ -78,8 +82,7 @@ export function createHome({ root, veil, name: nameButton, jumps, reduced, enter
     if (plain && path[0] === 'projects') {
       const selected = projects.find((p) => p.id === path[1]);
       body = selected ? [button('← ' + t(lang, 'works'), ['projects']), job(selected)]
-        : [button('← ' + t(lang, 'home'), []), h('ul', { class: 'work-links' }, projects.map((p) =>
-          h('li', {}, button((pick(p.title, lang) || t(lang, 'untitled')) + (p.status === 'building' ? ' · ' + t(lang, 'building') : ''), ['projects', p.id]))))];
+        : [button('← ' + t(lang, 'home'), []), projectIndex(projects, lang, (to) => go(to, 'projects'))];
     }
     return section('projects', t(lang, 'works'), ['projects'], body);
   }
@@ -100,9 +103,9 @@ export function createHome({ root, veil, name: nameButton, jumps, reduced, enter
     const mine = ++asked;
     const font = `italic 400 100px ${getComputedStyle(heading).fontFamily}`;
     await document.fonts?.load(font, name).catch(() => {});
-    if (mine !== asked) return;
+    if (mine !== asked || heading.textContent !== name) return;
     const g = document.createElement('canvas').getContext('2d'); g.font = font;
-    const m = g.measureText(name), ink = (m.actualBoundingBoxLeft + m.actualBoundingBoxRight) / 100 - 0.04 * ([...name].length - 1);
+    const m = g.measureText(name), ink = Math.max(m.width, m.actualBoundingBoxLeft + m.actualBoundingBoxRight) / 100 - 0.04 * ([...name].length - 1);
     measured = name;
     const wide = Math.max(1.8, Math.min(7, ink || 3));
     root.style.setProperty('--name-w', wide.toFixed(4)); heading.classList.toggle('is-long', ink > 7);

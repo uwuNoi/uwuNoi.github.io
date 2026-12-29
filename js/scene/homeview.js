@@ -7,13 +7,14 @@ import { NIGHT_GLIDE, NIGHT_VIEWS, createNight, glideView, nightView } from './n
 import { darkPlanet, darkRing, darkRocks } from './silhouette.js';
 import { createRocks } from './unknown.js';
 import { LOOK, createStardust, measureHeading } from './stardust.js';
+import { createDawn } from './dawn.js';
 import { clamp } from './zoom.js';
 
 const FOV = 45, DIST = 14, TAN = Math.tan((FOV / 2) * Math.PI / 180), RING_OPEN = 4.1;
 // 開場從這個方向開始：畫面正中央剛好是一顆亮星（桌機是牛郎星），載入時那一顆就是它，js/genesis.js 畫在同一個位置
 const GLIDE = { desk: NIGHT_GLIDE.desk, phone: { yaw: -12, pitch: 4.1, roll: 7, fov: 47 } };
 const DUST = { high: 52000, phone: 16000 };
-Object.assign(LOOK, { tone: 0.4, glow: 0.5 });                             // 首頁的光暈比較弱，名字自己要亮一點
+Object.assign(LOOK, { tone: 0.78, glow: 0.48 });                             // 首頁的光暈比較弱，名字自己要亮一點
 // 首頁上時間走得比較快，停著看兩三秒就看得出每個世界自己在動；飛進去的路上慢慢回到原本的速度
 const RATE = { about: 8, projects: 4, contact: 3.5 };
 const RING_TURN = 6.2832 / 64, GLINT = { every: 6.5, lasts: 2.6, sweep: 2.6 }, ROCKS = 2;   // 環轉一圈的秒數；一點光多久走過一次、走多久、走多遠；石頭的速度
@@ -24,6 +25,8 @@ const toward = (v, to, step) => (v < to ? Math.min(to, v + step) : Math.max(to, 
 export function createHomeView({ renderer, post, home, tier, reduced, systems, makeSystem, flush, nextFrame }) {
   const level = tier.pixels >= 3e6 ? 'high' : tier.pixels >= 5e5 ? 'phone' : 'low';
   const back = new THREE.Scene(), front = new THREE.Scene(), lens = new THREE.PerspectiveCamera(FOV, 1, 0.05, 1200);
+  const horizon = createDawn(renderer, tier, home.root);
+  back.add(horizon.mesh);
   const planet = darkPlanet(), rocks = darkRocks(createRocks(Math.round(40 + tier.rocks / 12), {}), planet.own), far = new THREE.Group(); far.add(planet, rocks);
   const off = new AbortController(), on = { signal: off.signal, passive: true };
   let w = 1, h = 1, rw = 1, rh = 1, night = null, dust = null, ringSkin = null, loaded = false, dead = false;
@@ -208,6 +211,7 @@ export function createHomeView({ renderer, post, home, tier, reduced, systems, m
     glow += (want - glow) * (1 - Math.exp(-dt * 6));
     night?.update({ time, dt: reduced ? 0 : dt, w, h, px: rw / w, view, pointer: look, scroll: y / h, exposure: show.e, gain: cut * (trip ? trip.night : 1), glow, snap: show.kind === 'wait' || !!trip });
 
+    horizon.update({ w, h, y, time, look, still: reduced, reveal: trip ? 0 : show.e * (1 - show.q) });
     const away = Math.max(reduced ? 0 : smooth(0.06, 0.62, y / Math.max(1, h)), trip?.to ? smooth(0, 0.2, trip.s) : 0), word = fits() && dust.info.ready && show.kind !== 'wait';
     if (dust) {
       dust.points.visible = word && away < 1 && show.g > 0 && y < headTop + h;
@@ -280,6 +284,6 @@ export function createHomeView({ renderer, post, home, tier, reduced, systems, m
     resize(...size) { [w, h, rw, rh] = size; lens.aspect = w / h; lens.updateProjectionMatrix(); stale = wordy = true; },
     // 開場：'first' 是這次來訪的第一次，其他只是淡入。名字聚好時完成
     open(kind) { show.start(kind); return new Promise((r) => { show.done = r; }); },
-    dispose() { dead = true; off.abort(); grown.disconnect(); heard.forEach((f) => f()); home.dust(false); night?.dispose(); dust?.dispose(); show.done?.(); },
+    dispose() { dead = true; off.abort(); grown.disconnect(); horizon.dispose(); heard.forEach((f) => f()); home.dust(false); night?.dispose(); dust?.dispose(); show.done?.(); },
   };
 }

@@ -41,7 +41,7 @@ function centreline() {
 }
 
 function ribbon(detail, at) {
-  const rnd = seeded(33), around = Math.max(10, Math.round(44 * detail)), along = Math.max(3, Math.round(13 * detail));
+  const rnd = seeded(33), around = Math.max(16, Math.round(44 * detail)), along = Math.max(6, Math.round(13 * detail));
   const data = { position: [], normal: [], look: [], shape: [], pivot: [], move: [], spin: [] }, index = [];
   const cuts = CUTS.map(([u, kind], i) => ({ u, kind, slant: i === CUTS.length - 1 ? null : { by: i < 2 || u === 6.92 ? 0.24 : kind === 'fly' ? 0.09 + rnd() * 0.06 : 0.13, to: i < 2 || u === 6.92 ? 0 : kind === 'fly' ? rnd() * TURN : i % 2 ? 0.3 : Math.PI } }));
   cuts.at(-1).slant = cuts[0].slant;
@@ -135,7 +135,7 @@ const ribbonMaterial = (shared) => new THREE.ShaderMaterial({
       float thread = 1.-abs(2.*silk-1.), sheen = smoothstep(.86,1.,thread), shade = smoothstep(.3,.7,fold);
       c = max(vec3(0.),mix(vec3(dot(c,vec3(.3,.5,.2))),c,1.32))*mix(.4,.86,shade)*(.8+.28*nv) + ${ink(0xb8cce4)}*sheen*.18*(1.-.5*shade);
       c += ${ink(0xdfe6f4)}*(exp(-sq((line+.05)*20.))*.13 + exp(-sq((side+1.)*8.))*.07);
-      float cloud = fbm(vec3(u*.9, side*1.6, vLook.z*1.4+4.)), star = 0.; vec2 dots = vec2(u*8.,side*3.5+vLook.z*3.), cell = floor(dots); float pick = hash2(cell); if (pick > .8) star = smoothstep(.13,.0,length(fract(dots)-.3-.4*vec2(fract(pick*91.),fract(pick*57.))))*fract(pick*23.);
+      float cloud = fbm(vec3(u*.9, side*1.6, vLook.z*1.4+4.)), star = 0.; vec2 dots = vec2(u*8.,side*3.5+vLook.z*3.), cell = floor(dots); float pick = hash2(cell); if (pick > .8) star = (1.-smoothstep(0.,.13,length(fract(dots)-.3-.4*vec2(fract(pick*91.),fract(pick*57.)))))*fract(pick*23.);
       vec3 deep = mix(${ink(0x0a0734)}, ${ink(0x1e1494)}, smoothstep(.36,.68,cloud)) + ${ink(0x2b20d0)}*smoothstep(.7,1.,rim)*.35 + ${ink(0x3230e8)}*exp(-sq((side-1.)*11.))*.42;
       deep += ${ink(0x58a8ff)}*star*(.5+.3*sin(time*1.7+pick*900.)) + sky*.06;
       float glass = smoothstep(-.035,.035,line); c = mix(c + sky*.07, deep, glass);
@@ -144,7 +144,18 @@ const ribbonMaterial = (shared) => new THREE.ShaderMaterial({
       vec3 prism = mix(vec3(.17,.72,1.),vec3(1.,.37,.62),.5+.5*sin(way*2.+side));
       c += prism*(seam*.55+bevel*.76+pow(rim,4.)*.42)*(.46+.54*shade);
       c += vec3(.32,.64,1.)*glass*pow(sheen,4.)*.19;
-      float run = exp(-sq((mod(u,10.)-head)*1.5)) + smoothstep(3.6,0.,head-mod(u,10.))*step(mod(u,10.),head)*.22; c += (c*1.9 + ${ink(0xa8d8ff)}*.35)*run*gleam;
+      // 光穿過扭轉的玻璃後，各色折射角略有不同。背面的星盤亮邊以局部座標近似。
+      vec3 rayIn = refract(-V, N, .68);
+      vec2 farPoint = vP.xy + (rayIn.xy*.48 + N.xy*.08) * (.65 + .35*cloud);
+      float arcDist = length(farPoint) - 1.12;
+      vec3 spectral = exp(-pow(abs((arcDist+vec3(-.032,0.,.032))*16.),vec3(2.)));
+      float reflection = pow(max(0., dot(reflect(-V,N),normalize(vec3(.4,.8,.95)))),18.);
+      float gleaming = .5+.5*sin(way*3.5+time*.65+rayIn.y*8.);
+      vec3 icy = mix(vec3(.09,.28,1.),vec3(.74,.18,.52),.5+.5*cos(way*1.8+side));
+      c = c*(.69 + .23*nv) + icy*glass*(.11+.24*gleaming)*sheen;
+      c += spectral*(.21+.26*rim) + vec3(.64,.9,1.)*reflection*.78;
+      c += prism*(.14+.68*gleaming)*exp(-sq((abs(side)-.78)*32.));
+      float run = exp(-sq((mod(u,10.)-head)*1.5)) + (1.-smoothstep(0.,3.6,head-mod(u,10.)))*step(mod(u,10.),head)*.22; c += (c*1.9 + ${ink(0xa8d8ff)}*.35)*run*gleam;
       float web = exp(-max(vShape.y,0.)*85.), broken = step(${T.burst.toFixed(2)},t), solid = .97;
       if (broken < .5 && t > ${T.crack.toFixed(2)} && u > 2.2 && u < 7.2) {
         float grown = (t-${T.crack.toFixed(2)})/${(T.burst - T.crack).toFixed(2)}, here = smoothstep(0.,.5,grown*3.-abs(u-4.75)), edge = split(vec2(u*3.6,side*1.7+vLook.z*1.5)+(silk-.5)*.5);
@@ -155,8 +166,11 @@ const ribbonMaterial = (shared) => new THREE.ShaderMaterial({
         float skin = vShape.x > 1.5 ? step(side,0.) : smoothstep(.42,.58,silk); vec3 face = vShape.x > 1.5 ? mix(deep*1.1 + ${ink(0x2432b0)}*.35*shade, mix(tone(u,.4),${ink(0x44a8a8)},.7)*.75, skin) : mix(${ink(0x141a7c)}, ${ink(0x2c62b4)}, skin*.5+.35*smoothstep(.0,.05,vShape.y));
         c = face*(vShape.x > 1.5 ? .6+.6*nv : .7) + sky*(vShape.x > 1.5 ? .22 : .06) + ${ink(0x6fe4f4)}*web*(vShape.x > 1.5 ? .3 : .11) + ${ink(0x9fe8ff)}*hot*.06;
       }
+      if (vShape.x > .5) {
+        c += spectral*.32 + icy*(rim*.21+.08) + vec3(.25,.66,1.24)*web*(.42+hot*.76) + vec3(.34,.63,1.)*reflection*2.;
+      }
       float near = dot(vP.xy,vP.xy); c += vec3(.75,1.,.8)*(.0055/(near+.012))*(.4+.6*nv); solid *= mix(1., .55, exp(-near*26.));
-      solid *= 1.-.45*smoothstep(-.72,-1.,side)*(1.-step(.5,vShape.x));
+      solid *= 1.-.45*(1.-smoothstep(-1.,-.72,side))*(1.-step(.5,vShape.x));
       c = mix(c, c*1.7 + tone(u,.5)*.5, small);
       gl_FragColor = vec4(min(c,vec3(20.)), fade*mix(solid,1.,small)); }`,
 });
@@ -174,12 +188,21 @@ const SPACE = `varying vec2 red, pale, warm; uniform float time, fade, whole; ${
   float disc(vec2 c, vec2 size, float soft){ return 1.-smoothstep(1.-soft,1.,length((p-c)/size)); }
   void main(){
     float r = length(p), mist = noise(p*.9+vec2(time*.012,3.)), high = noise(p*2.3-vec2(time*.02,0.));
-    vec3 c = mix(${ink(0x060a1c)}, ${ink(0x0d1732)}, smoothstep(2.6,.5,r)*(.55+.6*mist)) + ${ink(0x13224a)}*exp(-r*r*.9)*.35*high;
+    vec3 c = mix(${ink(0x060a1c)}, ${ink(0x0d1732)}, (1.-smoothstep(.5,2.6,r))*(.55+.6*mist)) + ${ink(0x13224a)}*exp(-r*r*.9)*.35*high;
     c += ${ink(0x0f3038)}*exp(-dot(p-vec2(1.62,-.3),(p-vec2(1.62,-.3))*vec2(2.2,9.)))*.6;
     c += (${ink(0x7a2438)}*exp(-dot(p-red,p-red)*26.)*.8 + ${ink(0x3f6a88)}*exp(-dot(p-pale,p-pale)*20.)*.5)*whole + ${ink(0x5a3a2a)}*exp(-dot(p-warm,(p-warm)*vec2(26.,60.)))*.6;
+    // 讓一條極淡的星塵帶通過環的缺口，碎片散開之後仍看得出它原本的路徑。
+    vec2 drift = vec2(p.x*.85+p.y*.53,p.y*.85-p.x*.53);
+    float cloud = noise(drift*vec2(2.6,7.)+mist+time*.01), veil = exp(-sq((drift.y+.1+high*.23)*2.8));
+    c += mix(vec3(.01,.025,.078),vec3(.065,.022,.09),mist)*veil*cloud*(.22+high);
+    vec2 sky = (p+time*.0008)*18., cell = floor(sky);
+    float seed = hash2(cell), spark = pow(seed,8.);
+    vec2 at = fract(sky)-.18-.64*vec2(fract(seed*754.),fract(seed*879.));
+    float star = exp(-dot(at,at)*144.)*spark*(.38+.23*sin(seed*762.+time*.66));
+    c += mix(vec3(.34,.6,1.),vec3(1.,.74,.49),fract(seed*124.))*star*(.36+veil);
     c += ${ink(0xb8c0a4)}*(disc(vec2(-1.372,.65),vec2(.026,.036),.35) + disc(vec2(1.555,-1.475),vec2(.024,.034),.4) + disc(vec2(1.2,1.11),vec2(.016,.01),.5) + disc(vec2(1.445,-.775),vec2(.014,.008),.5));
     c += ${ink(0x7fd8d0)}*disc(vec2(-1.02,-.85),vec2(.021,.012),.5);
-    for (int i = 0; i < 5; i++) { float k = float(i), up = fract(.13+k*.217+time*.006)*3.4-1.7; c += ${ink(0x3c3634)}*disc(vec2(.24-.05*k*sin(k*2.1),up),vec2(.036+.01*sin(k*3.)),.3)*.7*smoothstep(1.7,1.3,abs(up)); }
+    for (int i = 0; i < 5; i++) { float k = float(i), up = fract(.13+k*.217+time*.006)*3.4-1.7; c += ${ink(0x3c3634)}*disc(vec2(.24-.05*k*sin(k*2.1),up),vec2(.036+.01*sin(k*3.)),.3)*.7*(1.-smoothstep(1.3,1.7,abs(up))); }
     gl_FragColor = vec4(c, fade*.94); }`;
 
 const DIAL = `uniform float t, time, fade, on, blaze, sweep; ${NOISE}
@@ -192,6 +215,15 @@ const DIAL = `uniform float t, time, fade, on, blaze, sweep; ${NOISE}
     c += ${ink(0x15284a)}*(1.-smoothstep(.72,.8,r))*.34;
     c += (${ink(0x2036b8)}*.56*smoothstep(.77,.86,r)*(1.-smoothstep(.88,1.09,r))*cloud + ${ink(0x101b56)}*smoothstep(.86,1.,r)*(1.-smoothstep(1.04,1.2,r))*.6)*(1.+.35*lit);
     c += mix(${ink(0x2c6e28)}, ${ink(0x46481c)}, .5+.5*sin(a*2.+.8+time*.05))*exp(-sq((r-.782)*30.))*.46;
+    // 金盤與寶石之間的薄琺瑯有深淺，用徑向刻紋標示琺瑯邊界。
+    float enamel = smoothstep(.72,.84,r)*(1.-smoothstep(.99,1.17,r));
+    float tread = .5+.5*cos(a*72.-time*.11);
+    c *= 1.-.38*enamel;
+    c += vec3(.015,.075,.17)*enamel*cloud*(.5+tread*.46)*on;
+    c += vec3(.15,.33,.66)*on*(band(r-.799,.003)*.56+band(r-.827,.008)*.24);
+    float wing = abs(fract(a/Q*3.+.5)-.5)*Q/3.;
+    float facet = abs(wing-.087)-.087;
+    c += vec3(.42,.54,.84)*on*band(r-.855-facet*.42,.003)*step(wing,.172)*.58;
     float turn = a+time*.05, drawn = step(abs(mod(turn,6.2831853)-3.1415927), 3.15*on);
     c += ${ink(0x9aaee8)}*band(r-.89,.0042)*drawn*(.35+1.5*smoothstep(.45,.75,noise(vec2(a*44.,time*.5)))*smoothstep(.25,.6,noise(vec2(a*5.+time*.2,7.)))+lit*.4);
     float dq = (fract(turn/Q+.5)-.5)*Q; c += ${ink(0x848fbe)}*cut(length(vec2(dq*.89,r-.89))-.0275)*smoothstep(.2,.5,on)*(.75+.6*lit);
@@ -216,27 +248,111 @@ const DIAL = `uniform float t, time, fade, on, blaze, sweep; ${NOISE}
     }
     gl_FragColor = vec4(c*fade,1.); }`;
 
+// 透視下保留圓盤的厚度。每塊黃銅刻面都有自己的法線，鏡頭轉動時沿邊反光。
+// 座標採用與 DIAL 相同的極軸，十二顆菱形寶石會隨它一起對位。
+function astrolabe(uniforms) {
+  const pos = [], kind = [], polar = (a, r, z) => [Math.sin(a) * r, Math.cos(a) * r, z];
+  const tri = (id, a, b, c) => { pos.push(...a, ...b, ...c); kind.push(id, id, id); };
+  const facet = (id, a, b, c, d) => { tri(id, a, b, c); tri(id, a, c, d); };
+  const crest = (id, a, r, w, h, z, high) => {
+    const peak = polar(a, r, z + high), body = [polar(a, r - h, z), polar(a + w / r, r, z), polar(a, r + h, z), polar(a - w / r, r, z)];
+    for (let i = 0; i < 4; i++) tri(id, body[i], body[(i + 1) % 4], peak);
+  };
+  const track = (a, b, profile, count) => {
+    for (let i = 0; i < count; i++) {
+      const t = a + (b - a) * i / count, u = a + (b - a) * (i + 1) / count;
+      for (let j = 1; j < profile.length; j++) {
+        const [r, z] = profile[j - 1], [s, h, id] = profile[j];
+        facet(id, polar(t, r, z), polar(u, r, z), polar(u, s, h), polar(t, s, h));
+      }
+    }
+  };
+  for (let i = 0; i < 12; i++) {
+    const a = i * TURN / 12, b = a + TURN / 24;
+    crest(1, a, .966, .048, .070, .024, .042);
+    crest(2, a, .966, .032, .051, .049, .039);
+    track(a + .05, a + TURN / 12 - .05, [[.95, .02], [.96, .034, 1], [.968, .03, 0]], 18);
+    crest(1, b, .962, .014, .031, .034, .016);
+    if (i % 3 === 1) {
+      crest(1, b, 1.113, .121, .132, .016, .06);
+      crest(2, b, 1.113, .062, .078, .065, .066);
+    }
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = i * TURN / 4;
+    track(a - .62, a + .62, [[1.17, 0], [1.176, .033, 0], [1.19, .049, 1], [1.212, .049, 0], [1.229, .038, 1], [1.237, 0, 0]], 42);
+    for (const sign of [-1, 1]) {
+      const edge = a + .617 * sign;
+      crest(1, edge, 1.20, .025, .056, .04, .031);
+      for (let j = 1; j <= 8; j++) {
+        const t = a + sign * j * .069;
+        crest(1, t, 1.201, j % 3 ? .009 : .021, .012, .05, .014);
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('metal', new THREE.Float32BufferAttribute(kind, 1));
+  g.computeVertexNormals();
+  const m = new THREE.ShaderMaterial({
+    uniforms, transparent: true, side: THREE.DoubleSide, depthWrite: false,
+    vertexShader: `attribute float metal; varying vec3 n, v, point; varying float id;
+      void main(){
+        vec4 eye = modelViewMatrix * vec4(position, 1.);
+        point = position; n = normalMatrix * normal; v = -eye.xyz; id = metal;
+        gl_Position = projectionMatrix * eye;
+      }`,
+    fragmentShader: `varying vec3 n, v, point; varying float id; uniform float on, fade, time, blaze, sweep;
+      void main(){
+        vec3 N = normalize(n), V = normalize(v);
+        if (dot(N,V) < 0.) N = -N;
+        float a = atan(point.x,point.y), k = abs(a)/3.1415927;
+        float arrive = smoothstep(k*.24+.54,k*.24+.76,on);
+        float chase = exp(-abs(k-sweep*1.22)*15.) * (1.-step(.999,sweep));
+        vec3 L = normalize(vec3(-.52+.35*sin(time*.41),.76,.43));
+        float sun = max(0.,dot(N,L)), rim = 1.-clamp(dot(N,V),0.,1.);
+        float gloss = pow(max(0.,dot(reflect(-V,N),L)),18.);
+        float gleam = pow(.5+.5*cos(3.*a-time*.72),14.);
+        vec3 alloy = mix(vec3(.19,.055,.013),vec3(1.25,.70,.22),sun);
+        vec3 c = alloy*(id > .5 ? 1.2 : .46) + vec3(1.,.85,.51)*(gloss*2.3+rim*rim*.6+gleam*.52);
+        if (id > 1.5) c = mix(vec3(.007,.024,.13),vec3(.21,.69,1.25),sun)+vec3(.38,.9,1.2)*(gloss+gleam*.76);
+        c += vec3(1.,.76,.42)*(blaze*(id > 1.5 ? .035 : .21)+chase*1.9);
+        gl_FragColor = vec4(c,fade*arrive);
+      }`,
+  });
+  return new THREE.Mesh(g, m);
+}
+
 const FLECKS = [[-0.28, 0.5, 0.075, 0.1, 0], [0.19, 0.52, 0.055, 0.2, 0], [-0.72, 0.35, 0.05, 0.5, 0.2], [1.95, 0.4, 0.06, 0.6, 0.1], [1.75, 0.41, 0.05, 0.9, 0], [1.4, 0.68, 0.13, 0.2, 0.9], [-1.98, 0.44, 0.12, 0.05, 0.8], [-2.36, 0.76, 0.1, 0.1, 0.5], [2.55, 0.5, 0.075, 0.15, 0.9], [-1.3, 0.62, 0.1, 0.7, 0.1], [0.62, 0.36, 0.045, 0.4, 0.2], [-0.95, 0.62, 0.045, 0.8, 0]];
 const STAR = `uniform float t, time, fade, power, wisp, fly; uniform vec4 flecks[${FLECKS.length}]; uniform float warm[${FLECKS.length}]; ${NOISE}
   vec3 ray(float x, float y, float len, float w){ float k = 1.-y/len; if (k <= 0.) return vec3(0.); float s = abs(x)/(w*k+.0012), out1 = exp(-s*s*1.1)*smoothstep(0.,.45,k), in1 = exp(-s*s*2.7)*smoothstep(.1,.62,k); return ${ink(0xb0dc78)}*out1*.42 + ${ink(0xf4ffd2)}*in1*1.9; }
-  float sheet(float x, float y, float from, float to, float mid, float thick, float seed){ float k = clamp((x-from)/(to-from),0.,1.); if (k <= 0. || k >= 1.) return 0.; float bow = 2.6*sqrt(k)*(1.-k)*(1.-.35*k), c = mid+(noise(vec2(x*1.3-time*.16+seed,seed))-.5)*.13*bow, h = thick*bow*(.55+.7*noise(vec2(x*1.9+time*.11,seed+5.)))+.002, d = (y-c)/h; return smoothstep(1.,.7,abs(d))*(.35+.65*smoothstep(-1.,1.,d)*smoothstep(.2,.9,noise(vec2(x*3.-time*.2,d*1.5+seed)+3.)) + .22*smoothstep(.6,.95,d))*sqrt(bow); }
+  float sheet(float x, float y, float from, float to, float mid, float thick, float seed){ float k = clamp((x-from)/(to-from),0.,1.); if (k <= 0. || k >= 1.) return 0.; float bow = 2.6*sqrt(k)*(1.-k)*(1.-.35*k), c = mid+(noise(vec2(x*1.3-time*.16+seed,seed))-.5)*.13*bow, h = thick*bow*(.55+.7*noise(vec2(x*1.9+time*.11,seed+5.)))+.002, d = (y-c)/h; return (1.-smoothstep(.7,1.,abs(d)))*(.35+.65*smoothstep(-1.,1.,d)*smoothstep(.2,.9,noise(vec2(x*3.-time*.2,d*1.5+seed)+3.)) + .22*smoothstep(.6,.95,d))*sqrt(bow); }
   void main(){
     vec2 v = abs(p); float r = length(p), beat = .96+.04*sin(time*2.1), big = .9+.1*power; if (r > 1.95) discard;
     float d = sqrt(max(v.x/big,1e-6))+sqrt(max(v.y*.6/big,1e-6));
-    vec3 c = vec3(1.,1.,.97)*smoothstep(.52,.41,d)*4.2 + vec3(.95,1.,.92)*(exp(-r*r*(88./big))*1.5 + exp(-r*r*19.)*.07) + ${ink(0x7fc886)}*smoothstep(.66,.5,d)*.16;
+    vec3 c = vec3(1.,1.,.97)*(1.-smoothstep(.41,.52,d))*4.2 + vec3(.95,1.,.92)*(exp(-r*r*(88./big))*1.5 + exp(-r*r*19.)*.07) + ${ink(0x7fc886)}*(1.-smoothstep(.5,.66,d))*.16;
     c += ${ink(0x4a8a92)}*exp(-r*5.8)*.42 + ${ink(0x2a5070)}*exp(-r*r*5.)*.05;
+    float pulse = min(1.,max(0.,power-1.)*.86), angle = r < .001 ? 0. : atan(p.y,p.x);
+    float rays = pow(.5+.5*cos(angle*8.+.55),9.)*.55 + pow(.5+.5*cos(angle*14.-.33),24.)*.4;
+    c += vec3(.38,.71,.93)*rays*exp(-r*6.8)*(.3+power*.55);
+    c += vec3(.37,.65,1.)*exp(-sq((r-.37-.24*pulse)*38.))*pulse*.37;
     float grow = .82+.18*power; c += ray(p.x,p.y,.68*grow,.031)*step(0.,p.y) + ray(p.x,-p.y,.63*grow,.029)*step(p.y,0.)*.9 + ray(p.y,v.x,.49*grow,.027)*.95;
-    if (r < 1.) for (int i = 0; i < ${FLECKS.length}; i++) { vec4 f = flecks[i]; float k = float(i), ang = f.x+.05*sin(time*.23+k*2.), at = f.y*(.25+.75*fly)+.012*sin(time*.4+k); vec2 dir = vec2(sin(ang),cos(ang)), q = p-dir*at; float l = dot(q,dir)/(f.z*1.25*(.6+.4*fly)), s = dot(q,vec2(dir.y,-dir.x)); if (abs(l) > 1.) continue; float w = .0115*(1.-l*l)+.0008, m = exp(-sq(s/w)*1.4)*smoothstep(1.,.55,abs(l)), h = clamp(.5+s/w*.45+l*.25,0.,1.);
+    if (r < 1.) for (int i = 0; i < ${FLECKS.length}; i++) { vec4 f = flecks[i]; float k = float(i), ang = f.x+.05*sin(time*.23+k*2.), at = f.y*(.25+.75*fly)+.012*sin(time*.4+k); vec2 dir = vec2(sin(ang),cos(ang)), q = p-dir*at; float l = dot(q,dir)/(f.z*1.25*(.6+.4*fly)), s = dot(q,vec2(dir.y,-dir.x)); if (abs(l) > 1.) continue; float w = .0115*(1.-l*l)+.0008, m = exp(-sq(s/w)*1.4)*(1.-smoothstep(.55,1.,abs(l))), h = clamp(.5+s/w*.45+l*.25,0.,1.);
       vec3 cool = mix(${ink(0x62cc62)}, ${ink(0x46b4d0)}, f.w), hue = mix(cool, mix(${ink(0xd88a3c)}, ${ink(0x7fe08a)}, h), warm[i]); c += hue*m*(.75+.4*sin(time*.9+k*1.9))*fly*(.8+.5*power); }
-    if (v.y < .3) { float reach = 1.93*wisp, s = p.x > 0. ? 0. : 7.; vec3 blue = ${ink(0x2f62c8)}*(sheet(v.x,p.y,.12,reach,.05,.11,s+1.)*.8 + sheet(v.x,p.y,.3,reach*.85,-.025,.085,s+3.)*.75 + sheet(v.x,p.y,.05,reach*.6,.01,.06,s+6.)*.5); c += blue + ${ink(0x4c8cf0)}*exp(-sq(p.y*150.))*smoothstep(reach,.1,v.x)*.3; }
+    if (v.y < .3) { float reach = 1.93*wisp, s = p.x > 0. ? 0. : 7.; vec3 blue = ${ink(0x2f62c8)}*(sheet(v.x,p.y,.12,reach,.05,.11,s+1.)*.8 + sheet(v.x,p.y,.3,reach*.85,-.025,.085,s+3.)*.75 + sheet(v.x,p.y,.05,reach*.6,.01,.06,s+6.)*.5); c += blue + ${ink(0x4c8cf0)}*exp(-sq(p.y*150.))*(1.-smoothstep(.1,reach,v.x))*.3; }
     gl_FragColor = vec4(min(c*fade*beat*(.55+.45*power),vec3(24.)),1.); }`;
 
 function dust(count, at) {
+  // 較小的碎屑沿原本的曲線懸浮，保留斷環的弧度；其餘粒子照原本的方向飛散。
   const rnd = seeded(71), v = new Float32Array(count * 4), tones = [[0.35, 1.05, 1.4], [0.9, 1.3, 1.5], [1.2, 0.6, 1], [1.3, 1.05, 0.65], [0.3, 0.4, 1.5]];
   const points = createPoints(count, (i) => {
     const u = 2.6 + rnd() * 4.3, f = at(u), a = rnd() * TURN, out = [f[0] - 0.95, f[1] - 0.24], l = Math.hypot(...out), push = 0.1 + 0.75 * rnd() ** 2;
     v.set([(out[0] / l) * push + gauss(rnd) * 0.17, (out[1] / l) * push + gauss(rnd) * 0.17, gauss(rnd) * 0.4, rnd()], i * 4);
     const b = 0.5 + 1.5 * rnd() ** 3;
+    if (i % 4 === 0) {
+      v[i * 4] *= .1; v[i * 4 + 1] *= .1; v[i * 4 + 2] *= .25;
+      v[i * 4 + 3] *= .12;
+    }
     return { pos: [0, 1, 2].map((k) => f[k] + f[3 + k] * Math.cos(a) * f[9] + f[6 + k] * Math.sin(a) * f[10]), size: 0.008 + 0.02 * rnd() ** 4, tint: tones[Math.floor(rnd() * 5)].map((c) => c * b) };
   }, { max: 14, grow: 1, uniforms: { t: { value: 0 } }, extraHead: 'attribute vec4 v; uniform float t;', extraVert: `float k = max(0., t-${T.burst.toFixed(2)}-v.w*.1); pos += v.xyz*(1.-exp(-k*1.3)) + vec3(sin(uTime*.4+v.w*40.),cos(uTime*.33+v.w*70.),0.)*.02*min(k,1.); s *= step(1e-4,k)*(v.w < .14 ? .75+.25*sin(uTime*2.+v.w*190.) : 1.-smoothstep(1.2,2.6+v.w*2.,k)); col *= 1.+3.*exp(-k*2.4);` });
   points.geometry.setAttribute('v', new THREE.BufferAttribute(v, 4));
@@ -288,11 +404,12 @@ export function createAmphoreus({ ring }) {
   const band = new THREE.Mesh(ribbon(ring, line), ribbonMaterial(shared));
   const space = quad(1, { time: shared.time, fade: near, whole: value(1) }, SPACE, COVER, { blending: THREE.NormalBlending, depthTest: false });
   const dial = quad(1.74, { t: shared.t, time: shared.time, fade: near, on: value(0), blaze: value(0), sweep: value(0) }, DIAL);
+  const crown = astrolabe(dial.material.uniforms);
   const star = quad(1.95, { t: shared.t, time: shared.time, fade: near, power: value(1), wisp: value(1), fly: value(1), flecks: value(FLECKS.map((f) => new THREE.Vector4(...f.slice(0, 4)))), warm: value(FLECKS.map((f) => f[4])) }, STAR, FACING, { depthTest: false });
-  const bits = dust(Math.round(60 + 620 * ring), line), gold = stream(Math.round(300 + 4200 * ring)), float = motes(Math.round(12 + 12 * ring)), spray = sparks(Math.round(60 + 640 * ring));
+  const bits = dust(Math.round(115 + 620 * ring), line), gold = stream(Math.round(300 + 4200 * ring)), float = motes(Math.round(12 + 12 * ring)), spray = sparks(Math.round(60 + 640 * ring));
   dial.position.z = -0.16; band.frustumCulled = false;
-  [space, dial, float, gold, band, star, spray, bits].forEach((o, i) => { o.renderOrder = i - 1; group.add(o); });
-  const facing = new THREE.Quaternion(), far = [space, dial, star, gold, float], points = [bits, gold, float, spray];
+  [space, dial, crown, float, gold, band, star, spray, bits].forEach((o, i) => { o.renderOrder = i - 1; group.add(o); });
+  const facing = new THREE.Quaternion(), far = [space, dial, crown, star, gold, float], points = [bits, gold, float, spray];
   let clock = 0, idle = 0, lit = 0;
   return {
     group, planets: [], reach: 1.7,
@@ -316,6 +433,7 @@ export function createAmphoreus({ ring }) {
       d.on.value = rest ? 1 : wide * (0.38 + 0.62 * smooth(0, T.lock + 0.2, t)); d.sweep.value = rest ? 1 : smooth(T.lock - 0.1, T.lock + 0.8, t);
       d.blaze.value = rest ? 0.1 + 1.05 * lit : 1.15 * (1 - calm) + 0.9 * (hit ? Math.exp(-after * 3.5) : 0) + calm * Math.max(0.42 * breath * breath, 1.15 * lit);
       dial.rotation.z = rest ? 0 : (1 - smooth(-0.2, T.lock, t)) * -0.5 + 0.1 * (1 - locked); dial.scale.setScalar(0.95 + 0.05 * Math.max(rest ? 0 : locked * (1 - calm), lit));
+      crown.position.copy(dial.position); crown.scale.copy(dial.scale); crown.rotation.z = dial.rotation.z;
       const flare = t < T.lock || rest ? 0 : Math.exp(-(t - T.lock) * 2.2) * smooth(T.lock, T.lock + 0.12, t);
       s.power.value = (rest ? 1 : 0.35 + 0.65 * smooth(0, T.lock, t) + 0.9 * flare + 0.35 * smooth(T.crack, T.burst, t) * (hit ? 0 : 1) + (hit ? 1.7 * Math.exp(-after * 3) : 0) + 0.22 * lit * calm) * leave;
       s.fly.value = rest ? 1 : spring((t - T.lock) * 0.55); s.wisp.value = (tall ? 0.86 : 1) * (rest ? 1 : 0.2 + 0.8 * smooth(T.lock - 0.2, T.lock + 1.5, t));
