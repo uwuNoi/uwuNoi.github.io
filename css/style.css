@@ -806,3 +806,99 @@ body.is-new:not(.is-home) .tools { padding-right: 0; }
 [data-at="#/amphoreus"] #dive { color: var(--trace); text-shadow: 0 1px 8px black; }
 [data-at="#/unknown"] :is(.entry, #ask) .open { color: #041021; background: var(--trace); }
 [data-at="#/unknown"] #ask-text { color: var(--trace); font-family: var(--serif); }
+
+/* 翁法羅斯內頁：沿用地圖的金色刻線與泰坦各自的代表色。 */
+#atlas { --parchment: #ffebc8; --ink: #090b22; }
+#atlas .spot span, #atlas .hour span {
+  text-shadow: 0 1px 3px var(--ink), 0 0 7px var(--ink), 0 0 15px #050721;
+}
+#atlas .spot b, #atlas .stop h2, #atlas .here h1 { font-family: var(--serif); color: var(--parchment); }
+#atlas .spot small { color: #e0e3fa; }
+#atlas .spot:is(:hover,:focus-visible) b { color: #fff; text-shadow: 0 0 8px #efb547, 0 2px 4px var(--ink); }
+#atlas .ways {
+  background: linear-gradient(to right, transparent, #080c24ed 26% 74%, transparent);
+  gap: 0 clamp(12px, 2.5vw, 34px);
+}
+#atlas .ways::before, #atlas .moves::before {
+  content: ""; position: absolute; inset: 0 0 auto; height: 1px;
+  background: linear-gradient(90deg, transparent, #ecc8898c 44%, #fff1c4, #ecc8898c 56%, transparent);
+}
+#atlas .ways button { color: #e0e6ff; min-height: 44px; }
+#atlas .ways :is(.to-book,button:hover,button:focus-visible) { color: var(--gold); }
+#atlas .moves { position: relative; padding-top: 4px; }
+#atlas .moves::before { background: linear-gradient(to right, #f1cd91aa, transparent); }
+#atlas .stop b, #atlas .here .region { color: var(--gold); }
+#atlas .stop h2, #atlas .here h1 { text-shadow: 0 3px 9px #070722; }
+#atlas .tale p, #atlas .stop p { text-shadow: 0 1px 5px #000; }
+#atlas .track [aria-current] i { box-shadow: 0 0 9px #ffc880; }
+#atlas .keys button:not(.whole) { border: 1px solid #edd3a45c; border-radius: 50%; background: #090b2280; }
+#atlas .keys button:is(:focus-visible,:hover) { border-color: var(--gold); color: var(--gold); }
+.panel[data-key^="amphoreus/inside/"] .entry h1 {
+  color: #ffe6b6; font-family: var(--serif); font-weight: 500;
+  padding-bottom: 14px; text-shadow: 0 1px 6px #05071e;
+  background: linear-gradient(to right,#fbd59c,transparent 78%) left bottom / 100% 1px no-repeat;
+}
+.panel[data-key^="amphoreus/inside/"] .lead { line-height: 1.8; text-shadow: 0 2px 6px #030519; }
+.titans section { border-color: #efe0bf36; align-items: center; }
+.titans li { min-width: 0; }
+.titans button { padding: 4px 6px; overflow-wrap: anywhere; }
+.titans button:is(:hover,:focus-visible,[aria-pressed="true"]) {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--hue) 17%, transparent), transparent);
+  box-shadow: inset 2px 0 var(--hue);
+}
+.titans button[aria-pressed="true"] { font-weight: 600; }
+.titans button:focus-visible { outline-offset: -2px; }
+.panel[data-key$="/journey"] .spoiler {
+  border-block: 1px solid #f8db9b61; background: linear-gradient(90deg,#eaba6612,transparent);
+  padding-inline: 12px;
+}
+.spoiler summary { color: #ffdfae; }
+.spoiler summary:focus-visible { outline-offset: -2px; }
+.spoiler[open] .part h2 { font-family: var(--serif); color: #ffdfae; }
+@media (max-width: 520px) {
+  .titans ul { gap: 0 4px; }
+  .titans button { padding-inline: 4px; }
+  #atlas .ways { padding-inline: 10px; background: linear-gradient(transparent,#070920de 25%); }
+}
+
+/* 暗星在播放前還沒有切換網址，提示和跳過按鈕直接依照顯示狀態上色。 */
+#ask {
+  --ice: #cce6ff; padding: 22px 16px 18px; isolation: isolate;
+  max-height: calc(100dvh - 2 * var(--bar)); overflow: auto;
+  background: radial-gradient(ellipse at 50% 0, #163656a6, transparent 76%), #030a14e8;
+  border-block: 1px solid #abdbff78; box-shadow: 0 14px 54px #0008;
+}
+#ask::before { inset: 0; pointer-events: none; background: linear-gradient(90deg,transparent,#acdfff,transparent) top center / 60% 1px no-repeat; }
+#ask #ask-text { color: var(--ice); font-family: var(--serif); letter-spacing: .08em; }
+#ask #ask-warn { color: #dde6f0; line-height: 1.65; }
+#ask .open, #ask .is-later {
+  min-height: 46px; min-width: 108px; justify-content: center; border-radius: 24px; border: 1px solid #bddbfa96;
+}
+#ask .open { background: var(--ice); color: #06101c; }
+#ask .is-later { color: #f3f7fc; }
+#ask .open:hover, #ask .is-later:hover { background: white; color: #07121f; box-shadow: 0 0 24px #86b7e355; }
+#skip { border: 1px solid #c7e4ff91; border-radius: 24px; color: #e1efff; background: #040916b8; }
+#skip:hover, #skip:focus-visible { background: #152b46; border-color: #fff; }
+[data-at="#/unknown"] .entry .part { border-inline-start: 1px solid #9bcffb59; padding-inline-start: 16px; }
+[data-at="#/unknown"] .entry .part h2 { position: relative; }
+[data-at="#/unknown"] .entry .part h2::before {
+  content: ""; position: absolute; width: 6px; height: 6px; top: .65em; left: -19.5px;
+  transform: rotate(45deg); background: var(--trace); box-shadow: 0 0 9px #8ac1f7;
+}
+[data-at="#/unknown"] .entry .again { border: 1px solid #b0d4f975; border-radius: 30px; padding-inline: 20px; color: var(--trace); }
+[data-at^="#/amphoreus/inside/"] .bar::before {
+  background: linear-gradient(#050825cd, transparent);
+}
+[data-at^="#/amphoreus/inside/"] #dive {
+  color: #ffebc8; text-shadow: 0 1px 5px #000, 0 0 10px #04051b;
+  background: radial-gradient(ellipse, #060a23b5, transparent 72%);
+}
+@media (max-width: 760px) {
+  .panel[data-key$="/titans"] .entry h1 { font-size: 28px; padding-bottom: 9px; }
+  .panel[data-key$="/titans"] .lead { font-size: 16px; margin-top: 12px; line-height: 1.6; }
+  .panel[data-key$="/titans"] .note { margin-top: 10px; }
+  .entry .titans { margin-top: 14px; }
+  .titans section { padding-block: 3px; grid-template-columns: 3.4em minmax(0,1fr); }
+  .titans button { min-height: 44px; font-size: 15px; padding-block: 2px; }
+  :lang(en) .titans section { grid-template-columns: 1fr; }
+}
