@@ -26,8 +26,8 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const quality = new URLSearchParams(location.search).get('quality');
 let seen = false;
 try { seen = !!sessionStorage.getItem('seen'); sessionStorage.setItem('seen', '1'); } catch {}
-const opening = reduced ? null : startOpening(document.getElementById('genesis'), { quick: seen || location.hash.length > 2 || quality === 'low' });
-if (opening) loader.classList.add('has-genesis');
+const first = !seen && location.hash.length < 3 && quality !== 'low';
+const opening = startOpening(document.getElementById('genesis'), { still: reduced });
 
 const loadScene = import('./scene/scene.js');
 loadScene.catch(() => {});
@@ -40,8 +40,6 @@ let content = parseContent(raw);
 [...(store?.raw ? [] : files.problems), ...content.problems].forEach((p) => console.warn(`內容檔：${p}`));
 let sections = sectionsOf(content.site);
 const known = { sections, projectIds: content.projects.map((p) => p.id) };
-document.getElementById('loader-mark').append(content.site.name);
-if (!failed) opening?.write(content.site.name);
 
 const start = parseHash(location.hash, known);
 let path = start.path;
@@ -81,16 +79,13 @@ addEventListener('hashchange', () => {
   if (!exact) history.replaceState(null, '', toHash(next));
   if (samePath(next, path)) return;
   leaving = path;
-  path = next; note();
+  path = next; note(); if (isHome(path)) scene?.welcome();
   film?.close(); ui.menu.shut(); ui.shut(); scene?.leave();
   if (plain) { stay(); return; }
-  if (!isHome(path)) place();
+  if (!isHome(path)) place({ to: isHome(leaving) ? path : null });
   if (!scene) { if (isHome(path)) place(); return; }
-  // 首頁和星圖在場景裡是同一個地方，鏡頭已經停在那裡就直接換
-  if (!depthOf(path) && !depthOf(leaving) && !moving) { onState({ moving: false, path: [] }); return; }
-  if (!reduced) { scene.goTo(scenePath(path)); return; }
-  body.classList.add('is-fading');
-  setTimeout(() => { scene?.jumpTo(scenePath(path)); body.classList.remove('is-fading'); }, 240);
+  // 怎麼走由場景決定：首頁和每個地方之間用飛的，減少動態時只是很快地溶過去
+  scene[reduced ? 'jumpTo' : 'goTo'](scenePath(path), isHome(path));
 });
 
 // 沒有 3D 的時候：每個地方的網址都帶到首頁上對應的那一段
@@ -116,7 +111,7 @@ function onState(s) {
   body.dataset.at = keyOf(path);
   if (stale) sync();
   if (old && isHome(path)) drawHome();
-  place({ from: leaving, focus: byKeyboard && !!leaving && isHome(path) });
+  place({ from: s.from?.length ? s.from : leaving, focus: byKeyboard && !!leaving && isHome(path), landed: !!s.from?.length && !reduced });
   if (!told && path[0] === INSIDE[0]) film.preload();
   ui.renderPlace(path);
   if ((was || reduced) && byKeyboard && leaving && !isHome(path)) {
@@ -182,6 +177,7 @@ function zoom(d, x, y) {
     if (now - pulledAt > 260 && !moving) pulled = 0;
     pulledAt = now; pulled = Math.max(0, pulled - d);
     if (pulled > 0.4) { pulled = 0; go([]); return; }
+    if (scene.lean(pulled / 0.4) && (d < 0 || pulled > 0)) return;
   }
   scene.zoomBy(d, x, y);
 }
@@ -232,6 +228,9 @@ ui.el.skip.addEventListener('click', () => scene?.skip());
 ui.el.ask.querySelector('.open').addEventListener('click', () => scene?.begin());
 ui.el.ask.querySelector('.is-later').addEventListener('click', () => go(base));
 ui.el.dive.addEventListener('click', () => { const next = onward(path); if (next) go(next); else if (reduced) go(UNIVERSE); else scene?.dive(); });
+// 游標停上去或手指按下去時先開始準備要去的地方
+const soon = (e) => { if (e.target instanceof Element && e.target.closest(e.type === 'pointerdown' ? '.acts button, .world, .q' : '.acts button, .q')) scene?.intent(); };
+for (const n of ['pointerover', 'pointerdown', 'focusin']) { home.root.addEventListener(n, soon, { passive: true }); ui.el.universe.addEventListener(n, () => scene?.intent(true), { passive: true }); }
 ui.el.universe.addEventListener('click', () => {
   if (!plain) { go(MAP); return; }
   plain = false; lost.length = 0; ui.notify(''); leaving = null; path = MAP; note(); history.pushState(null, '', toHash(path)); place({ instant: true }); rebuild();
@@ -263,8 +262,8 @@ function goPlain(notice, retry = false) {
   onPlay(); film?.close(true); ui.menu.shut(); live = false; ui.menu.place({ place: null, want: null, hour: 0 });
   scene?.dispose(); scene = null; plain = true; moving = false; canMap = retry;
   render(); stay(); ui.notify(notice);
-  opening?.close();
-  body.classList.add('is-plain'); body.classList.remove('is-loading', 'is-flying');
+  opening.close();
+  body.classList.add('is-plain'); body.classList.remove('is-loading', 'is-opening', 'is-flying');
   body.dataset.state = 'idle';
 }
 function onPlay(state) {
@@ -283,7 +282,7 @@ function onLost() {
 }
 async function rebuild() {
   const mine = ++build;
-  opening?.close(); loader.classList.remove('has-genesis'); loader.style.setProperty('--p', 0);
+  opening.close(); body.classList.remove('is-opening');
   plain = false; body.classList.remove('is-plain'); moving = false; leaving = null; stale = false; onPlay();
   body.classList.add('is-loading'); body.classList.remove('is-flying'); render(); place({ instant: true });
   if (document.hidden) await new Promise((r) => { document.addEventListener('visibilitychange', r, { once: true }); });
@@ -292,10 +291,10 @@ async function rebuild() {
     const next = canvas.cloneNode(); canvas.replaceWith(next); canvas = next;
     scene = (await loadScene).createScene(canvas, options());
     const made = scene; made.setNear(ui.near); render();
-    await made.prepare((p) => loader.style.setProperty('--p', p));
+    await made.prepare(() => {}, { lit: () => body.classList.remove('is-loading') });
     await made.ready(scenePath(path));
     if (mine !== build) return;
-    made.setWide(!!editor?.on); made.update(sections, content.projects); made.jumpTo(scenePath(path)); live = true; run();
+    made.setWide(!!editor?.on); made.update(sections, content.projects); made.jumpTo(scenePath(path), isHome(path)); live = true; run();
     body.classList.remove('is-loading');
   } catch (e) { if (mine === build) { console.info('3D 沒有接回來，改用沒有 3D 的首頁。', e); goPlain('mapLost', true); } }
 }
@@ -304,21 +303,26 @@ if (failed) goPlain('loadFailed');
 else {
   const mine = build;
   try {
-    await opening?.ready;
     const { createScene } = await loadScene;
-    opening?.progress(0.15);
+    opening.progress(0.15);
     scene = createScene(canvas, options());
     render(); place({ instant: true });
-    await scene.prepare((p) => { loader.style.setProperty('--p', p); opening?.progress(0.15 + 0.85 * p); });
+    // 首頁：第一批星星畫得出來就拿掉黑幕，曝光跟著載入慢慢升起來，星星聚成名字以後字和按鈕才出現
+    const lit = () => { if (mine !== build) return; body.classList.remove('is-loading'); opening.close(); };
+    const atHome = isHome(path); body.classList.toggle('is-opening', atHome);
+    await scene.prepare((p) => opening.progress(0.15 + 0.85 * p), { kind: first ? 'first' : 'quick', lit });
     await scene?.ready(scenePath(path));
-    if (mine === build) await opening?.finish();
+    if (mine === build && !atHome) await opening.finish();
     if (mine === build) {
-      scene.jumpTo(scenePath(path));
-      if (!reduced) scene.intro();
+      scene.jumpTo(scenePath(path), isHome(path));
+      if (!reduced && !atHome) scene.intro();
       live = true; run();
-      body.classList.remove('is-loading');
-      opening?.close();
-      const warm = () => (film?.isOpen ? setTimeout(warm, 3000) : scene?.warm()); setTimeout(warm, 5000);
+      body.classList.remove('is-loading', 'is-opening');
+      opening.close();
+      // 最重的那個地方：電腦上等閒下來再準備，手機等真的要去才準備
+      const warm = () => (film?.isOpen ? setTimeout(warm, 3000) : scene?.warm()); if (!atHome || scene.roomy) setTimeout(warm, atHome ? 7000 : 5000);
+      // 在首頁：先把飛行要用的東西做好；直接打開某個地方：先把首頁做好，等一下才飛得回去
+      setTimeout(() => { if (mine === build && !document.hidden) { if (atHome) scene?.intent(); else scene?.welcome(); } }, atHome ? 1400 : 2200);
     }
     if (problem) ui.notify(problem); else if (store?.stale) ui.notify('githubFailed');
     if (store?.canEdit && read('draft')) openEditor().then((e) => e.offerDraft(), console.warn);

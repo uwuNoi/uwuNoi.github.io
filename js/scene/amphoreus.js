@@ -292,8 +292,10 @@ export function createAmphoreus({ ring }) {
       band.material.uniforms.small.value = small;
       group.quaternion.identity().slerp(facing.copy(camera.quaternion), small);
     },
-    update({ time, dt, px, depth, rest, tall, touch }) {
+    // at：飛過來和飛回去的路上由 js/scene/flight.js 指定動畫播到哪一秒；平常不給
+    update({ time, dt, px, depth, rest, tall, touch, at }) {
       if (rest) { clock = RING_END; idle = 0; } else if (depth < 0.35) { clock = 0; idle = 0; } else if (depth > 0.94) { if (clock < RING_END) clock = Math.min(RING_END, clock + dt); idle += dt; }
+      if (at !== undefined) { clock = at; if (!at) idle = 0; }
       const t = clock, after = Math.max(0, t - T.burst), hit = t > T.burst && !rest, on = near.value > 0.002, locked = spring(t - T.lock), calm = smooth(0.4, 2.6, after);
       shared.t.value = t; shared.idle.value = idle; shared.time.value = time; near.value = smooth(0.3, 0.8, depth);
       lit += ((touch ? 1 : 0) - lit) * (1 - Math.exp(-dt * (touch ? 9 : 1.4)));

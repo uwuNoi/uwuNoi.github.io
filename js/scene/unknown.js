@@ -283,7 +283,7 @@ export async function createUnknown({ shards, rocks, swarm, stars, maps }, rende
   let asked = false, gone = false, idle = 0;
 
   return {
-    group, doom, planets: [], reach: 1.7,
+    group, doom, planets: [], reach: 1.7, light, sun,
     ready: false,
     wake() {
       if (asked) return;

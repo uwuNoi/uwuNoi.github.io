@@ -31,13 +31,9 @@ h1:focus { outline: none; }
 
 #sky { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; user-select: none; cursor: grab; }
 #sky:active { cursor: grabbing; }
-.is-fading #sky { opacity: 0; transition: opacity .22s linear; }
 
-#loader { position: fixed; z-index: 9; inset: 0; display: grid; place-content: center; justify-items: center; gap: 40px; background: #000; transition: opacity .9s linear, visibility 0s .9s; }
+#loader { position: fixed; z-index: 9; inset: 0; background: #000; transition: opacity .6s linear, visibility 0s .6s; }
 #genesis { position: absolute; inset: 0; width: 100%; height: 100%; }
-#loader:not(.has-genesis) #genesis, .has-genesis > :not(#genesis) { display: none; }
-#loader.has-genesis { transition: opacity .3s linear, visibility 0s .3s; }
-#loader-bar { width: 120px; height: 1px; background: var(--star); transform: scaleX(var(--p, 0)); transform-origin: 0 50%; transition: transform .3s; }
 body:not(.is-loading) #loader { opacity: 0; pointer-events: none; visibility: hidden; }
 
 .bar { position: fixed; z-index: 4; inset: 0 0 auto; height: var(--bar); padding: 0 calc(var(--edge) - 10px); display: flex; align-items: center; justify-content: space-between; gap: 16px; pointer-events: none; font-size: .9375rem; text-shadow: 0 0 4px rgb(0 0 0 / .8), 0 0 12px #000; transition: opacity .8s; }
@@ -344,8 +340,9 @@ body[data-at^="#/amphoreus/inside"] { --dim: rgb(244 241 234 / .84); --night: 7 
 
 /* ---------- 首頁 ---------- */
 #sky { width: 100vw; }
-#veil { position: fixed; z-index: 1; inset: 0; width: 100vw; background: var(--black); opacity: 0; pointer-events: none; }
-body:not(.is-home) #veil { opacity: 0 !important; transition: opacity .35s; }
+/* 只壓暗文字那一側，星球那一側留給星空；手機上文字在星球下面，改由文字自己帶底色 */
+#veil { position: fixed; z-index: 1; inset: 0; width: 100vw; background: linear-gradient(90deg, var(--black) 0 38%, rgb(4 5 6 / .82) 52%, rgb(4 5 6 / .3) 66%, transparent 80%); opacity: calc(var(--dim, 0) * var(--home, 1)); pointer-events: none; }
+body:not(.is-home) #veil:not(.is-driven) { opacity: 0; transition: opacity .35s; }
 .is-home :is(#map, #shade), body:not(.is-home) #jumps { display: none; }
 .is-plain { background: var(--black); }
 .is-plain #sky { display: none; }
@@ -365,7 +362,8 @@ body:not(.is-home) #veil { opacity: 0 !important; transition: opacity .35s; }
 /* 飛進某個地方時整頁原地凍住再淡出，位置都還量得到 */
 #home.is-away { position: fixed; inset: 0 auto 0 0; overflow: hidden; opacity: var(--home, 0); visibility: hidden; pointer-events: none; animation: none; transition: opacity .35s, visibility 0s .35s; }
 #home.is-away.is-driven { visibility: visible; transition: none; }
-#home.is-driven { animation: none; }
+#home:is(.is-driven, .is-landed) { animation: none; }
+.is-home #jumps, body:not(.is-home) #path { animation: home-in .5s; }
 #home.is-instant { transition: none; }
 #home ::selection { background: var(--gold); color: var(--black); }
 #home a { color: inherit; text-decoration: none; }
@@ -397,6 +395,11 @@ body:not(.is-home) .tools { margin-left: auto; padding-right: 10px; }
 #drawer button:hover { color: var(--gold); background: rgb(241 237 228 / .07); }
 #drawer button:focus-visible { outline-offset: -3px; }
 .drawer-jumps { display: none; }
+
+/* 開場：星空和名字先出現，字和按鈕最後才浮上來 */
+.is-home :is(.tagline, .cta) { transition: opacity .9s; }
+.is-opening :is(.bar, .tagline, .cta) { opacity: 0; pointer-events: none; transition: none; }
+.is-opening #home .name { color: transparent; transition: none; }
 
 /* 第一個畫面 */
 .hero { min-height: 100svh; align-content: end; padding-top: 96px; padding-bottom: clamp(40px, 11svh, 112px); }
@@ -499,6 +502,9 @@ body:not(.is-home) .tools { margin-left: auto; padding-right: 10px; }
   #home .acts { margin-top: 32px; }
   #home .acts .btn { flex: 1 1 200px; max-width: 420px; }
   .sum { margin-top: 28px; }
+  #veil { background: none; }
+  .sec-text { position: relative; z-index: 0; }
+  .sec-text::before { content: ""; position: absolute; z-index: -1; inset: -64px calc(-1 * var(--m)) -80px; background: linear-gradient(transparent, rgb(4 5 6 / .8) 96px calc(100% - 96px), transparent); pointer-events: none; }
   .job + .job { margin-top: 88px; }
   .styles { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .styles button { aspect-ratio: 4 / 3; min-height: 48px; }
@@ -542,6 +548,8 @@ body:not(.is-home) .tools { margin-left: auto; padding-right: 10px; }
   .q { grid-template-columns: minmax(0, 1fr); }
   .q .world, .q2 .world { grid-column: 1; max-width: 66svh; justify-self: start; }
   .q-sign, .q2 .q-sign { grid-column: 1; margin: 0; font-size: 56px; }
+  #veil { background: linear-gradient(90deg, var(--black) 0 38%, rgb(4 5 6 / .82) 52%, rgb(4 5 6 / .3) 66%, transparent 80%); }
+  .sec-text::before { content: none; }
   .q1 { grid-column: 2 / span 5; }
   .q2 { grid-column: 7 / span 6; }
 }

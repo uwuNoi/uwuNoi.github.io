@@ -139,10 +139,14 @@ export function createHome({ root, veil, name: nameButton, jumps, reduced, enter
     // within：這一段的上緣剛進到畫面底部是 0，下緣離開畫面頂端是 1
     return { page: clamp(top() / Math.max(1, high - innerHeight)), section: idOf(at), within: clamp((innerHeight - r.top) / (innerHeight + r.height)), scroll: top(), height: innerHeight, away };
   }
-  function update() {
+  // 文字後面要壓多暗；離開首頁時也量得到，飛回來的路上會跟著文字一起淡入
+  function shade() {
     let dim = 0;
     for (const s of all()) { const r = s.getBoundingClientRect(), seen = clamp((Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / innerHeight); dim = Math.max(dim, +s.dataset.veil * Math.min(1, seen * 2)); }
-    veil.style.opacity = dim.toFixed(3);
+    veil.style.setProperty('--dim', dim.toFixed(3));
+  }
+  function update() {
+    shade();
     const now = progress();
     page.classList.toggle('is-scrolled', now.scroll > 24);
     document.body.dataset.section = now.section;
@@ -167,28 +171,45 @@ export function createHome({ root, veil, name: nameButton, jumps, reduced, enter
   }
 
   // ---- 離開首頁飛進某個地方、再回來。離開時整頁原地凍住，位置都還量得到
-  function leave({ instant = false } = {}) {
+  let bar = 0, used = null, went = null, picked = null;
+  root.addEventListener('click', (e) => { picked = { el: e.target.closest?.('button, a[href]'), at: e.timeStamp }; }, true);
+  const entries = () => [...root.querySelectorAll('button, a[href]')];
+  // to：從首頁要去哪裡。從同一個地方回來時，捲動位置原封不動
+  function leave({ instant = false, to = null } = {}) {
     if (away) return;
-    kept = scrollY; root.style.width = `${page.clientWidth}px`;
+    const all = entries(), i = all.indexOf(picked && performance.now() - picked.at < 1000 ? picked.el : document.activeElement); went = to && { key: to[0], w: innerWidth }; used = i < 0 ? null : { el: all[i], i, n: all.length };   // 是從哪個按鈕走的；整頁可能會重畫，所以順序也記著
+    came = null; kept = scrollY; bar = innerWidth - page.clientWidth; root.classList.remove('is-landed'); root.style.width = `${page.clientWidth}px`;
     root.classList.toggle('is-instant', instant); root.classList.add('is-away'); root.inert = true; away = true;
     root.scrollTop = kept; scrollTo(0, 0);
     document.body.classList.remove('is-home'); page.classList.remove('is-scrolled');
     tell('leave');
   }
-  // from：從哪個地方回來。那一段不在畫面上，就先捲到那一段
-  function arrive({ from = null, focus = false } = {}) {
+  let came = null;
+  addEventListener('resize', () => { if (!away) return; root.style.width = `${innerWidth - bar}px`; if (went && went.w !== innerWidth) went = null; if (came) seek(came); else shade(); });   // 轉了方向，原本的捲動位置就不算數了
+  // from 的那一段如果不在畫面上，就捲到那一段。飛回來以前（整頁還凍著）和真的回來時都用這個
+  function seek(from) {
+    if (away) came = from;
+    const key = from?.length && !['map', 'universe'].includes(from[0]) ? NEUTRAL[from[0]] ?? from[0] : '', box = key ? root.querySelector(`[data-world="${key}"]`) : null, r = box?.getBoundingClientRect();
+    if (box && !(went?.key === from[0] && went.w === innerWidth) && (r.bottom < 80 || r.top > innerHeight - 80)) { const y = restOf(NEUTRAL[from[0]] ? 'beyond' : document.getElementById(`home-${from[1]}`) ? from[1] : key); if (away) root.scrollTop = y; else scrollTo(0, y); }
+    shade(); return box;
+  }
+  // from：從哪個地方回來。landed：是一路飛回來的，文字已經淡入好了，不用再淡一次
+  function arrive({ from = null, focus = false, landed = false } = {}) {
     if (!away) return;
     kept = root.scrollTop; away = false; root.inert = false;
+    root.classList.toggle('is-landed', landed);
     root.classList.remove('is-away', 'is-instant'); root.style.width = '';
     document.body.classList.add('is-home'); scrollTo(0, kept);
-    const key = from?.length && !['map', 'universe'].includes(from[0]) ? NEUTRAL[from[0]] ?? from[0] : '', box = key ? root.querySelector(`[data-world="${key}"]`) : null, r = box?.getBoundingClientRect();
-    if (box && (r.bottom < 80 || r.top > innerHeight - 80)) scrollTo(0, restOf(NEUTRAL[from[0]] ? 'beyond' : document.getElementById(`home-${from[1]}`) ? from[1] : key));
+    const box = seek(from);
     update(); tell('return', { from });
+    const all = entries(), back = used && (used.el.isConnected ? used.el : used.n === all.length ? all[used.i] : null), part = box?.closest('section'); used = null;
+    if (focus && back && part?.contains(back)) { back.focus({ preventScroll: true }); return; }
     if (focus) (NEUTRAL[from?.[0]] ? box?.closest('button') : box?.closest('section')?.querySelector('h2') ?? heading)?.focus({ preventScroll: true });
   }
 
   return {
-    root, render, setName, scrollToSection, leave, arrive, update, progress,
+    root, render, setName, scrollToSection, leave, arrive, seek, update, progress,
+    get top() { return top(); },
     get away() { return away; },
     get editing() { return !!build; },
     // 每個星球的框：world 是場景用的真正名稱，rect 是現在在畫面上的位置（離開首頁時也量得到）
@@ -198,7 +219,7 @@ export function createHome({ root, veil, name: nameButton, jumps, reduced, enter
       return { el: heading, text: heading.textContent, rect: heading.getBoundingClientRect(), family: s.fontFamily, size: parseFloat(s.fontSize), weight: s.fontWeight, letterSpacing: parseFloat(s.letterSpacing) || 0, lineHeight: parseFloat(s.lineHeight), font: `${s.fontWeight} ${s.fontSize} ${s.fontFamily}` };
     },
     // 飛行時逐格控制整頁的濃淡（0 到 1）；傳 null 就交還給 CSS 的淡入淡出
-    fade(v) { root.classList.toggle('is-driven', v !== null); root.style.setProperty('--home', v === null ? '' : String(v)); },
+    fade(v) { for (const el of [root, veil]) { el.classList.toggle('is-driven', v !== null); el.style.setProperty('--home', v === null ? '' : String(v)); } },
     // 星塵標題畫好以後開、停掉時關；字還在，只是變透明
     dust(on) { page.classList.toggle('has-dust', on); },
     on(type, f) { if (!heard.has(type)) heard.set(type, new Set()); heard.get(type).add(f); return () => heard.get(type).delete(f); },

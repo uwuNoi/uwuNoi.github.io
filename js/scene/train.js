@@ -151,7 +151,7 @@ export function createTrain({ sparks = 700, detail = 1 } = {}) {
     group,
     ride({ head, place, time, px, aspect, fade }) { shared.time.value = time; shared.px.value = px; shared.aspect.value = aspect; shared.fade.value = fade; shared.aimAt.value.set(0.2, 0.5, -0.8).normalize(); set(head, 0.5, place); spark.visible = false; flare.material.uniforms.power.value = 0.9; },
     get flying() { return t < 1; }, get close() { return t < 1 ? smooth(0.1, 0.26, t) : 0; },
-    launch(x) { side = x < 0 ? -1 : 1; t = 0; rate = 1; burst = 0; },
+    launch(x, pace = 1) { side = x < 0 ? -1 : 1; t = 0; rate = pace; burst = 0; },
     hurry() { if (t < 1) rate = Math.max(rate, 2.6); },
     stop() { t = 2; group.visible = false; },
     update({ dt, time, target, tint, tall, aspect, px, quiet }) {

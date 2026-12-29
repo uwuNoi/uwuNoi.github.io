@@ -45,5 +45,5 @@ export function createSky(renderer, { size, count }) {
   stars.renderOrder = -9;
   const group = new THREE.Group();
   group.add(dome, stars);
-  return { group, set(gain, starGain, px) { dome.material.uniforms.gain.value = gain; stars.material.uniforms.uFade.value = starGain; stars.material.uniforms.uPx.value = px; } };
+  return { group, dome, set(gain, starGain, px) { dome.material.uniforms.gain.value = gain; stars.material.uniforms.uFade.value = starGain; stars.material.uniforms.uPx.value = px; } };
 }
