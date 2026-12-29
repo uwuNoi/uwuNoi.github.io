@@ -15,7 +15,7 @@ function bodyMaterial(shared) {
     transparent: true, uniforms: { ...shared, hue: { value: 0 } },
     vertexShader: `attribute float part; varying vec3 vN, vP, vL, vK; varying vec2 vU; varying float vI; ${FRONT}
       void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); vN = normalMatrix*normal; vK = normal; vP = mv.xyz; vL = position; vU = uv; vI = part; gl_Position = front(mv); }`,
-    fragmentShader: `varying vec3 vN, vP, vL, vK; varying vec2 vU; varying float vI; uniform float time, hue, fade; uniform vec3 tint, aimAt; ${NOISE}
+    fragmentShader: `varying vec3 vN, vP, vL, vK; varying vec2 vU; varying float vI; uniform float time, hue, fade, ring; uniform vec3 tint, aimAt; ${NOISE}
       float lobe(vec3 r, vec3 d, float a, float s){ return smoothstep(a-s, a+s, dot(r, normalize(d))); }
       vec3 env(vec3 r, float s){
         vec3 c = mix(vec3(.012,.010,.030), vec3(.060,.070,.150), smoothstep(-.7,1.,r.y));
@@ -49,6 +49,19 @@ function bodyMaterial(shared) {
           c += fire*(.10+f0*.8)*(max(-k.y,0.)*.5*(.4+.6*smoothstep(-.3,.5,sin(vL.z*34.)))+max(-r.y,0.)*.55*(1.-abs(k.y))+.05)*under*step(abs(k.z),.7);
           c += vec3(.35,1.,.95)*f0*.05*step(.5,hue*9.)*smoothstep(.3,.0,abs(vL.y-.42));
         }
+        if (ring > .5) {
+          // 掠過星環時，車窗透出暖光，車廂背光側仍看得見黃銅鑲邊。
+          if (id == 6) {
+            float pane = abs(fract(vL.z/.31+.5)-.5);
+            float bar = 1.-smoothstep(.017,.05,pane);
+            c = mix(vec3(1.5,.57,.15),vec3(2.,1.58,.81),smoothstep(.48,.61,vL.y))*(1.-bar*.66);
+          } else if (id == 1 || id == 2) c += vec3(.45,.21,.046);
+          else if (id == 0 && hue > 0. && abs(k.x) > .85) {
+            float trim = abs(vL.y-.366), line = 1.-smoothstep(.005,.014,abs(trim-.038));
+            c = mix(c,vec3(.19,.014,.016),.8*(1.-smoothstep(.032,.038,trim)));
+            c += line*vec3(.8,.48,.16);
+          }
+        }
         gl_FragColor = vec4(c, fade);
       }`,
   });
@@ -62,12 +75,16 @@ function railMaterial(shared) {
         float back = at.x*${(AHEAD + TRAIL).toFixed(1)} - ${AHEAD.toFixed(1)}; float w = .05 + .30*smoothstep(1.,${TRAIL.toFixed(1)},back) + .02*smoothstep(0.,2.,back);
         vec3 q = p + side*at.y*.30; vec3 across = normalize(cross(d, normalize(-q))+vec3(1e-6)); q += across*at.z*w - up*.01;
         vA = back; vS = at.y; vD = vec2(back, at.z); gl_Position = front(modelViewMatrix*vec4(q,1.)); }`,
-    fragmentShader: `varying float vA, vS; varying vec2 vD; uniform float time, fade; ${NOISE}
+    fragmentShader: `varying float vA, vS; varying vec2 vD; uniform float time, fade, ring; ${NOISE}
       void main(){ float a = clamp(vA/${TRAIL.toFixed(1)},0.,1.), y = vD.y;
         float n = fbm(vec2(vD.x*1.6+time*9., y*2.+vS*7.)), m = noise(vec2(vD.x*7.+time*16., y*6.-vS*5.));
         float wave = y + (n-.5)*1.5*smoothstep(.06,.7,a); float core = exp(-wave*wave*mix(14.,5.,a)), veil = exp(-y*y*3.)*smoothstep(.35,.9,n)*smoothstep(.02,.4,a);
         float dust = smoothstep(.72,.98,m)*exp(-y*y*2.2)*smoothstep(.1,.5,a);
         vec3 hot = mix(vec3(1.,.80,.26), vec3(1.,.40,.62), smoothstep(.16,.5,a)); hot = mix(hot, vec3(.56,.30,1.), smoothstep(.45,.95,a));
+        if (ring > .5) {
+          hot = mix(vec3(1.,.73,.19),vec3(.40,.65,1.),smoothstep(.28,.96,a));
+          core += .45*exp(-y*y*68.);
+        }
         float gone = smoothstep(${(-AHEAD).toFixed(1)}, -.1, vA)*pow(1.-a,1.35);
         gl_FragColor = vec4(hot*(core*(2.6+1.6*exp(-vA*.5))+veil*.9+dust*2.6)*gone*fade, 1.); }`,
   });
@@ -94,6 +111,7 @@ const glowMaterial = (shared, extra, fragmentShader) => new THREE.ShaderMaterial
 export function createTrain({ sparks = 700, detail = 1 } = {}) {
   const group = new THREE.Group(); group.matrixAutoUpdate = false; group.visible = false;
   const shared = {
+    ring: { value: 0 },
     time: { value: 0 }, fade: { value: 1 }, tint: { value: new THREE.Vector3(1, 0.8, 0.5) }, aimAt: { value: new THREE.Vector3(0, 0, -1) }, px: { value: 1 }, aspect: { value: 1 },
     path: { value: Array.from({ length: N }, () => new THREE.Vector3()) },
   };
@@ -154,12 +172,17 @@ export function createTrain({ sparks = 700, detail = 1 } = {}) {
     launch(x, pace = 1) { side = x < 0 ? -1 : 1; t = 0; rate = pace; burst = 0; },
     hurry() { if (t < 1) rate = Math.max(rate, 2.6); },
     stop() { t = 2; group.visible = false; },
-    update({ dt, time, target, tint, tall, aspect, px, quiet }) {
+    update({ dt, time, target, tint, ring = false, tall, aspect, px, quiet }) {
       if (t >= 1 && burst <= 0) { group.visible = false; return; }
       group.visible = group.matrixWorldNeedsUpdate = true; shared.time.value = time; shared.px.value = px; shared.aspect.value = aspect;
       if (t < 1) { t = Math.min(1, t + (dt * rate) / TIME); if (t === 1) burst = quiet ? 0 : 1; } else burst = Math.max(0, burst - dt / 0.7);
-      shared.tint.value.set(...tint); shared.aimAt.value.copy(target).normalize();
-      if (tall) { P[0].set(-side * 10.2, -0.2, -36.2); P[1].set(side * 1.4, -2.5, 8.1); P[2].set(side * 10.8, -11.2, -17.9); } else { P[0].set(-side * 14.2, 4.1, -14.5); P[1].set(side * 10.3, -5.2, 7.6); P[2].set(side * 7.4, -5.5, -15.7); }
+      shared.ring.value = ring ? 1 : 0; shared.tint.value.set(...tint); shared.aimAt.value.copy(target).normalize();
+      if (ring) {
+        // 從側面繞進去，車頭先低於環心，最後才向光源收束。
+        P[0].set(-side * (tall ? 7 : 16), tall ? 2.4 : 4.4, tall ? -29 : -19);
+        P[1].set(side * (tall ? 0.8 : 8.1), -3.4, tall ? 3.7 : 4.7);
+        P[2].set(side * (tall ? 6.8 : 9.4), tall ? -9.5 : -6.8, -20);
+      } else if (tall) { P[0].set(-side * 10.2, -0.2, -36.2); P[1].set(side * 1.4, -2.5, 8.1); P[2].set(side * 10.8, -11.2, -17.9); } else { P[0].set(-side * 14.2, 4.1, -14.5); P[1].set(side * 10.3, -5.2, 7.6); P[2].set(side * 7.4, -5.5, -15.7); }
       P[3].copy(target).normalize().multiplyScalar(FAR); 
       set(measure(0.02 + 0.98 * (0.86 * t + 0.14 * t * t)), tall ? 0.3 : 0.55);
       shared.fade.value = t < 1 ? smooth(0, 0.05, t) * (1 - smooth(0.93, 1, t)) : 0;

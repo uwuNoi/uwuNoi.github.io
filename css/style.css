@@ -902,3 +902,115 @@ body.is-new:not(.is-home) .tools { padding-right: 0; }
   .titans button { min-height: 44px; font-size: 15px; padding-block: 2px; }
   :lang(en) .titans section { grid-template-columns: 1fr; }
 }
+
+/* 翁法羅斯的三個時刻。字色跟著星圖變化，位置仍由三維投影決定。 */
+#atlas { --spark: #ffdc93; --shade: #25132c; }
+#atlas[data-hour="moon"] { --spark: #acdfff; --parchment: #f0f6ff; --shade: #0a1231; }
+#atlas[data-hour="loop"] { --spark: #ffbee8; --parchment: #fff0ff; --shade: #200e35; }
+#atlas .spot span, #atlas .hour span {
+  isolation: isolate; text-shadow: 0 1px 2px #050716, 0 0 6px #050716, 0 0 10px #050716;
+}
+#atlas :is(.spot,.hour) span::before {
+  content: ""; position: absolute; inset: -4px -12px; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse, #060918e0 9%, transparent 72%);
+}
+#atlas .hour[aria-pressed="true"] span { color: var(--spark); }
+#atlas .hour[aria-pressed="true"] span::after, #atlas .ways::after {
+  box-sizing: content-box; content: ""; position: absolute; left: 50%; top: 50%; width: 100%; height: 6px;
+  border-inline: 5px solid currentColor; padding-inline: 10px; transform: translate(-50%,-50%);
+  clip-path: polygon(0 50%, 3px 0, calc(100% - 3px) 0, 100% 50%, calc(100% - 3px) 100%, 3px 100%);
+  filter: drop-shadow(0 0 4px currentColor); pointer-events: none;
+}
+#atlas .ways::after { top: 0; width: 7px; height: 7px; padding: 0; border: 0; color: var(--spark); background: currentColor; clip-path: none; transform: translate(-50%,-50%) rotate(45deg); }
+#atlas .spot:is(:focus-visible,.is-picked)::after {
+  content: ""; position: absolute; inset: -3px; border: 1px solid var(--spark); border-radius: 50%;
+  box-shadow: 0 0 10px var(--spark), inset 0 0 16px var(--spark);
+}
+#atlas .spot small, #atlas .ways .to-book { color: var(--spark); }
+#atlas .spot small { font-weight: 450; }
+#atlas .spot[data-side="0"] span { line-height: 1.32; }
+#atlas .is-picked b { color: white; }
+#atlas.is-tall:lang(en) .spot span { max-width: 27vw; font-size: .75rem; }
+#atlas.is-tall:lang(en) .spot b { font-size: clamp(.68rem, 3vw, .9rem); }
+#atlas.is-tall:lang(en) .hour span { font-size: .72rem; letter-spacing: 0; }
+@media (max-width: 355px), (max-height: 710px) {
+  #atlas.is-tall .spot small { display: none; }
+  #atlas.is-tall .spot b { font-size: .74rem; }
+}
+@media (min-aspect-ratio: 82/100) and (max-width: 1050px), (max-height: 610px) {
+  #atlas:not(.is-tall) .spot small { display: none; }
+  #atlas:not(.is-tall) .spot b { font-size: clamp(.69rem, min(1.6vw, 2.4vh), .94rem); letter-spacing: .01em; }
+  #atlas:not(.is-tall):lang(en) .spot span { max-width: 13vw; }
+}
+
+/* 城市的人物入口沿用書中的剪影，翻到內頁才顯色。 */
+#atlas .heirs { gap: 8px 22px; padding-block: 4px; }
+#atlas .miniature { position: relative; flex: none; }
+#atlas .miniature img { display: block; border-radius: 2px; box-shadow: 0 1px 7px #03061c99; }
+#atlas .miniature .emblem {
+  position: absolute; right: -7px; bottom: -1px; width: 21px; height: 21px;
+  padding: 2px; border-radius: 50%; border: 1px solid currentColor; background: var(--shade); color: var(--spark);
+}
+#atlas .to-page { gap: 14px; }
+#atlas .to-page:is(:hover,:focus-visible) img { box-shadow: 0 0 9px var(--spark); }
+#atlas .to-hour { color: var(--spark); }
+#atlas .enter::after { border-color: var(--spark); background: radial-gradient(circle, var(--shade) 54%, var(--spark) 56%, var(--shade) 58%); }
+#atlas .enter::before { border-color: var(--spark); }
+#atlas .track [aria-current] i { background: var(--spark); }
+@media (max-width: 760px) {
+  #atlas .heirs { column-gap: 14px; }
+  #atlas .miniature img { width: 28px; height: 49px; }
+  #atlas .to-page { font-size: 1rem; }
+}
+
+/* 如我所書 */
+.book { background: radial-gradient(ellipse at 50% 30%, #27344eeb, #070b1df7 71%); }
+.book .art, .book .front { position: relative; isolation: isolate; overflow: hidden; }
+.book .seal { position: absolute; pointer-events: none; width: 96%; left: 50%; top: 48%; transform: translate(-50%,-50%); color: var(--ink); opacity: .32; z-index: -1; }
+.book .front > .emblem { width: 61%; top: 48%; }
+.book .front { text-shadow: 0 0 3px #fff9e6, 0 0 7px #fff9e6; }
+.book .banner { width: 84%; }
+.book .dedication { text-wrap: balance; }
+.book .front .credits { background: radial-gradient(ellipse, #f8f1e0 8%, #f8f1e0ad 58%, transparent 78%); }
+.book .front .seal { opacity: .22; }
+.book .art .seal { width: 111%; top: 46%; opacity: .44; }
+.book .layers, .book .plate-art { box-shadow: 0 4px 11px #4d291439; border-radius: 4px; }
+.book .front::before, .book .leaflet::before {
+  content: ""; position: absolute; inset: 9px; pointer-events: none; border: 1px solid #aa7e395a;
+  outline: 1px solid #ab874333; outline-offset: 3px; border-radius: 16px 2px;
+}
+.book .leaflet { position: relative; }
+.book .facts { position: relative; }
+.book .facts::after {
+  content: ""; position: absolute; width: 8px; height: 8px; bottom: -5px; left: 50%; transform: translateX(-50%) rotate(45deg);
+  background: var(--ink); outline: 1px solid var(--ink); outline-offset: 2px;
+}
+.book .tabs [aria-current="true"] { background: linear-gradient(transparent, #e1b76029); }
+.book .tabs button { color: #c0b296; }
+.book .tabs [aria-current="true"] .emblem { filter: drop-shadow(0 0 5px #ffd58b88); }
+.book .tabs [aria-current="true"], .book .tabs button:hover { color: var(--gold); }
+.book .plates .is-seen { color: #753b16; }
+@media (max-aspect-ratio: 1/1) {
+  .book .front { padding: 28px 9% 26px; }
+  .book .front .credits { margin-top: 6px; padding-top: 10px; }
+  .book .art .seal { width: min(109%, 51dvh); }
+  .book .leaflet { padding-top: 22px; }
+  .book .plates { padding: 12px 18px 30px; }
+  .book .plates button { overflow-wrap: anywhere; }
+}
+.panel[data-key$="/journey"] .spoiler[open] .part {
+  position: relative; margin-left: 6px; padding: 0 0 22px 22px; margin-block: 0;
+  border-left: 1px solid #d5b17880;
+}
+.panel[data-key$="/journey"] .spoiler[open] .part::before {
+  content: ""; position: absolute; width: 8px; height: 8px; top: .55em; left: -4.5px;
+  transform: rotate(45deg); background: #ffd991; outline: 1px solid #d5b1789e; outline-offset: 3px; box-shadow: 0 0 12px #f6bf79;
+}
+.panel[data-key$="/journey"] .spoiler[open] .part h2 { font-size: 1.15rem; margin-bottom: 6px; }
+@media (max-height: 520px) and (orientation: landscape) {
+  /* 橫拿手機時，左上角的兩個英文地名會排到同一行。 */
+  #atlas:lang(en) .spot[data-spot="eye"] span { translate: 0 18px; }
+  #atlas:lang(en) .spot[data-spot="aedes"] span { translate: 0 -4px; }
+  #atlas:lang(en) .spot[data-spot="styxia"] span { translate: 0 -6px; }
+  #atlas .hour span { font-size: .72rem; }
+}

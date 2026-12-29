@@ -77,10 +77,13 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
     mapped = await build([() => { universe = createUniverse(renderer, tier); universe.pick(picked); universe.group.visible = false; }, () => { galaxy = createGalaxy(renderer, { count: tier.stars, bake: tier.bake }); galaxy.group.visible = false; scene.add(universe.group, galaxy.group); }], () => [universe.group, galaxy.group]);
   })());
 
-  let w = 1, h = 1, budget = 1, crisp = 1, paper = false, px = 1, fit = { galaxy: 1, system: 1, place: 1, boost: 1, close: 2.3, ring: 4, unit: 0.016 }, panel = [0, 0], low = 0;
+  let w = 1, h = 1, budget = 1, crisp = 1, paper = false, approaching = false, px = 1, fit = { galaxy: 1, system: 1, place: 1, boost: 1, close: 2.3, ring: 4, unit: 0.016 }, panel = [0, 0], low = 0;
+  // 城市細線需要比遠景更多像素，裝置吃力時仍可逐步降低。
+  const chartPixels = Math.max(tier.pixels, 640000);
   function resize() {
     w = canvas.clientWidth || innerWidth; h = canvas.clientHeight || innerHeight;
-    const ratio = Math.min(2, devicePixelRatio || 1, Math.sqrt((tier.pixels * (paper ? Math.max(budget, crisp) : budget)) / (w * h)));
+    const pixels = Math.max(tier.pixels * budget, paper ? chartPixels * crisp : approaching ? 360000 * budget : 0);
+    const ratio = Math.min(2, devicePixelRatio || 1, Math.sqrt(pixels / (w * h)));
     const rw = Math.max(2, Math.round(w * ratio)), rh = Math.max(2, Math.round(h * ratio));
     setTargets(rw, rh);
     const halfW = HALF_H * camera.aspect, narrow = w <= 760, reach = (systems.projects?.reach ?? 2.4) + 1;
@@ -184,7 +187,7 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
   }
   function head(to) {
     const was = trip.to; trip.turn(to);
-    if (to && kindRides() && !trip.train) { const at = view.stance(trip.world, 0, time); trip.train = true; rider = trip.world; train.launch(at.x - w / 2, 1.45); }
+    if (to && kindRides() && !trip.train) { const at = view.stance(trip.world, 0, time); trip.train = true; rider = trip.world; train.launch(at.x - w / 2, 1.22); }
     if (!to) { if (train.flying) train.hurry(); if (was) tellPlay(false); }
   }
   const kindRides = () => trip.world === INSIDE[0] && trip.s < 0.05 && !wide;
@@ -511,7 +514,7 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
     if (path) { dress(path, size); tr.stars(spot, path.back, px); }
     if (train.flying || train.group.visible) {
       const m = seek.set(...(rider.includes('/') && goal ? goal.pos.map((c, j) => c * size + spot[j]) : spot));
-      train.update({ dt, time, target: m.applyMatrix4(camera.matrixWorldInverse), tint: TINT[rider.split('/')[0]], tall, aspect: w / h, px, quiet: !!tr && !tr.to });
+      train.update({ dt, time, target: m.applyMatrix4(camera.matrixWorldInverse), tint: TINT[rider.split('/')[0]], ring: rider.split('/')[0] === INSIDE[0], tall, aspect: w / h, px, quiet: !!tr && !tr.to });
     }
 
     if (tr) { tr.main = () => renderer.render(scene, camera); view.draw({ dt, time, px, trip: tr }); }
@@ -560,11 +563,17 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
     const raw = (now - last) / 1000; last = now;
     const dt = clamp(raw, 0, 0.066);
     if (mode === 'fly') voyage(dt);
+    // 只在翁法羅斯的近景保留列車窗框和星環的細線。
+    const nearRing = mode !== 'home' && focus[0] === INSIDE[0] && depth < 1.5;
+    if (nearRing !== approaching && !preparing) {
+      approaching = nearRing;
+      if (!paper && tier.pixels < 360000) resize();
+    }
     if (mode === 'home') drawHome(dt); else { if (mode === 'map') { advance(dt, performance.now()); if (mode === 'map') spare(dt); } draw(dt); }
     melt(dt);
     if (quality || gazing || raw > 0.4 || mode === 'fly' || still) return;
     slow = slow ? slow * 0.94 + raw * 0.06 : raw;
-    if (++count > 70 && slow > 0.0205 && (paper ? crisp > budget : budget > 0.2)) { if (paper) crisp *= 0.68; else budget *= 0.68; count = 0; slow = 0; resize(); }
+    if (++count > 70 && slow > 0.0205 && (paper ? chartPixels * crisp > tier.pixels * budget : budget > 0.2)) { if (paper) crisp *= 0.68; else budget *= 0.68; count = 0; slow = 0; resize(); }
   }
   const start = () => { if (running) return; running = true; last = performance.now(); count = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); };
 

@@ -139,6 +139,11 @@ const ribbonMaterial = (shared) => new THREE.ShaderMaterial({
       vec3 deep = mix(${ink(0x0a0734)}, ${ink(0x1e1494)}, smoothstep(.36,.68,cloud)) + ${ink(0x2b20d0)}*smoothstep(.7,1.,rim)*.35 + ${ink(0x3230e8)}*exp(-sq((side-1.)*11.))*.42;
       deep += ${ink(0x58a8ff)}*star*(.5+.3*sin(time*1.7+pick*900.)) + sky*.06;
       float glass = smoothstep(-.035,.035,line); c = mix(c + sky*.07, deep, glass);
+      // 沿扭轉的兩面刻出稜線，讓遠端仍能辨識環帶的翻面。
+      float seam = exp(-sq(line*36.)), bevel = exp(-sq((abs(side)-.92)*23.));
+      vec3 prism = mix(vec3(.17,.72,1.),vec3(1.,.37,.62),.5+.5*sin(way*2.+side));
+      c += prism*(seam*.55+bevel*.76+pow(rim,4.)*.42)*(.46+.54*shade);
+      c += vec3(.32,.64,1.)*glass*pow(sheen,4.)*.19;
       float run = exp(-sq((mod(u,10.)-head)*1.5)) + smoothstep(3.6,0.,head-mod(u,10.))*step(mod(u,10.),head)*.22; c += (c*1.9 + ${ink(0xa8d8ff)}*.35)*run*gleam;
       float web = exp(-max(vShape.y,0.)*85.), broken = step(${T.burst.toFixed(2)},t), solid = .97;
       if (broken < .5 && t > ${T.crack.toFixed(2)} && u > 2.2 && u < 7.2) {
@@ -195,12 +200,19 @@ const DIAL = `uniform float t, time, fade, on, blaze, sweep; ${NOISE}
     float tall = mix(.09,.165,step(abs(p.x),abs(p.y)))*smoothstep(.5,1.,on)+.001; metal = max(metal, cut(aq*r-.034*(1.-(r-1.225)/tall))*step(1.222,r)*step(r,1.225+tall)*step(.5,on));
     vec2 e = vec2(abs(p.x)+abs(p.y), abs(abs(p.x)-abs(p.y)))*.70710678; float node = abs(e.x-1.113)+e.y; metal = max(metal*step(.115,node), cut(node-.108)*(1.-cut(node-.06))*smoothstep(.25,.5,on));
     float far = mix(1.19,1.585,smoothstep(.4,1.,on)); metal = max(metal, max(cut(e.y-mix(.045,.0165,smoothstep(1.18,1.27,e.x)))*step(1.18,e.x)*step(e.x,far), cut(length(vec2(e.x-1.655,e.y))-.0245)*smoothstep(.85,1.,on)));
+    // 十二等分內圈與菱形座，沿原來的點亮順序顯現。
+    float spoke = abs(fract(a/Q*3.+.5)-.5)*Q/3.;
+    float jewel = abs(r-.966)+spoke*.73;
     float thin = band(r-1.135,.0055)*on*step(.108,node);
+    thin += drawn*(band(r-.968,.0035)*step(.047,jewel)+band(jewel-.043,.005));
+    thin += on*band(r-1.215,.004)*step(aq,.615)*step(.115,node);
+    c += vec3(.39,.85,1.24)*drawn*(cut(jewel-.021)+.35*exp(-jewel*27.));
+    c += vec3(.57,.85,1.6)*on*(cut(node-.036)+.36*exp(-node*16.));
     if (metal+thin > .001) {
       float size = clamp(fwidth(p.x)*150.-.8,0.,1.), grain = mix(noise(p*61.)*.5+noise(p*113.+9.)*.5,.62,size), patchy = smoothstep(.42,.6,noise(p*2.7+vec2(time*.09,-time*.06))), wink = .7+.3*sin(time*3.+grain*60.);
-      vec3 gold = ${ink(0x83735a)}*(.78+.4*noise(p*31.)) + mix(vec3(.55,.39,.13), vec3(1.9,1.35,.5), smoothstep(.55,.76,grain))*mix(smoothstep(mix(.62,.4,patchy),mix(.8,.62,patchy),grain),.05+.3*patchy,size)*wink*(.1+1.05*patchy);
+      vec3 gold = ${ink(0xb1874e)}*(.78+.4*noise(p*31.)) + mix(vec3(.68,.43,.12), vec3(1.9,1.35,.5), smoothstep(.55,.76,grain))*mix(smoothstep(mix(.62,.4,patchy),mix(.8,.62,patchy),grain),.05+.3*patchy,size)*wink*(.1+1.05*patchy);
       gold = mix(gold, mix(${ink(0xd2b48c)}, ${ink(0xf2de9c)}, clamp(patchy*.8+.3*grain,0.,1.))*(.72+1.1*smoothstep(.5,.74,grain)), clamp(lit,0.,1.))*(1.+max(0.,lit-1.)) + vec3(3.,2.4,1.3)*front;
-      c += gold*(metal + thin*.75);
+      c += gold*(metal + thin*.96);
     }
     gl_FragColor = vec4(c*fade,1.); }`;
 
