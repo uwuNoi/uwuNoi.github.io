@@ -8,7 +8,6 @@ export function worldTransform({ depth, star, planet, k0, k1, k2, k3 }) {
   const systemPos = star.map((c, i) => c * g1 + (t2 > 0 ? planet[i] * (g2 - inner) : 0));
   const galaxy = s0 * s1 * inner;
   return {
-    universe: k0 ** t0,
     galaxy: { scale: galaxy, pos: systemPos.map((c, i) => c - star[i] * galaxy) },
     system: { scale: (s0 * s1 * inner) / k1, pos: systemPos },
   };

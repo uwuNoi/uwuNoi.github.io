@@ -1,18 +1,17 @@
 import * as THREE from '../../vendor/three/three.min.js';
-import { INSIDE, UNIVERSE, commonDepth, depthOf, onward } from '../router.js';
+import { INSIDE, commonDepth, onward } from '../router.js';
 import { RING_END, createAmphoreus } from './amphoreus.js';
 import { createBeacon } from './beacon.js';
 import { createEarth } from './earth.js';
 import { createFlight } from './flight.js';
-import { createGalaxy, createSwarm } from './galaxy.js';
 import { compileFull, drawFull, fullscreen, smooth, target } from './glsl.js';
 import { createHomeView } from './homeview.js';
 import { createPost } from './post.js';
 import { litRing, risingRocks } from './silhouette.js';
 import { createSky } from './sky.js';
+import { createSwarm } from './swarm.js';
 import { createSystem } from './system.js';
 import { createTrain } from './train.js';
-import { createUniverse } from './universe.js';
 import { END, createUnknown } from './unknown.js';
 import { clamp, smoothDamp, snapDepth, worldTransform } from './zoom.js';
 
@@ -25,9 +24,9 @@ const EXIT = { about: 0.5, projects: 0.62, contact: 0.47, amphoreus: 0.5, unknow
 const FULL = { projects: 2, amphoreus: 3 };
 const TINT = { about: [0.5, 0.72, 1], projects: [1, 0.82, 0.58], contact: [1, 0.47, 0.18], amphoreus: [0.42, 0.78, 1], unknown: [0.32, 1, 0.52] };
 const TIERS = {
-  high: { stars: 150000, bake: 3072, sky: 4096, pixels: 3.4e6, galaxies: 300, dust: 5000, atlas: 2048, msaa: 4, rocks: 7000, swarm: 1200, bg: 1300, shards: 27, ring: 1, maps: '4k', train: { sparks: 900, detail: 1 } },
-  phone: { stars: 48000, bake: 1536, sky: 2048, pixels: 1.25e6, galaxies: 170, dust: 2200, atlas: 1024, msaa: 4, rocks: 2600, swarm: 600, bg: 600, shards: 18, ring: 0.6, maps: '2k', train: { sparks: 420, detail: 0.55 } },
-  low: { stars: 6000, bake: 256, sky: 256, pixels: 1.92e5, galaxies: 150, dust: 800, atlas: 256, msaa: 0, rocks: 400, swarm: 500, bg: 400, shards: 5, ring: 0.2, maps: '2k', train: { sparks: 60, detail: 0.3 } },
+  high: { stars: 150000, sky: 4096, pixels: 3.4e6, msaa: 4, rocks: 7000, swarm: 1200, bg: 1300, shards: 27, ring: 1, maps: '4k', train: { sparks: 900, detail: 1 } },
+  phone: { stars: 48000, sky: 2048, pixels: 1.25e6, msaa: 4, rocks: 2600, swarm: 600, bg: 600, shards: 18, ring: 0.6, maps: '2k', train: { sparks: 420, detail: 0.55 } },
+  low: { stars: 6000, sky: 256, pixels: 1.92e5, msaa: 0, rocks: 400, swarm: 500, bg: 400, shards: 5, ring: 0.2, maps: '2k', train: { sparks: 60, detail: 0.3 } },
 };
 const SUN = [1, 0.92, 0.78];
 const mix = (a, b, t) => a + (b - a) * t;
@@ -55,11 +54,11 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
     scene.add(beacons[s]);
     if (s !== 'unknown' && !systems[s]) makeSystem(s);
   }
-  // 第一次要用到時才做，一格做一樣，畫面不會停。near：飛到一個地方要的東西；整張星圖（銀河和宇宙）等真的要去才做
-  let sky, universe, galaxy, swarm, train, close = false, mapped = false, nearing = null, making = null, picked = '';
+  // 第一次要用到時才做，一格做一樣，畫面不會停。near：飛到一個地方要的東西
+  let sky, swarm, train, close = false, nearing = null;
   async function build(steps, fresh) {
     for (const make of steps) { make(); await nextFrame(); if (off.signal.aborted) return false; }
-    if (!view?.loaded) return true;                                           // 直接打開星圖或某個地方：後面的 prepare 會編譯和暖機
+    if (!view?.loaded) return true;                                           // 直接打開某個地方：後面的 prepare 會編譯和暖機
     const shown = new Map(); scene.traverse((o) => { shown.set(o, o.visible); o.visible = true; });
     const built = renderer.extensions.has('KHR_parallel_shader_compile') ? renderer.compileAsync(scene, camera) : null;
     for (const [o, was] of shown) o.visible = was;
@@ -71,10 +70,6 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
   const makeNear = () => (nearing ??= (async () => {
     if (mode === 'home') await view.load(undefined, undefined, sections);    // 開場還沒載入完就要走：先等世界都做好
     close = await build([() => { sky = createSky(renderer, { size: tier.sky, count: tier.bg }); }, () => { swarm = createSwarm(Math.round(tier.swarm * 0.56), 5); train = createTrain(tier.train); train.group.matrix = camera.matrixWorld; scene.add(sky.group, swarm, train.group); if (trip) scene.add(trip.near); sections.forEach(makeSection); }], () => [sky.group, train.group, ...(trip ? [trip.near] : [])]);
-  })());
-  const makeMap = () => (making ??= (async () => {
-    await makeNear(); if (!close) return;
-    mapped = await build([() => { universe = createUniverse(renderer, tier); universe.pick(picked); universe.group.visible = false; }, () => { galaxy = createGalaxy(renderer, { count: tier.stars, bake: tier.bake }); galaxy.group.visible = false; scene.add(universe.group, galaxy.group); }], () => [universe.group, galaxy.group]);
   })());
 
   let w = 1, h = 1, budget = 1, crisp = 1, paper = false, approaching = false, px = 1, fit = { galaxy: 1, system: 1, place: 1, boost: 1, close: 2.3, ring: 4, unit: 0.016 }, panel = [0, 0], low = 0;
@@ -90,7 +85,7 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
     fit.unit = (2 * HALF_H) / h;
     fit.galaxy = clamp(halfW / 7.4, 0.62, 1.12);
     fit.place = Math.min(1, (halfW * 0.74) / 4.9);
-    const side = narrow ? 0 : Math.min(460, w * 0.36) + clamp(w * 0.04, 20, 72);
+    const side = narrow ? 0 : Math.min(460, w * 0.36) + (w < 1000 ? clamp(w * 0.062, 20, 56) : Math.max(clamp(w * 0.061, 40, 96), (w - 1560) / 2));   // 跟 style.css 的 --panel、--line 一樣
     const solo = projects.length === 1;
     // 星球和作品清單各有自己的範圍，直式畫面把半個螢幕留給清單。
     const room = Math.min((w - side) * 0.43, (narrow ? 0.22 : 0.39) * h);
@@ -146,11 +141,10 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
   function skip() { if (playing === 'play') { show.t = END; show.seen = true; } }
   function replay() { if (focus[0] !== 'unknown' || reduced || moving || mode !== 'map') return; show.t = 0; show.seen = false; settled = -9; }
   const leaf = () => focus.length && focus.length === (FULL[focus[0]] ?? 1);
-  const deepest = () => (leaf() ? focus.length + (onward(focus) ? 0 : 1) : focus.length);
-  const pathNow = () => (aim < 0 ? UNIVERSE : focus.slice(0, Math.round(aim)));
+  const pathNow = () => focus.slice(0, Math.round(aim));
 
-  // 現在畫的是哪一個：home 首頁、map 原本的星圖和每個地方、fly 正在兩者之間飛
-  let mode = home && !home.away ? 'home' : 'map', want = null, still = null, fade = 0, long = 0.4, shade = 0, idle = 0;
+  // 現在畫的是哪一個：home 首頁、map 在某個地方、fly 正在兩者之間飛
+  let mode = home && !home.away ? 'home' : 'map', want = null, still = null, fade = 0, long = 0.4, shade = 0;
   const page = () => !!home && !home.away, trip = home ? createFlight(Math.round(tier.swarm * 1.6)) : null;
   const stopOf = (path) => path.slice(0, path[0] === 'projects' ? 2 : 1), flies = (path) => path.length > 0 && !reduced && !!view?.has(path[0]);
   const fliesTo = (path) => (path[0] === INSIDE[0] ? 'ring' : path[0] !== 'unknown' ? 'plain' : show.seen || wide ? 'dawn' : 'dark');
@@ -201,7 +195,7 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
       return;
     }
     toHome(); if (!show.seen) { show.t = 0; hush.dark = 0; hush.out = 1; }
-    if (want && !want.home) { steer(); return; }
+    if (want && !want.home) { steer(); if (mode === 'fly') { trip.passing = true; trip.text = 0; home.fade(0); } return; }
     want = null; home.fade(null); moving = false; onState({ moving, path: [], from: path });
   }
 
@@ -219,30 +213,27 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
       if (homeward) { want = null; home.fade(null); if (moving) { moving = false; onState({ moving, path: [], from: [] }); } return; }
       tell();
       if (flies(path)) { if (!close) { home.fade(1); after(makeNear()); return; } fly(stopOf(path), 0); head(1); return; }
-      if (!mapped) { after(makeMap()); return; }
-      dissolve(0.45); toHome(); toMap(); home.fade(null); want = null; if (depthOf(path)) travel(path); else settled = 0;
-      return;
+      jumped = true; jumpTo(path, false); return;                              // 首頁上沒有它的星球，沒有起點可以飛：直接溶過去
     }
-    if (homeward) {
+    // 換到另一個地方也是先飛回首頁，回到首頁以後（landed）再從那裡飛進去
+    if (homeward || path[0] !== focus[0]) {
       const near = clamp(Math.round(depth), 1, stopOf(focus).length || 1), stop = focus.slice(0, near); tell();
       if (depth > 0.5 && flies(stop)) {
         if (!view.loaded) { after(Promise.race([view.load(undefined, undefined, sections), new Promise((r) => setTimeout(r, 5000))])); return; }
         if (Math.abs(depth - near) < 0.06 && Math.abs(vel) < 0.4 && !(gate && born < 1)) { aim = near; fly(stop, 1); head(0); return; }
         travel(stop); return;
       }
-      if (depth > 0.004 || depth < -0.004 || focus.length) { if (!mapped) { after(makeMap()); return; } travel([]); return; }
+      if (!homeward) { jumped = true; jumpTo(path, false); return; }
       if (!view.begun) { view.load(undefined, undefined, sections); after(view.lit); return; }
       const from = focus; dissolve(0.45); toHome(); view.show.start('back'); view.show.e = 1; want = null; moving = false; onState({ moving, path: [], from });
       return;
     }
-    // 在同一個地方裡面往深處走，或是還在星圖裡：都照原本的走法
-    if (!mapped && !(path[0] && path[0] === focus[0])) { tell(); after(makeMap()); return; }
     want = null; travel(path);
   }
   const samePath = (a, b) => a.length === b.length && a.every((p, i) => p === b[i]);
-  // 原本的走法：在星圖裡放大、縮小、換地方
+  // 在同一個地方裡面往深處、往外走
   function travel(path) {
-    const to = depthOf(path), next = to < 0 ? [] : path, c = commonDepth(focus, next);
+    const to = path.length, next = path, c = commonDepth(focus, next);
     queue = null; wheelAt = -1e9;
     if (c === 2 && next.length === 3 && focus.length === 3 && depth > 2.9) { focus = next; aim = 3; settled = -9; return; }
     if (c < focus.length && c < next.length && depth > c + 0.02) { queue = path; aim = c; } else { if (next.length > focus.length || c < focus.length && depth <= c + 0.02) focus = next; aim = to; }
@@ -267,38 +258,37 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
   // 不飛，直接換過去：剛打開網頁，或是使用者要求減少動態（那時用很短的溶接）
   function jumpTo(path, homeward = page()) {
     want = { path, home: !!home && homeward };
-    if (want.home ? !view.begun : !close || path[0] === UNIVERSE[0] || !path.length ? !(close && mapped) : false) { if (jumped) tell(); if (want.home) view.load(undefined, undefined, sections); after(want.home ? view.lit : path.length && path[0] !== UNIVERSE[0] ? makeNear() : makeMap(), () => jumpTo(path, homeward)); return; }
+    if (want.home ? !view.begun : !close) { if (jumped) tell(); if (want.home) view.load(undefined, undefined, sections); after(want.home ? view.lit : makeNear(), () => jumpTo(path, homeward)); return; }
     want = null; if (jumped) dissolve(0.28); if (trip?.on) { trip.done(); trip.train = false; restore(); } home?.fade(null); shade = 0;
     if (home && homeward) { const back = mode !== 'home', from = focus; if (back && jumped) home.seek(from); toHome(); if (back) { view.show.start('back'); if (jumped) view.show.e = view.show.g = 1; } }
     else if (mode !== 'map') toMap();
     jumped = true;
     ride = null; train?.stop();
-    depth = aim = settled = depthOf(path); vel = 0; queue = null; wheelAt = -1e9; born = 1; gain = 1; gate = null; spin.yaw = spin.pitch = spin.vx = spin.vy = 0;
-    focus = depth < 0 ? [] : path; if (mode === 'home') { moving = false; onState({ moving, path: [] }); return; }
+    depth = aim = settled = path.length; vel = 0; queue = null; wheelAt = -1e9; born = 1; gain = 1; gate = null; spin.yaw = spin.pitch = spin.vx = spin.vy = 0;
+    focus = path; if (mode === 'home') { moving = false; onState({ moving, path: [] }); return; }
     sent = false; if (mustTell()) depth = 1.47;
     moving = mustPlay() || mustTell();
     if (moving) settled = -9;
     onState({ moving, path: pathNow() });
   }
-  // floor：最多往外退到哪一層；through：能不能從最裡面穿出去，回到宇宙
-  function zoomBy(d, x, y, floor = -1.12, through = true) {
+  // 往外最多退到星球面前，往裡最多到最裡面那一層
+  function zoomBy(d, x, y) {
     const now = performance.now();
     if (hold && now - wheelAt < 260) { wheelAt = now; return; }
     hold = false;
     if (atMaps()) { if (atlas.zoomBy(d, x, y, w, h)) { strolled = now; return; } if (d > 0) { if (now - strolled > 260) atlas.step(x, y, w, h); strolled = now; return; } if (now - strolled < 420) { strolled = now; return; } if (atlas.back()) { strolled = now; return; } }
     if (now - wheelAt > 260) origin = busy() ? 9 : Math.round(settled === -9 ? aim : settled);
     if (busy()) { wheelAt = now; origin = 9; return; }
-    if (mode === 'fly' || want || !mapped && (d < 0 && aim <= 1.001 || d > 0 && leaf() && !onward(focus) && through)) { if (mode !== 'fly' && !want) makeMap(); return; }
+    if (mode === 'fly' || want) return;
     wheelAt = now; queue = null; pace = 0.24; ride = null; train.hurry();
     let next = aim + d;
-    if (d > 0 && next > 0 && !focus.length) focus = [nearest(sections, x, y)];
     if (d > 0 && next > 1 && focus[0] === 'projects' && focus.length === 1 && projects.length) focus = ['projects', nearest(projects.map((p) => `projects/${p.id}`), x, y).split('/')[1]];
     if (focus[0] === INSIDE[0]) {
       if (d > 0 && next > 1 && focus.length === 1 && origin > 0 && !shut) focus = INSIDE;
       if (origin === 9) next = Math.min(next, 3);
       if (leaf() && origin === 3 && next > 3.2 && onward(focus)) { goTo(onward(focus)); wheelAt = now; origin = 9; return; }
     }
-    aim = clamp(next, floor, leaf() && origin < focus.length ? focus.length : focus[0] === INSIDE[0] && origin < focus.length ? origin + 1 : origin === 3 && leaf() && onward(focus) ? 3.3 : through ? deepest() : focus.length);
+    aim = clamp(next, 1, leaf() && origin < focus.length ? focus.length : focus[0] === INSIDE[0] && origin < focus.length ? origin + 1 : origin === 3 && leaf() && onward(focus) ? 3.3 : focus.length);
   }
   function nearest(keys, x, y) {
     let best = keys[0], min = Infinity;
@@ -308,18 +298,15 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
 
   function advance(dt, now) {
     const wheeling = now - wheelAt < 260;
-    if (!wheeling && wheelAt > 0) { if (origin !== 9) aim = snapDepth(origin, aim, deepest()); else if (!busy()) aim = Math.round(aim); pace = 0.42; wheelAt = -1e9; }
+    if (!wheeling && wheelAt > 0) { if (origin !== 9) aim = snapDepth(origin, aim, focus.length); else if (!busy()) aim = Math.round(aim); pace = 0.42; wheelAt = -1e9; }
     if (ride && !queue) depart();
     const tale = depth < 1.6 && mustTell(); if (tale && !sent && !ride && depth > 0.9 && depth < 1.3) { sent = true; rider = INSIDE.join('/'); train.launch(1); }
     if (tale && depth > 1.46 && !train.flying) { told = true; sent = false; onGate(); } else if (!tale) sent = false;
     const need = !tale && lacks(), late = need && !shut && !train.flying && Math.abs(depth - (depth < 1.6 ? 1.3 : 2.45)) < 0.06, was = waited > 0.7; waited = late ? waited + dt : 0; if (waited > 0.7) onTitle({ load: drafting ? 0.7 : 0.3 }); else if (was) onTitle(null);
     const deep = need && depth < 1.6, stay = need && depth > 1.6; if (need) { if (shut) { focus = focus.slice(0, 1); aim = 1; if (!moving) { moving = true; onState({ moving, path: pathNow() }); } onShut?.(); } else openMap(); }
     ({ value: depth, vel } = smoothDamp(depth, deep || tale && train.flying ? Math.min(aim, 1.3) : stay ? 2.45 : aim, vel, pace * (focus[0] === INSIDE[0] && Math.max(depth, aim) > 1.02 ? 1.7 : 1), dt));
-    if (queue && depth < aim + 0.03) { const p = queue; queue = null; focus = depthOf(p) < 0 ? [] : p; aim = depthOf(p); pace = 0.5 + 0.17 * Math.abs(aim - depth); }
+    if (queue && depth < aim + 0.03) { const p = queue; queue = null; focus = p; aim = p.length; pace = 0.5 + 0.17 * Math.abs(aim - depth); }
     while (!queue && focus.length && aim <= depth && aim < focus.length && depth <= focus.length - 1 + 0.004) focus = focus.slice(0, -1);
-    if (leaf() && depth > focus.length + EXIT[focus[0]]) {
-      hold = wheeling && focus[0] === INSIDE[0]; gate = TINT[focus[0]]; depth = -1; aim = -1; vel = 0; focus = []; born = 0; settled = -9; wheelAt = hold ? now : -1e9; origin = -1;
-    }
     const play = mustPlay();
     if (play && depth > 0.9 && (!gate || born > 0.62)) { show.t = Math.min(END, show.t + (show.ok && (show.t < 0.4 || systems.unknown?.ready) ? dt : 0));
       show.seen = show.t === END; }
@@ -331,12 +318,12 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
     const now2 = Math.abs(depth - settled) > 0.06 || Math.abs(aim - settled) > 0.06;
     if (!now2 && want) { steer(); return; }
     // 要飛回首頁：鏡頭停好、開場的光圈也開完就能走，不必等「???」的問題有答案（它還在問的時候永遠不算停下來）
-    if (want?.home && view?.loaded && !queue && depth > 0.5 && Math.abs(depth - aim) < 0.05 && Math.abs(vel) < 0.4 && !(gate && born < 1)) { steer(); return; }
+    if (want && (want.home || want.path[0] !== focus[0]) && view?.loaded && !queue && depth > 0.5 && Math.abs(depth - aim) < 0.05 && Math.abs(vel) < 0.4 && !(gate && born < 1)) { steer(); return; }
     if (now2 !== moving) { moving = now2; onState({ moving, path: pathNow() }); }
   }
 
   const spin = { yaw: 0, pitch: 0, vx: 0, vy: 0, held: false };
-  const v = new THREE.Vector3(), seek = new THREE.Vector3(), look = { x: 0, y: 0, tx: 0, ty: 0, on: 0 }, wave = { age: 9 };
+  const v = new THREE.Vector3(), seek = new THREE.Vector3(), look = { x: 0, y: 0, tx: 0, ty: 0, on: 0 };
   let tail = 0, last = 0, time = 0, hovered = '', marks = {}, warp = 0;
   let wide = false;
   let trash = [], kept = 0;
@@ -345,12 +332,6 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
   function sunlight(at, k) {
     const sun = beacons.about.position.addScaledVector(systems.about.sun, k), ray = v.copy(sun).sub(camera.position), far = ray.length(), to = seek.set(...at).sub(camera.position), along = to.dot(ray) / far, R = systems.about.reach * k;
     return along < 0 || along > far ? 1 : smooth(R * 0.985, R * 1.02, Math.sqrt(Math.max(0, to.lengthSq() - along * along)));
-  }
-  function ground(nx, ny, y = 0) {
-    v.set(nx, ny, 0.5).unproject(camera).sub(camera.position);
-    if (v.y > -1e-3) return null;
-    const t = (y - camera.position.y) / v.y;
-    return [camera.position.x + v.x * t, camera.position.z + v.z * t];
   }
 
   const flush = () => { if (kept > 1 || trash.length > 12) { trash.splice(0).forEach((free) => free()); kept = 0; } };
@@ -402,7 +383,7 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
   function draw(dt, output = null) {
     if (!reduced) time += dt;
     const tr = mode === 'fly' ? trip : null;
-    gain = Math.min(1, gain + dt / 1.2); born = Math.min(1, born + dt / 1.7); wave.age += dt;
+    gain = Math.min(1, gain + dt / 1.2); born = Math.min(1, born + dt / 1.7);
     look.x += (look.tx - look.x) * (1 - Math.exp(-dt * 2.6)); look.y += (look.ty - look.y) * (1 - Math.exp(-dt * 2.6));
 
     if (!spin.held) { spin.yaw += spin.vx * dt; spin.pitch += spin.vy * dt; const drag = Math.exp(-dt * 3.2); spin.vx *= drag; spin.vy *= drag; }
@@ -468,27 +449,13 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
     }
     const come = tr ? tr.there : 1, dim = fx?.dim ?? 1;
     sky.set((catalog ? 0.75 : 0.3) * smooth(0.55, 0.95, depth) * dim * come, mix(0.38, catalog ? 1.5 : 1, e1) * smooth(-1, -0.3, depth) * dim * come, px);
-    if (mapped) { universe.update({ depth, scale: world.universe * (0.72 + 0.28 * smooth(0, 1, born)), px, time, gain: light, dt });
-    galaxy.group.scale.setScalar(world.galaxy.scale * fit.galaxy);
-    galaxy.group.position.set(...world.galaxy.pos);
-    galaxy.update({ depth, px, time, gain: light }); if (tr) universe.group.visible = galaxy.group.visible = false; }
     swarm.visible = !!section && !isHome && depth > 0.02 && depth < 1.6 && dim > 0.3;
     if (swarm.visible) {
       swarm.scale.setScalar(world.galaxy.scale * (tr ? 0.05 ** (1 - ts) : 1)); swarm.position.set(...spot);
       swarm.material.uniforms.uPx.value = px; swarm.material.uniforms.uFade.value = smooth(0.02, 0.3, depth) * (1 - smooth(1.05, 1.6, depth)) * (isUnknown || isRing ? 1 - smooth(0.6, 0.95, depth) : 1) * come;
     }
 
-    const near = 1 - smooth(0.05, 0.4, Math.abs(depth));
-    if (near > 0 && mapped) {
-      const g = ground(look.nx ?? 0, look.ny ?? 0), k = 1 / fit.galaxy;
-      look.on += ((g && look.nx !== undefined ? 1 : 0) * near - look.on) * (1 - Math.exp(-dt * 5));
-      if (g) { look.gx = mix(look.gx ?? g[0], g[0], 1 - Math.exp(-dt * 7)); look.gz = mix(look.gz ?? g[1], g[1], 1 - Math.exp(-dt * 7)); galaxy.pull(look.gx * k, look.gz * k, look.on); }
-    }
-    galaxy?.wave(null, null, 0, wave.age);
-
     marks = {};
-    if (depth < 0.5) { const p = project(0, 0, 0); marks.galaxy = { ...p, r: 44 }; }
-    if (depth < -0.6) for (const [id, at, r] of universe?.spots(seek) ?? []) marks[`~${id}`] = { ...project(...at), r: (r * h) / (2 * HALF_H) };
     for (const s of sections) {
       const at = tr && s === section ? spot : star(s).map((c, i) => c * world.galaxy.scale + world.galaxy.pos[i]);
       marks[s] = { ...project(...at), r: 30 };
@@ -560,11 +527,6 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
     if (!trip.lean) home.fade(trip.text > 0.001 ? +trip.text.toFixed(3) : 0);
     if (trip.resting) { trip.done(); restore(); home.fade(null); toMap(); settled = aim = depth = 1; } else if (trip.landed) landed();
   }
-  // 到了一個地方、安靜下來以後，趁空檔把銀河和宇宙做好，之後往外看就不用等
-  function spare(dt) {
-    shade = Math.max(0, shade - dt / 0.7);
-    if (mapped || making || moving || playing || focus[0] === INSIDE[0] && systems.amphoreus.clock < RING_END) idle = 0; else if ((idle += dt) > 2.5) makeMap();
-  }
   let running = false, paused = true, preparing = false, slow = 0, count = 0, raf = 0;
   function frame(now) {
     if (!running) return;
@@ -578,7 +540,7 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
       approaching = closeUp;
       if (!paper && tier.pixels < 360000) resize();
     }
-    if (mode === 'home') drawHome(dt); else { if (mode === 'map') { advance(dt, performance.now()); if (mode === 'map') spare(dt); } draw(dt); }
+    if (mode === 'home') drawHome(dt); else { if (mode === 'map') { advance(dt, performance.now()); if (mode === 'map') shade = Math.max(0, shade - dt / 0.7); } draw(dt); }
     melt(dt);
     if (quality || gazing || raw > 0.4 || mode === 'fly' || still) return;
     slow = slow ? slow * 0.94 + raw * 0.06 : raw;
@@ -618,7 +580,6 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); running = false; paused = true; onLost(); }, on);
   if (!reduced) {
     addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; look.tx = (e.clientX / w) * 2 - 1; look.ty = (e.clientY / h) * 2 - 1; look.nx = look.tx; look.ny = -look.ty; }, { passive: true, ...on });
-    canvas.addEventListener('pointerdown', (e) => { const g = galaxy && Math.abs(depth) < 0.3 && ground((e.clientX / w) * 2 - 1, 1 - (e.clientY / h) * 2); if (g) { wave.age = 0; galaxy.wave(g[0] / fit.galaxy, g[1] / fit.galaxy, 1, 0); } }, on);
   }
 
   return {
@@ -645,10 +606,10 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
     },
     setWide(on) { wide = on; },
     get ringClock() { return systems.amphoreus?.clock; },
-    get riding() { return !!train?.flying; }, get mapped() { return mapped; },
+    get riding() { return !!train?.flying; },
     get memory() { return { ...renderer.info.memory, programs: renderer.info.programs.length }; },
     // 快要去別的地方了（游標停在按鈕上、手指按下去）：先開始準備，按下去就不用等
-    intent(all) { if (view?.loaded) { if (all) makeMap(); else makeNear(); } }, welcome() { view?.load(undefined, undefined, sections); }, lean,
+    intent() { if (view?.loaded) makeNear(); }, welcome() { view?.load(undefined, undefined, sections); }, lean,
     get trip() { return trip?.on ? trip : null; },
     get view() { return view; }, get mode() { return mode; }, roomy: tier === TIERS.high, get depth() { return depth; },
     async prepare(progress, { kind = 'quick', lit } = {}) {
@@ -658,8 +619,8 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
         if (!quality && !off.signal.aborted) judge([() => drawHome(0)]);
         await opened; return;
       }
-      mode = 'map'; await makeMap(); if (off.signal.aborted) return; resize();
-      const stops = [[-1, []], [-0.5, []], [0, []], ...sections.filter((s) => s !== 'unknown').flatMap((s) => [[0.5, [s]], [1, [s]]]), ...projects.map((p) => [2, ['projects', p.id]])];
+      mode = 'map'; await makeNear(); if (off.signal.aborted) return; resize();
+      const stops = [...sections.filter((s) => s !== 'unknown').flatMap((s) => [[0.5, [s]], [1, [s]]]), ...projects.map((p) => [2, ['projects', p.id]])];
       scene.traverse((o) => { o.userData.shown = o.visible; o.visible = true; });
       if (renderer.extensions.has('KHR_parallel_shader_compile')) await Promise.race([Promise.all([renderer.compileAsync(scene, camera), compileFull(renderer, post.materials)]), new Promise((r) => setTimeout(r, 12000))]);
       scene.traverse((o) => { o.visible = o.userData.shown; });
@@ -676,19 +637,16 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
       }
       [w, h] = save; preparing = false; train.stop();
       resize();
-      if (!quality) judge([[0, []], [1, ['about']]].map(([d, f]) => () => { depth = aim = d; focus = f; draw(0); }));
+      if (!quality) judge([() => { depth = aim = 1; focus = ['about']; draw(0); }]);
       gain = reduced ? 1 : 0; time = 0; systems.about?.wake();
     },
     intro() {
-      const home = aim === 0;
-      if (home) { depth = -1; pace = 1.3; setTimeout(() => { wave.age = 0; galaxy.wave(0, 0, 0.8, 0); }, 2600); }
       vel = 0; settled = -9; born = 0; gain = 1; gate = [1, 0.86, 0.66]; moving = true;
       onState({ moving, path: pathNow() });
     },
-    dive() { if (leaf() && !busy() && !want && mode === 'map') { if (!mapped) { after((want = { path: focus, home: false }, makeMap()), () => { want = null; this.dive(); }); return; } queue = null; aim = focus.length + 1; pace = 0.85; } },
     start: () => { paused = false; start(); },
     pause: () => { paused = true; running = false; gaze.rest(); },
     dispose() { paused = true; running = false; off.abort(); view?.dispose(); sized.disconnect(); drafting?.dispose(); still?.dispose(); home?.fade(null); gaze.hide(); renderer.dispose(); },
-    setHover: (key) => { hovered = key; }, setNear: (id) => { picked = id; universe?.pick(id); },
+    setHover: (key) => { hovered = key; },
   };
 }

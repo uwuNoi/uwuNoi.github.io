@@ -2,7 +2,7 @@
 // 首頁那個世界和「地方」裡的世界是同一個物件，差別只在鏡頭站的位置、世界的大小、中心落在畫面哪裡。
 // 所以飛行就是從一組數字走到另一組：兩頭的數字每一格都重新問（首頁問 homeview.stance，地方問 scene.draw），
 // s 是 0 的時候跟首頁一模一樣、是 1 的時候跟那個地方一模一樣，接起來不會跳。中途改變主意就從現在的位置和速度折返。
-import { createSwarm } from './galaxy.js';
+import { createSwarm } from './swarm.js';
 import { smooth } from './glsl.js';
 import { RING_BURST, RING_END } from './amphoreus.js';
 import { clamp } from './zoom.js';
@@ -27,7 +27,7 @@ export function createFlight(count) {
   let seg = null, side = 1, round = 0;
 
   const trip = {
-    near, on: false, path: [], world: '', kind: 'plain', s: 0, v: 0, to: 0, lit: 1, hold: 0, text: 0, clock: 0, train: false, lean: false, rate: 1,
+    near, on: false, path: [], world: '', kind: 'plain', s: 0, v: 0, to: 0, lit: 1, hold: 0, text: 0, clock: 0, train: false, lean: false, passing: false, rate: 1,
     sky: { yaw: 0, pitch: 0, roll: 0, fov: 1 }, shift: [0, 0], main: null,
     get depth() { return this.path.length; },
     // 星空交棒：首頁的銀河退下去，那個地方原本的天空上來（兩個都跟著鏡頭轉）
@@ -36,7 +36,7 @@ export function createFlight(count) {
 
     // kind：plain 是亮著的三個；ring 飛到時點亮；dark 是第一次去 ???，一路飛進它的暗面；dawn 是已經看過，暗面轉到天亮
     begin(path, kind, { from = 0, clock = RING_END, hold = 0 } = {}) {
-      Object.assign(this, { on: true, path, world: path[0], kind, s: from, v: 0, to: from, lit: from, hold, text: from ? 0 : 1, clock, lean: false, rate: 1 });
+      Object.assign(this, { on: true, path, world: path[0], kind, s: from, v: 0, to: from, lit: from, hold, text: from ? 0 : 1, clock, lean: false, passing: false, rate: 1 });
       seg = null; round = null;
     },
     turn(to) {
@@ -63,7 +63,8 @@ export function createFlight(count) {
       if (dt > 0) this.v = (this.s - was) / dt;
       const up = this.to === 1 && !this.lean && ready && this.s > (this.kind === 'ring' ? 0.8 : 0.42);
       if (this.kind === 'ring' || this.kind === 'dawn') { if (up) this.lit = Math.min(1, this.lit + dt / 0.9); else if (!this.to) this.lit = Math.max(0, this.lit - dt / 0.8); }
-      const words = this.to === 1 || homeward ? 1 - smooth(0.004, 0.1, this.s) : 0; this.text += clamp(words - this.text, -dt / 0.14, dt / 0.14);
+      // passing：只是經過首頁、接著要飛去別的地方，首頁的字不用冒出來
+      const words = this.to === 1 && !this.passing || homeward ? 1 - smooth(0.004, 0.1, this.s) : 0; this.text += clamp(words - this.text, -dt / 0.14, dt / 0.14);
     },
 
     // a 是首頁上的樣子，b 是那個地方的樣子：{ yaw, pitch, dist, k, x, y }
