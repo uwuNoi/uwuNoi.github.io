@@ -121,3 +121,10 @@
 .switch input:checked { background: var(--gold); border-color: var(--gold); }
 .switch input:checked::before { transform: translateX(20px); background: #0a0c12; }
 .switch input:not(:checked) + span { color: var(--dim); }
+
+/* 編輯工具與網站共用深藍底和金色焦點，保留錯誤、停用狀態。 */
+#savebar { background: linear-gradient(115deg,#050b19fa,#101f37fa); border-color: #ebd7a566; }
+#savebar.is-dirty { box-shadow: 0 -12px 40px #010a1c70; border-color: #edc383; }
+.bar-buttons button { border-radius: 24px; }
+.bar-buttons .is-main:enabled:not(:hover) { background: #ffdaa2; color: #091329; }
+.typed:focus, .typed:focus-visible { background-color: #0d1c32; outline-color: #ffdaa2; }

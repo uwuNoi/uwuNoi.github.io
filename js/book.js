@@ -24,12 +24,12 @@ export function createBook(h, { visit, homes, nameOf }) {
   document.body.append(root);
   const picture = (who, stage, lazy) => h('img', { src: artOf(who, stage), width: 488, height: 852, alt: '', decoding: 'async', loading: lazy ? 'lazy' : undefined }), credit = () => h('p', { class: 'credit' }, t(lang, 'artCredit'));
   function contents() {
-    return [[h('div', { class: 'front' }, art?.emblem('worldbearing'), h('h2', { tabindex: '-1', class: art ? 'is-read' : undefined }, t(lang, 'book')), art?.banner(lang), h('p', { class: 'dedication' }, t(lang, 'bookFor')), h('p', {}, t(lang, 'bookHint')), h('div', { class: 'credits' }, credit(), h('p', { class: 'credit' }, t(lang, 'fontCredit'))))],
+    return [[h('div', { class: 'front' }, art?.emblem('worldbearing'), art?.seal(), h('h2', { tabindex: '-1', class: art ? 'is-read' : undefined }, t(lang, 'book')), art?.banner(lang), h('p', { class: 'dedication' }, t(lang, 'bookFor')), h('p', {}, t(lang, 'bookHint')), h('div', { class: 'credits' }, credit(), h('p', { class: 'credit' }, t(lang, 'fontCredit'))))],
       [h('ul', { class: 'plates' }, CREW.map((who, i) => h('li', {}, h('button', { type: 'button', class: seen.has(who) ? 'is-seen' : undefined, onclick: () => show(i) }, h('span', { class: 'plate-art' }, picture(who, 0), seen.has(who) && picture(who, 5)), h('span', {}, titleOf(who, lang)[0])))))]];
   }
   function page(who) {
     const [name, epithet] = titleOf(who, lang), titan = domainOf(who, lore.titans, lang), home = homes(who), other = lang === 'en' ? 'zh' : 'en';
-    return [[h('figure', { class: 'art' }, h('div', { class: 'layers', role: 'img', 'aria-label': t(lang, 'artOf', { name }) }, picture(who, 0), picture(who, 1), picture(who, 5)), h('figcaption', { class: 'credit' }, t(lang, 'artCredit')))],
+    return [[h('figure', { class: 'art' }, art?.seal(), h('div', { class: 'layers', role: 'img', 'aria-label': t(lang, 'artOf', { name }) }, picture(who, 0), picture(who, 1), picture(who, 5)), h('figcaption', { class: 'credit' }, t(lang, 'artCredit')))],
       [h('div', { class: 'leaflet' }, h('h2', { tabindex: '-1', class: art ? 'is-read' : undefined }, name, h('small', {}, epithet)), art && h('div', { class: 'pop nameplate', 'aria-hidden': 'true' }, art.card(who, lang)),
         h('dl', { class: 'facts' }, titan && h('div', {}, h('dt', {}, t(lang, 'coreflame')), h('dd', {}, art?.emblem(TITAN_OF[who]), titan[0])), titan && h('div', {}, h('dt', {}, t(lang, 'titan')), h('dd', {}, titan[1])), home && h('div', {}, h('dt', {}, t(lang, 'foundAt')), h('dd', {}, h('button', { type: 'button', onclick: () => { root.close(); visit(home); } }, nameOf(home, lang))))),
         ...pick(lore.heirs?.[who], lang).split('\n').filter(Boolean).map((s) => h('p', { class: 'telling' }, s)),
@@ -45,7 +45,7 @@ export function createBook(h, { visit, homes, nameOf }) {
   }
   function show(i, { focus = true } = {}) {
     settle(); if (i === at) return; const was = at, held = root.contains(document.activeElement) && !tome.contains(document.activeElement) && document.activeElement !== root; at = i; const [L, R] = spread(i), flat = was === null || calm.matches || !wide.matches;
-    if (focus && !held) root.focus({ preventScroll: true }); root.dataset.who = CREW[i] ?? ''; if (art && CREW[i]) root.style.setProperty('--ink', art.tone(CREW[i])[1]); marks();
+    if (focus && !held) root.focus({ preventScroll: true }); root.dataset.who = CREW[i] ?? ''; if (art && CREW[i]) root.style.setProperty('--ink', art.tone(CREW[i])[1]); else root.style.removeProperty('--ink'); marks();
     const land = () => { left.replaceChildren(...L); right.replaceChildren(...R); paint(); if (focus && !held) tome.querySelector('h2')?.focus({ preventScroll: true }); };
     if (flat) { tome.classList.remove('is-fresh', 'is-returned'); void tome.offsetWidth; tome.classList.add('is-fresh'); land(); return; }
     const ahead = i > was, leaf = h('div', { class: `leaf ${ahead ? 'is-ahead' : 'is-back'}`, 'aria-hidden': 'true' }), copy = (kids, side) => sheet(kids.map((k) => k.cloneNode(true)), side); leaf.inert = true; tome.classList.remove('is-fresh'); tome.classList.toggle('is-returned', !ahead);

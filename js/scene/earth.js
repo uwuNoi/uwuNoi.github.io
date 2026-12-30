@@ -27,7 +27,7 @@ function createGlobe(shared) {
         vec3 H = normalize(light+V); float glint = pow(max(dot(N,H),0.), 90.);
         lit += vec3(1.,.86,.66)*glint*sea*(1.-cloud)*smoothstep(0.,.2,mu)*.26;
         lit = mix(lit, vec3(.95,.97,1.)*sun*1.32*warm, cloud*.93);
-        lit += vec3(1.,.66,.32)*pow(texture2D(nightMap,vUv).r, 1.15)*3.4*smoothstep(.06,-.14,mu)*(1.-.75*cloud)*has;
+        lit += vec3(1.,.66,.32)*pow(texture2D(nightMap,vUv).r, 1.15)*3.4*(1.-smoothstep(-.14,.06,mu))*(1.-.75*cloud)*has;
         float rim = pow(1.-nv, 2.6), day = smoothstep(-.12,.35,mu);
         lit = mix(lit, vec3(.22,.42,.86)*day*.85, rim*.62) + vec3(.012,.028,.060)*day*(.6+.4*mu);
         gl_FragColor = vec4(lit, 1.);
@@ -41,7 +41,7 @@ function createAir(shared) {
     vertexShader: 'varying vec3 w, o; varying float r; void main(){ w = (modelMatrix*vec4(position,1.)).xyz; o = modelMatrix[3].xyz; r = length(modelMatrix[0].xyz); gl_Position = projectionMatrix*viewMatrix*vec4(w,1.); }',
     fragmentShader: `varying vec3 w, o; varying float r; uniform vec3 light;
       void main(){ vec3 d = normalize(w-cameraPosition), a = cameraPosition-o, q = (a-d*dot(a,d))/r; float h = max(length(q)-1.,0.), mu = dot(normalize(q),light), day = smoothstep(-.24,.35,mu);
-        gl_FragColor = vec4((mix(vec3(1.,.36,.12), vec3(.22,.50,1.), smoothstep(-.08,.26,mu))*exp(-h*95.)*.85 + vec3(.16,.40,1.)*exp(-h*30.)*.10)*day*smoothstep(.088,.05,h), 1.); }`,
+        gl_FragColor = vec4((mix(vec3(1.,.36,.12), vec3(.22,.50,1.), smoothstep(-.08,.26,mu))*exp(-h*95.)*.85 + vec3(.16,.40,1.)*exp(-h*30.)*.10)*day*(1.-smoothstep(.05,.088,h)), 1.); }`,
   }));
   m.frustumCulled = false;
   return m;

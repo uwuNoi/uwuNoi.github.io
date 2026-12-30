@@ -694,82 +694,323 @@ body.is-new:not(.is-home) .tools { padding-right: 0; }
   .side { width: auto; overflow: visible; } .side, .side.is-left { background: none; } .tome { background: linear-gradient(90deg, #e9dcbb, #f6eedb 14%, #f6eedb 86%, #e9dcbb); } .art { height: min(58dvh, 150vw); padding-top: 14px; } .leaflet { padding: 8px 24px 26px; } .tome::after { content: ""; position: sticky; z-index: 3; bottom: 0; display: block; height: 40px; margin-top: -40px; background: linear-gradient(rgb(246 238 219 / 0), rgb(240 229 203 / .96)); pointer-events: none; } .turn { display: none; } .front { min-height: 0; padding: 26px 24px 8px; gap: 8px; } .credits { margin-top: 8px; } .plates { min-height: 0; padding: 12px 14px 24px; gap: 10px 3%; } .plates li { width: 22.6%; } .is-fresh .side { animation: fade .4s; } .tabs { justify-content: flex-start; } .shut { left: 0; right: 0; margin: 0 auto; width: fit-content; } }
 @media (max-height: 560px) { [data-view="list"]::before { height: calc(62svh + 88px); background-size: max(100vw, 900px) auto; background-position: 50% -90px; } }
 
-/* 首頁星圖。保留星塵標題量測的字級、位置與透明度。 */
-#home {
-  --gold: #f5d39b;
-  --ash: #b9c4d5;
-  --rule: rgb(175 199 234 / .23);
+/* 地球日出。星塵依照真實標題取樣，保留原本的互動層。 */
+#home { --gold: #ffcf92; --ash: #c3cfdf; --display: Georgia, "Times New Roman", var(--serif); }
+.is-home .bar::after { background: linear-gradient(#040912f5, #050c18d4); border-color: #d2def51c; }
+.is-home #name { font: italic 26px var(--display, Georgia, serif); }
+#home .hero {
+  position: relative; isolation: isolate; overflow: hidden;
+  text-align: center; align-content: center;
+  padding-block: 9svh 20svh;
+  background: radial-gradient(ellipse at 56% 78%, #1853a049, transparent 68%), linear-gradient(#04132a3b, #0a285332);
 }
-#home .hero { position: relative; isolation: isolate; }
-#home .hero::before, #home .hero::after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-  z-index: -1;
+#home .name {
+  font: italic 400 min(32svh, calc(62vw / var(--name-w, 2.6))) / 1 var(--display);
+  margin: 0; letter-spacing: -.04em;
 }
-#home .hero::before {
-  inset: 0;
-  background: radial-gradient(ellipse at 81% 23%, #35578852, transparent 52%),
-              linear-gradient(0deg, transparent, #0a122644 35%, #10224426);
+#home .name.is-long { font-size: min(15svh, 10vw); line-height: 1.1; }
+#home .tagline { font: 400 clamp(16px, 1.55vw, 23px)/1.6 var(--serif); letter-spacing: .16em; margin-top: 2svh; text-shadow: 0 1px 10px #000; }
+.dawn { position: absolute; inset: 0; z-index: -1; pointer-events: none; transition: opacity 1.5s; }
+.is-opening .dawn, .is-loading .dawn { opacity: 0; }
+.dawn::before {
+  content: ""; position: absolute; top: 76%; left: -80%; width: 260%; height: 260vw;
+  border-radius: 50%; border-top: 2px solid #cbeaff;
+  background: linear-gradient(#071126ab, #01050dfc min(28svh, 28vw)), url("../images/unknown/earth-2k.webp") center 31% / 60% auto;
+  box-shadow: 0 -2px 7px #65b6ff, 0 -6px 32px #247cffad, inset 0 7px 24px #387ddb88;
 }
-#home .hero::after {
-  top: 9%;
-  right: var(--m);
-  width: min(35vw, 50svh);
-  aspect-ratio: 3 / 2;
-  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%22-300%20-200%20600%20400%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22night%22%20cx%3D%22.7%22%20cy%3D%22.75%22%20r%3D%22.8%22%3E%3Cstop%20stop-color%3D%22%23060c19%22%2F%3E%3Cstop%20offset%3D%22.67%22%20stop-color%3D%22%23102039%22%2F%3E%3Cstop%20offset%3D%22.88%22%20stop-color%3D%22%23486782%22%2F%3E%3Cstop%20offset%3D%22.97%22%20stop-color%3D%22%23efc996%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff5cc%22%2F%3E%3C%2FradialGradient%3E%3Cpattern%20id%3D%22lines%22%20width%3D%224%22%20height%3D%224%22%20patternUnits%3D%22userSpaceOnUse%22%3E%3Cpath%20d%3D%22M0%200H4%22%20stroke%3D%22%23ffdea9%22%20opacity%3D%22.45%22%2F%3E%3C%2Fpattern%3E%3Cpath%20id%3D%22spark%22%20d%3D%22M0-17Q1-1%2012%200Q1%201%200%2017Q-1%201-12%200Q-1-1%200-17%22%20fill%3D%22%23ffebbe%22%20stroke%3D%22none%22%2F%3E%3C%2Fdefs%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23f2ce96%22%20stroke-width%3D%221%22%20transform%3D%22rotate(-24)%22%3E%3Ccircle%20r%3D%22136%22%20opacity%3D%22.32%22%20stroke-dasharray%3D%222%206%22%2F%3E%3Ccircle%20r%3D%22126%22%20opacity%3D%22.34%22%2F%3E%3Cellipse%20rx%3D%22276%22%20ry%3D%2266%22%20opacity%3D%22.5%22%2F%3E%3Cellipse%20rx%3D%22202%22%20ry%3D%2244%22%20opacity%3D%22.8%22%2F%3E%3Cellipse%20rx%3D%22186%22%20ry%3D%2239%22%20stroke-width%3D%226%22%20opacity%3D%22.28%22%2F%3E%3Ccircle%20r%3D%2293%22%20fill%3D%22url(%23night)%22%2F%3E%3Ccircle%20r%3D%2292%22%20fill%3D%22url(%23lines)%22%20stroke%3D%22none%22%2F%3E%3Cpath%20d%3D%22M-202%200a202%2044%200%200%200%20404%200%22%2F%3E%3Cpath%20d%3D%22M-186%200a186%2039%200%200%200%20372%200%22%20stroke-width%3D%226%22%20opacity%3D%22.6%22%2F%3E%3Cpath%20d%3D%22M-165%200a165%2033%200%200%200%20330%200%22%20opacity%3D%22.65%22%2F%3E%3Ccircle%20cx%3D%22-226%22%20cy%3D%22-38%22%20r%3D%226%22%20fill%3D%22%23ffe4ae%22%2F%3E%3Ccircle%20cx%3D%22161%22%20cy%3D%2254%22%20r%3D%229%22%20fill%3D%22%2315253a%22%2F%3E%3Cuse%20href%3D%22%23spark%22%20transform%3D%22translate(126)%20rotate(24)%20scale(1.4)%22%2F%3E%3Cuse%20href%3D%22%23spark%22%20transform%3D%22translate(-126)%20rotate(24)%22%2F%3E%3Cuse%20href%3D%22%23spark%22%20transform%3D%22translate(-72%20-125)%20rotate(24)%20scale(.7)%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") center / contain no-repeat;
-  transition: opacity .9s;
-  filter: drop-shadow(0 0 22px #88b4ef33);
+.dawn::after {
+  content: ""; position: absolute; top: calc(76% + .65vw); left: 63%; width: clamp(185px, 30vw, 510px); aspect-ratio: 1;
+  transform: translate(-50%,-50%);
+  background: radial-gradient(ellipse 50% 1.2%, #fff, #ffe4b677 16%, transparent 82%),
+    radial-gradient(circle closest-side, #fff 1%, #ffd18bbf 5%, #ffa36851 24%, transparent 90%);
 }
-.is-opening #home .hero::after, .is-loading #home .hero::after { opacity: 0; }
-#home .tagline {
-  color: #dae5f4;
-  letter-spacing: .045em;
-  padding-left: 1em;
-  border-left: 2px solid var(--gold);
-}
+#home .cta { position: absolute; display: block; bottom: max(4svh, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: 48px; height: clamp(48px, 8svh, 84px); margin: 0; color: var(--gold); }
+#home .cta::before, #home .cta::after { content: ""; position: absolute; left: 50%; }
+#home .cta::before { inset-block: 0 9px; width: 1px; background: linear-gradient(transparent,currentColor); }
+#home .cta::after { width: 8px; height: 8px; bottom: 9px; border: solid currentColor; border-width: 0 1px 1px 0; transform: translateX(-45%) rotate(45deg); }
+#home .cta:hover { color: white; }
+#home .sec h2 { font-family: var(--serif); letter-spacing: .06em; font-weight: 500; }
+#home .row { grid-template-columns: 1fr; padding-block: 0 30px; gap: 7px; border: 0; }
+#home .rows { border: 0; }
+#home .row dt { color: var(--gold); font-size: 15px; line-height: 1.7; letter-spacing: .12em; }
+#home .row dd { font-size: clamp(16px,1.4vw,21px); }
 #home .btn {
-  border-radius: 50px;
-  background: #0d172bbf;
-  border-color: #b7c9e080;
+  border-radius: 40px; border: 1px solid #ffd39699; color: var(--gold);
+  background: #061225c9; padding: 0 24px; gap: 20px; min-height: 50px; font-size: 16px;
 }
-#home .btn:hover { border-color: var(--gold); background: #22324b; }
-#home .btn.solid {
-  background: linear-gradient(115deg, #ffedcb, var(--gold));
-  border-color: #ffe8bd;
-  box-shadow: 0 5px 28px #efb66a1a;
+#home .acts .btn::after { content: "↗"; font: 20px/1 var(--font); }
+#home .btn:hover { background: #24344e; border-color: var(--gold); }
+#home .btn.solid { background: var(--gold); }
+#home-projects { min-height: 100svh; align-content: center; align-items: center; padding-block: 80px 56px; }
+#home-projects h2 { font-size: clamp(54px, 7vw, 110px); }
+#home-projects > .world { position: relative; top: auto; }
+#home .work-links { display: grid; gap: 16px; margin-top: 28px; }
+#home .job { margin-top: 28px; }
+.is-plain #home .sec { grid-template-rows: auto; }
+.is-plain #home .sec-text { grid-row: 1; }
+/* 兩個剪影各留一片星空，避免把名字提早露出來。 */
+#home .beyond { align-content: center; padding-block: 9svh; background: linear-gradient(transparent, #06112b52 40%, #04081a9c 87%, transparent); }
+#home .q { position: relative; display: flex; flex-direction: column; align-items: center; margin: 0; }
+#home .q1 { --glint: #ffdc9e; }
+#home .q2 { --glint: #b4ceff; }
+#home .q .world { width: min(100%, 45svh); max-width: none; }
+#home .q-sign {
+  display: flex; align-items: center; justify-content: center; gap: 16px;
+  margin: 12px 0; color: var(--glint); font: italic 400 clamp(40px,6svh,68px)/1.2 var(--display);
+  text-shadow: 0 2px 12px #000, 0 0 26px currentColor;
 }
-#home .btn.solid:hover { background: #fff3da; }
-#home .sec h2 { letter-spacing: .035em; font-weight: 600; }
-#home .sec h2::before {
-  content: "";
-  display: block;
-  width: 96px;
-  height: 16px;
-  margin-bottom: 16px;
-  background: linear-gradient(90deg, var(--gold), transparent) right center / 74px 1px no-repeat,
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23f5d39b' d='M8 0Q9 7 16 8Q9 9 8 16Q7 9 0 8Q7 7 8 0'/%3E%3C/svg%3E") left center / 16px no-repeat;
+#home .q-sign::before, #home .q-sign::after {
+  position: static; width: 44px; height: 1px; transform: none; animation: none; opacity: .75;
+  background: linear-gradient(90deg, transparent, currentColor); transition: width .35s;
 }
-#home .row dt, #home .people .brand, #home .job h3 { color: var(--gold); }
-#home .pic, #home .lone { border-radius: 14px; }
-#home .pic .knob { background: #10192eee; border-color: var(--gold); }
-#home .pic .knob::before, #home .pic .knob::after { border-color: var(--gold); }
-#home .styles :is(button, img) { border-radius: 6px; }
-#home .tags { gap: 8px; }
-#home .tags li, #home .tags li + li {
-  margin: 0;
-  padding: 4px 12px;
-  border: 1px solid var(--rule);
-  border-radius: 20px;
-  background: #14233a80;
-  color: #d0def2;
+#home .q-sign::after { transform: rotate(180deg); transform-origin: center; }
+#home .q:is(:hover,:focus-visible) .q-sign::before, #home .q:is(:hover,:focus-visible) .q-sign::after { width: 66px; }
+@media (min-width: 1000px) {
+  #home-about .sec-text, #home-projects .sec-text { grid-column: 1 / span 5; }
+  #home-about > .world, #home-projects > .world { grid-column: 7 / -1; }
+  #home-about > .world { top: max(78px, calc(50svh - 22vw)); }
+  #home .q1 { grid-column: 1 / span 6; }
+  #home .q2 { grid-column: 7 / -1; }
 }
-@media (max-aspect-ratio: 1/1) {
-  #home .hero::after { width: min(92vw, 49svh); top: 22%; right: 50%; transform: translateX(50%); }
-}
-@media (prefers-reduced-motion: reduce) {
-  #home .hero::after { transition: none; }
+@media (max-width: 999.98px) and (min-height: 521px) {
+  #home .name { font-size: calc(86vw / var(--name-w, 2.6)); }
+  #home .hero { padding-bottom: 26svh; }
+  .dawn::before { top: 70%; }
+  .dawn::after { top: calc(70% + .65vw); }
+  #home .sec > .world { justify-self: center; }
+  #home-projects .sec-text { text-align: center; }
+  #home-projects .acts { justify-content: center; }
+  #home .acts .btn { flex: none; }
+  #home .q .world { width: min(68vw, 28svh); }
+  #home .beyond { gap: 4svh; }
 }
 @media (max-height: 520px) {
-  #home .hero::after { width: min(25vw, 37svh); top: 15%; right: 2vw; transform: none; }
+  #home .hero { padding-block: 60px 23svh; }
+  #home .q .world { width: min(34vw, 47svh); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dawn, #home .q-sign::before, #home .q-sign::after { transition: none; }
+}
+/* 只處理兩個入口的落地頁，保留故事內頁的原有設計。 */
+[data-at="#/amphoreus"] { --trace: #ffda9a; }
+[data-at="#/unknown"] { --trace: #b9d9ff; }
+:is([data-at="#/amphoreus"], [data-at="#/unknown"]) .panel.is-open .entry h1 {
+  font-family: var(--serif); letter-spacing: .08em; color: var(--trace); font-weight: 500;
+  padding-bottom: 18px;
+  background: linear-gradient(to right, var(--trace), transparent 72%) left bottom / 100% 1px no-repeat;
+}
+:is([data-at="#/amphoreus"], [data-at="#/unknown"]) .entry .part h2 {
+  color: var(--trace); font-size: 1rem; letter-spacing: .08em; margin-bottom: 8px;
+}
+:is([data-at="#/amphoreus"], [data-at="#/unknown"]) .entry p { line-height: 1.85; text-shadow: 0 1px 4px #000; }
+[data-at="#/amphoreus"] #dive { color: var(--trace); text-shadow: 0 1px 8px black; }
+[data-at="#/unknown"] :is(.entry, #ask) .open { color: #041021; background: var(--trace); }
+[data-at="#/unknown"] #ask-text { color: var(--trace); font-family: var(--serif); }
+
+/* 翁法羅斯內頁：沿用地圖的金色刻線與泰坦各自的代表色。 */
+#atlas { --parchment: #ffebc8; --ink: #090b22; }
+#atlas .spot span, #atlas .hour span {
+  text-shadow: 0 1px 3px var(--ink), 0 0 7px var(--ink), 0 0 15px #050721;
+}
+#atlas .spot b, #atlas .stop h2, #atlas .here h1 { font-family: var(--serif); color: var(--parchment); }
+#atlas .spot small { color: #e0e3fa; }
+#atlas .spot:is(:hover,:focus-visible) b { color: #fff; text-shadow: 0 0 8px #efb547, 0 2px 4px var(--ink); }
+#atlas .ways {
+  background: linear-gradient(to right, transparent, #080c24ed 26% 74%, transparent);
+  gap: 0 clamp(12px, 2.5vw, 34px);
+}
+#atlas .ways::before, #atlas .moves::before {
+  content: ""; position: absolute; inset: 0 0 auto; height: 1px;
+  background: linear-gradient(90deg, transparent, #ecc8898c 44%, #fff1c4, #ecc8898c 56%, transparent);
+}
+#atlas .ways button { color: #e0e6ff; min-height: 44px; }
+#atlas .ways :is(.to-book,button:hover,button:focus-visible) { color: var(--gold); }
+#atlas .moves { position: relative; padding-top: 4px; }
+#atlas .moves::before { background: linear-gradient(to right, #f1cd91aa, transparent); }
+#atlas .stop b, #atlas .here .region { color: var(--gold); }
+#atlas .stop h2, #atlas .here h1 { text-shadow: 0 3px 9px #070722; }
+#atlas .tale p, #atlas .stop p { text-shadow: 0 1px 5px #000; }
+#atlas .track [aria-current] i { box-shadow: 0 0 9px #ffc880; }
+#atlas .keys button:not(.whole) { border: 1px solid #edd3a45c; border-radius: 50%; background: #090b2280; }
+#atlas .keys button:is(:focus-visible,:hover) { border-color: var(--gold); color: var(--gold); }
+.panel[data-key^="amphoreus/inside/"] .entry h1 {
+  color: #ffe6b6; font-family: var(--serif); font-weight: 500;
+  padding-bottom: 14px; text-shadow: 0 1px 6px #05071e;
+  background: linear-gradient(to right,#fbd59c,transparent 78%) left bottom / 100% 1px no-repeat;
+}
+.panel[data-key^="amphoreus/inside/"] .lead { line-height: 1.8; text-shadow: 0 2px 6px #030519; }
+.titans section { border-color: #efe0bf36; align-items: center; }
+.titans li { min-width: 0; }
+.titans button { padding: 4px 6px; overflow-wrap: anywhere; }
+.titans button:is(:hover,:focus-visible,[aria-pressed="true"]) {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--hue) 17%, transparent), transparent);
+  box-shadow: inset 2px 0 var(--hue);
+}
+.titans button[aria-pressed="true"] { font-weight: 600; }
+.titans button:focus-visible { outline-offset: -2px; }
+.panel[data-key$="/journey"] .spoiler {
+  border-block: 1px solid #f8db9b61; background: linear-gradient(90deg,#eaba6612,transparent);
+  padding-inline: 12px;
+}
+.spoiler summary { color: #ffdfae; }
+.spoiler summary:focus-visible { outline-offset: -2px; }
+.spoiler[open] .part h2 { font-family: var(--serif); color: #ffdfae; }
+@media (max-width: 520px) {
+  .titans ul { gap: 0 4px; }
+  .titans button { padding-inline: 4px; }
+  #atlas .ways { padding-inline: 10px; background: linear-gradient(transparent,#070920de 25%); }
+}
+
+/* 暗星在播放前還沒有切換網址，提示和跳過按鈕直接依照顯示狀態上色。 */
+#ask {
+  --ice: #cce6ff; padding: 22px 16px 18px; isolation: isolate;
+  max-height: calc(100dvh - 2 * var(--bar)); overflow: auto;
+  background: radial-gradient(ellipse at 50% 0, #163656a6, transparent 76%), #030a14e8;
+  border-block: 1px solid #abdbff78; box-shadow: 0 14px 54px #0008;
+}
+#ask::before { inset: 0; pointer-events: none; background: linear-gradient(90deg,transparent,#acdfff,transparent) top center / 60% 1px no-repeat; }
+#ask #ask-text { color: var(--ice); font-family: var(--serif); letter-spacing: .08em; }
+#ask #ask-warn { color: #dde6f0; line-height: 1.65; }
+#ask .open, #ask .is-later {
+  min-height: 46px; min-width: 108px; justify-content: center; border-radius: 24px; border: 1px solid #bddbfa96;
+}
+#ask .open { background: var(--ice); color: #06101c; }
+#ask .is-later { color: #f3f7fc; }
+#ask .open:hover, #ask .is-later:hover { background: white; color: #07121f; box-shadow: 0 0 24px #86b7e355; }
+#skip { border: 1px solid #c7e4ff91; border-radius: 24px; color: #e1efff; background: #040916b8; }
+#skip:hover, #skip:focus-visible { background: #152b46; border-color: #fff; }
+[data-at="#/unknown"] .entry .part { border-inline-start: 1px solid #9bcffb59; padding-inline-start: 16px; }
+[data-at="#/unknown"] .entry .part h2 { position: relative; }
+[data-at="#/unknown"] .entry .part h2::before {
+  content: ""; position: absolute; width: 6px; height: 6px; top: .65em; left: -19.5px;
+  transform: rotate(45deg); background: var(--trace); box-shadow: 0 0 9px #8ac1f7;
+}
+[data-at="#/unknown"] .entry .again { border: 1px solid #b0d4f975; border-radius: 30px; padding-inline: 20px; color: var(--trace); }
+[data-at^="#/amphoreus/inside/"] .bar::before {
+  background: linear-gradient(#050825cd, transparent);
+}
+[data-at^="#/amphoreus/inside/"] #dive {
+  color: #ffebc8; text-shadow: 0 1px 5px #000, 0 0 10px #04051b;
+  background: radial-gradient(ellipse, #060a23b5, transparent 72%);
+}
+@media (max-width: 760px) {
+  .panel[data-key$="/titans"] .entry h1 { font-size: 28px; padding-bottom: 9px; }
+  .panel[data-key$="/titans"] .lead { font-size: 16px; margin-top: 12px; line-height: 1.6; }
+  .panel[data-key$="/titans"] .note { margin-top: 10px; }
+  .entry .titans { margin-top: 14px; }
+  .titans section { padding-block: 3px; grid-template-columns: 3.4em minmax(0,1fr); }
+  .titans button { min-height: 44px; font-size: 15px; padding-block: 2px; }
+  :lang(en) .titans section { grid-template-columns: 1fr; }
+}
+
+/* 翁法羅斯的三個時刻。字色跟著星圖變化，位置仍由三維投影決定。 */
+#atlas { --spark: #ffdc93; --shade: #25132c; }
+#atlas[data-hour="moon"] { --spark: #acdfff; --parchment: #f0f6ff; --shade: #0a1231; }
+#atlas[data-hour="loop"] { --spark: #ffbee8; --parchment: #fff0ff; --shade: #200e35; }
+#atlas .spot span, #atlas .hour span {
+  isolation: isolate; text-shadow: 0 1px 2px #050716, 0 0 6px #050716, 0 0 10px #050716;
+}
+#atlas :is(.spot,.hour) span::before {
+  content: ""; position: absolute; inset: -4px -12px; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse, #060918e0 9%, transparent 72%);
+}
+#atlas .hour[aria-pressed="true"] span { color: var(--spark); }
+#atlas .hour[aria-pressed="true"] span::after, #atlas .ways::after {
+  box-sizing: content-box; content: ""; position: absolute; left: 50%; top: 50%; width: 100%; height: 6px;
+  border-inline: 5px solid currentColor; padding-inline: 10px; transform: translate(-50%,-50%);
+  clip-path: polygon(0 50%, 3px 0, calc(100% - 3px) 0, 100% 50%, calc(100% - 3px) 100%, 3px 100%);
+  filter: drop-shadow(0 0 4px currentColor); pointer-events: none;
+}
+#atlas .ways::after { top: 0; width: 7px; height: 7px; padding: 0; border: 0; color: var(--spark); background: currentColor; clip-path: none; transform: translate(-50%,-50%) rotate(45deg); }
+#atlas .spot:is(:focus-visible,.is-picked)::after {
+  content: ""; position: absolute; inset: -3px; border: 1px solid var(--spark); border-radius: 50%;
+  box-shadow: 0 0 10px var(--spark), inset 0 0 16px var(--spark);
+}
+#atlas .spot small, #atlas .ways .to-book { color: var(--spark); }
+#atlas .spot small { font-weight: 450; }
+#atlas .spot[data-side="0"] span { line-height: 1.32; }
+#atlas .is-picked b { color: white; }
+#atlas.is-tall:lang(en) .spot span { max-width: 27vw; font-size: .75rem; }
+#atlas.is-tall:lang(en) .spot b { font-size: clamp(.68rem, 3vw, .9rem); }
+#atlas.is-tall:lang(en) .hour span { font-size: .72rem; letter-spacing: 0; }
+@media (max-width: 355px), (max-height: 710px) {
+  #atlas.is-tall .spot small { display: none; }
+  #atlas.is-tall .spot b { font-size: .74rem; }
+}
+@media (min-aspect-ratio: 82/100) and (max-width: 1050px), (max-height: 610px) {
+  #atlas:not(.is-tall) .spot small { display: none; }
+  #atlas:not(.is-tall) .spot b { font-size: clamp(.69rem, min(1.6vw, 2.4vh), .94rem); letter-spacing: .01em; }
+  #atlas:not(.is-tall):lang(en) .spot span { max-width: 13vw; }
+}
+
+/* 城市的人物入口沿用書中的剪影，翻到內頁才顯色。 */
+#atlas .heirs { gap: 8px 22px; padding-block: 4px; }
+#atlas .miniature { position: relative; flex: none; }
+#atlas .miniature img { display: block; border-radius: 2px; box-shadow: 0 1px 7px #03061c99; }
+#atlas .miniature .emblem {
+  position: absolute; right: -7px; bottom: -1px; width: 21px; height: 21px;
+  padding: 2px; border-radius: 50%; border: 1px solid currentColor; background: var(--shade); color: var(--spark);
+}
+#atlas .to-page { gap: 14px; }
+#atlas .to-page:is(:hover,:focus-visible) img { box-shadow: 0 0 9px var(--spark); }
+#atlas .to-hour { color: var(--spark); }
+#atlas .enter::after { border-color: var(--spark); background: radial-gradient(circle, var(--shade) 54%, var(--spark) 56%, var(--shade) 58%); }
+#atlas .enter::before { border-color: var(--spark); }
+#atlas .track [aria-current] i { background: var(--spark); }
+@media (max-width: 760px) {
+  #atlas .heirs { column-gap: 14px; }
+  #atlas .miniature img { width: 28px; height: 49px; }
+  #atlas .to-page { font-size: 1rem; }
+}
+
+/* 如我所書 */
+.book { background: radial-gradient(ellipse at 50% 30%, #27344eeb, #070b1df7 71%); }
+.book .art, .book .front { position: relative; isolation: isolate; overflow: hidden; }
+.book .seal { position: absolute; pointer-events: none; width: 96%; left: 50%; top: 48%; transform: translate(-50%,-50%); color: var(--ink); opacity: .32; z-index: -1; }
+.book .front > .emblem { width: 61%; top: 48%; }
+.book .front { text-shadow: 0 0 3px #fff9e6, 0 0 7px #fff9e6; }
+.book .banner { width: 84%; }
+.book .dedication { text-wrap: balance; }
+.book .front .credits { background: radial-gradient(ellipse, #f8f1e0 8%, #f8f1e0ad 58%, transparent 78%); }
+.book .front .seal { opacity: .22; }
+.book .art .seal { width: 111%; top: 46%; opacity: .44; }
+.book .layers, .book .plate-art { box-shadow: 0 4px 11px #4d291439; border-radius: 4px; }
+.book .front::before, .book .leaflet::before {
+  content: ""; position: absolute; inset: 9px; pointer-events: none; border: 1px solid #aa7e395a;
+  outline: 1px solid #ab874333; outline-offset: 3px; border-radius: 16px 2px;
+}
+.book .leaflet { position: relative; }
+.book .facts { position: relative; }
+.book .facts::after {
+  content: ""; position: absolute; width: 8px; height: 8px; bottom: -5px; left: 50%; transform: translateX(-50%) rotate(45deg);
+  background: var(--ink); outline: 1px solid var(--ink); outline-offset: 2px;
+}
+.book .tabs [aria-current="true"] { background: linear-gradient(transparent, #e1b76029); }
+.book .tabs button { color: #c0b296; }
+.book .tabs [aria-current="true"] .emblem { filter: drop-shadow(0 0 5px #ffd58b88); }
+.book .tabs [aria-current="true"], .book .tabs button:hover { color: var(--gold); }
+.book .plates .is-seen { color: #753b16; }
+@media (max-aspect-ratio: 1/1) {
+  .book .front { padding: 28px 9% 26px; }
+  .book .front .credits { margin-top: 6px; padding-top: 10px; }
+  .book .art .seal { width: min(109%, 51dvh); }
+  .book .leaflet { padding-top: 22px; }
+  .book .plates { padding: 12px 18px 30px; }
+  .book .plates button { overflow-wrap: anywhere; }
+}
+.panel[data-key$="/journey"] .spoiler[open] .part {
+  position: relative; margin-left: 6px; padding: 0 0 22px 22px; margin-block: 0;
+  border-left: 1px solid #d5b17880;
+}
+.panel[data-key$="/journey"] .spoiler[open] .part::before {
+  content: ""; position: absolute; width: 8px; height: 8px; top: .55em; left: -4.5px;
+  transform: rotate(45deg); background: #ffd991; outline: 1px solid #d5b1789e; outline-offset: 3px; box-shadow: 0 0 12px #f6bf79;
+}
+.panel[data-key$="/journey"] .spoiler[open] .part h2 { font-size: 1.15rem; margin-bottom: 6px; }
+@media (max-height: 520px) and (orientation: landscape) {
+  /* 橫拿手機時，左上角的兩個英文地名會排到同一行。 */
+  #atlas:lang(en) .spot[data-spot="eye"] span { translate: 0 18px; }
+  #atlas:lang(en) .spot[data-spot="aedes"] span { translate: 0 -4px; }
+  #atlas:lang(en) .spot[data-spot="styxia"] span { translate: 0 -6px; }
+  #atlas .hour span { font-size: .72rem; }
 }

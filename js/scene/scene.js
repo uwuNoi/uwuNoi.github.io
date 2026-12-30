@@ -27,7 +27,7 @@ const TINT = { about: [0.5, 0.72, 1], projects: [1, 0.82, 0.58], contact: [1, 0.
 const TIERS = {
   high: { stars: 150000, bake: 3072, sky: 4096, pixels: 3.4e6, galaxies: 300, dust: 5000, atlas: 2048, msaa: 4, rocks: 7000, swarm: 1200, bg: 1300, shards: 27, ring: 1, maps: '4k', train: { sparks: 900, detail: 1 } },
   phone: { stars: 48000, bake: 1536, sky: 2048, pixels: 1.25e6, galaxies: 170, dust: 2200, atlas: 1024, msaa: 4, rocks: 2600, swarm: 600, bg: 600, shards: 18, ring: 0.6, maps: '2k', train: { sparks: 420, detail: 0.55 } },
-  low: { stars: 6000, bake: 256, sky: 256, pixels: 6e4, galaxies: 150, dust: 800, atlas: 256, msaa: 0, rocks: 400, swarm: 500, bg: 400, shards: 5, ring: 0.2, maps: '2k', train: { sparks: 60, detail: 0.3 } },
+  low: { stars: 6000, bake: 256, sky: 256, pixels: 1.92e5, galaxies: 150, dust: 800, atlas: 256, msaa: 0, rocks: 400, swarm: 500, bg: 400, shards: 5, ring: 0.2, maps: '2k', train: { sparks: 60, detail: 0.3 } },
 };
 const SUN = [1, 0.92, 0.78];
 const mix = (a, b, t) => a + (b - a) * t;
@@ -77,20 +77,25 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
     mapped = await build([() => { universe = createUniverse(renderer, tier); universe.pick(picked); universe.group.visible = false; }, () => { galaxy = createGalaxy(renderer, { count: tier.stars, bake: tier.bake }); galaxy.group.visible = false; scene.add(universe.group, galaxy.group); }], () => [universe.group, galaxy.group]);
   })());
 
-  let w = 1, h = 1, budget = 1, crisp = 1, paper = false, px = 1, fit = { galaxy: 1, system: 1, place: 1, boost: 1, close: 2.3, ring: 4, unit: 0.016 }, panel = [0, 0], low = 0;
+  let w = 1, h = 1, budget = 1, crisp = 1, paper = false, approaching = false, px = 1, fit = { galaxy: 1, system: 1, place: 1, boost: 1, close: 2.3, ring: 4, unit: 0.016 }, panel = [0, 0], low = 0;
+  // 城市細線需要比遠景更多像素，裝置吃力時仍可逐步降低。
+  const chartPixels = Math.max(tier.pixels, 640000);
   function resize() {
     w = canvas.clientWidth || innerWidth; h = canvas.clientHeight || innerHeight;
-    const ratio = Math.min(2, devicePixelRatio || 1, Math.sqrt((tier.pixels * (paper ? Math.max(budget, crisp) : budget)) / (w * h)));
+    const pixels = Math.max(tier.pixels * budget, paper ? chartPixels * crisp : approaching ? 360000 * budget : 0);
+    const ratio = Math.min(2, devicePixelRatio || 1, Math.sqrt(pixels / (w * h)));
     const rw = Math.max(2, Math.round(w * ratio)), rh = Math.max(2, Math.round(h * ratio));
     setTargets(rw, rh);
     const halfW = HALF_H * camera.aspect, narrow = w <= 760, reach = (systems.projects?.reach ?? 2.4) + 1;
     fit.unit = (2 * HALF_H) / h;
     fit.galaxy = clamp(halfW / 7.4, 0.62, 1.12);
     fit.place = Math.min(1, (halfW * 0.74) / 4.9);
-    fit.system = Math.min(1.55, (halfW * 0.8) / reach, (HALF_H * 1.9) / reach);
-    if (narrow) fit.system = Math.min(1.55, (halfW * 0.8) / (reach - 1.5));
-    fit.boost = (narrow ? 1.22 : 1) / clamp(fit.system, 0.5, 1);
     const side = narrow ? 0 : Math.min(460, w * 0.36) + clamp(w * 0.04, 20, 72);
+    const solo = projects.length === 1;
+    // 星球和作品清單各有自己的範圍，直式畫面把半個螢幕留給清單。
+    const room = Math.min((w - side) * 0.43, (narrow ? 0.22 : 0.39) * h);
+    fit.system = Math.min(solo ? 1.92 : 1.65, room * fit.unit / (solo ? 2.15 : reach - 1));
+    fit.boost = solo ? 1.51 : clamp(1 / fit.system, 1, 1.2);
     panel = narrow ? [0, h * 0.25] : [side / 2, 0]; low = narrow ? h * 0.235 : 0;
     fit.close = narrow ? Math.min(1.5, halfW * 0.5) : Math.min(2.75, ((w - side) / h) * HALF_H * 0.4);
     fit.ring = narrow ? Math.min(halfW * 0.86, HALF_H * 0.48) : Math.min(HALF_H * (h < 480 ? 0.78 : 0.94), ((w - side) / h) * HALF_H * 0.86);
@@ -117,7 +122,7 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
       await nextFrame(); if (off.signal.aborted) return made.dispose();
       made.update({ time: 0, dt: 0, px: 1, depth: 1, t, tall: false }); renderer.setRenderTarget(small); renderer.render(made.group, camera); renderer.setRenderTarget(null);
     }
-    small.dispose(); systems.unknown = made; made.group.visible = false; scene.add(made.group);
+    small.dispose(); if (focus[0] === 'unknown') made.wake(); systems.unknown = made; made.group.visible = false; scene.add(made.group);
   })().catch((e) => { console.warn('彩蛋準備失敗', e); show.t = END; show.seen = gone = true; }));
   let shut = false, hold = false;
   let atlas = null, mapping = null, drafting = null, gazing = false, foot = 0;
@@ -184,7 +189,7 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
   }
   function head(to) {
     const was = trip.to; trip.turn(to);
-    if (to && kindRides() && !trip.train) { const at = view.stance(trip.world, 0, time); trip.train = true; rider = trip.world; train.launch(at.x - w / 2, 1.45); }
+    if (to && kindRides() && !trip.train) { const at = view.stance(trip.world, 0, time); trip.train = true; rider = trip.world; train.launch(at.x - w / 2, 1.22); }
     if (!to) { if (train.flying) train.hurry(); if (was) tellPlay(false); }
   }
   const kindRides = () => trip.world === INSIDE[0] && trip.s < 0.05 && !wide;
@@ -356,7 +361,7 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
   // ---- 飛行中：原本的 draw() 照「已經在那個地方」畫，只把鏡頭、世界的大小和位置換成路上的樣子（trip.pose），後面墊上首頁的星空
   let lit = null, risen = null;
   let rising = null;
-  const sunward = new THREE.Vector3(), night0 = new THREE.Vector3(-0.72, 0.6, -0.3).normalize(), dusk = new THREE.Vector3(1, 0.9, 0.76), dawn = new THREE.Vector3(0.4, 0.55, 0.78), rolled = new THREE.Quaternion(), axisZ = new THREE.Vector3(0, 0, 1);
+  const sunward = new THREE.Vector3(), night0 = new THREE.Vector3(-0.72, 0.6, -0.3).normalize(), dusk = new THREE.Vector3(0.38, 0.65, 1), dawn = new THREE.Vector3(0.4, 0.55, 0.78), rolled = new THREE.Quaternion(), axisZ = new THREE.Vector3(0, 0, 1);
   function restore() {
     view?.still(); if (risen) { risen.stones.material = risen.was; risen = null; }
     if (lit) lit.band.material = lit.was;
@@ -414,14 +419,21 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
       atlas.draw(output, { dt, w, h, foot, clock: time, yaw: spin.yaw + look.x * 0.06, pitch: -spin.pitch * 0.8 - look.y * 0.03, flash: 1.7 * (Math.exp(-(((depth - 1.5) / 0.13) ** 2)) + Math.exp(-(((depth - 2.32) / 0.11) ** 2))) }); marks = {}; black.visible = false; onFrame(where, { depth, section, moving, fit }); foot = onSpots(atlas.labels(w, h)) ?? 0; return;
     }
     if (paper) { paper = false; count = slow = 0; resize(); }
-    const shift = (inProjects ? e2 : e1) * (1 - smooth(0, 0.5, portal)) * (isUnknown ? smooth(8.3, END, t) : isRing ? 1 - smooth(1, 1.4, depth) : 1);
+    const shift = (inProjects && wide ? e2 : e1) * (1 - smooth(0, 0.5, portal)) * (isUnknown ? smooth(8.3, END, t) : isRing ? 1 - smooth(1, 1.4, depth) : 1);
     const down = low && !wide && !isUnknown && !isRing && (!inProjects || projects.find((p) => p.id === focus[1])?.status === 'building') ? low : panel[1] * (isRing ? 1.07 : 1);
+    const catalog = inProjects && !wide;
+    const solo = catalog && projects.length === 1, mobile = w <= 760;
+    const indexX = panel[0] + (solo ? Math.min(w * (mobile ? 0.26 : 0.15), h * 0.25) : 0);
+    const indexY = mobile ? h * (solo ? 0.285 : 0.215) : solo ? h * 0.23 : 0;
+    const offsetX = catalog ? mix(indexX, mobile ? 0 : -w * 0.416, e2) : panel[0];
+    const offsetY = catalog ? mix(indexY, mobile ? 0 : -h * 0.425, e2) : down;
     const rise = low * 0.3 * smooth(0.3, 0.9, -depth);
-    if (shift > 1e-4 && section) camera.setViewOffset(w, h, panel[0] * shift, down * shift, w, h); else if (rise > 0) camera.setViewOffset(w, h, 0, rise, w, h); else camera.clearViewOffset();
+    if (shift > 1e-4 && section) camera.setViewOffset(w, h, offsetX * shift, offsetY * shift, w, h); else if (rise > 0) camera.setViewOffset(w, h, 0, rise, w, h); else camera.clearViewOffset();
 
     const tall = w < h, pitch0 = tall ? 0.98 : 0.6;
-    const base = mix(mix(mix(0.42, pitch0, smooth(-1, 0, depth)), inProjects ? (tall ? 0.66 : 0.4) : 0.1, e1), inProjects ? 0.13 : 0.1, e2) + look.y * 0.045;
-    const pitch = clamp(base + spin.pitch, mix(0.14, -1.2, e1), 1.45);
+    const base = mix(mix(mix(0.42, pitch0, smooth(-1, 0, depth)), inProjects ? (projects.length > 5 ? 1.17 : solo ? 0.98 : 0.83) : 0.1, e1), inProjects ? 0.13 : 0.1, e2) + look.y * 0.045;
+    const minPitch = catalog ? mix(0.14, projects.length > 5 ? 1.02 : 0.34, e1 - e2) : mix(0.14, -1.2, e1);
+    const pitch = clamp(base + spin.pitch, minPitch, 1.45);
     spin.pitch = pitch - base;
     const yaw = spin.yaw + look.x * 0.075 + (reduced ? 0 : Math.sin(time * 0.06) * 0.045);
     camera.position.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(DIST);
@@ -433,7 +445,7 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
     const touch = !tr && isRing && depth > 0.9 && (spin.held || (look.nx !== undefined && Math.hypot((look.nx * w) / 2 + panel[0] * shift, (look.ny * h) / 2 - down * shift) < (1.3 * sysFit * h) / (2 * HALF_H)));
     const start = tr && view.stance(section, dt, time), ts = tr ? tr.s : 1, boost = start ? mix(start.boost, fit.boost, ts) : fit.boost;
     if (start) view.live(section, dt, 1 - smooth(0, 0.9, ts), time);
-    const fx = system?.update({ time: time + (view?.ahead(section) ?? 0), dt, px, spin: start ? view.spin(section, 1 - ts) : 1, depth: !start ? depth : isRing ? 0.3 + 0.7 * tr.lit : mix(start.depth, depth, ts), boost, t, tall, rest: reduced || wide, touch, at: start && isRing ? tr.at : undefined });
+    const fx = system?.update({ time: time + (view?.ahead(section) ?? 0), dt, px, hovered, showcase: solo ? (e1 - e2) * ts : 0, spin: start ? view.spin(section, 1 - ts) : 1, depth: !start ? depth : isRing ? 0.3 + 0.7 * tr.lit : mix(start.depth, depth, ts), boost, t, tall, rest: reduced || wide, touch, at: start && isRing ? tr.at : undefined });
     if (start) view.breathe(section, 1 - ts, time);
     black.visible = dark > 0; black.material.uniforms.a.value = dark; if (isUnknown) system?.doom.update({ ...hush, time, w, h, look });
     if (isHome && depth > 0.02 && !preparing) system?.wake();
@@ -443,7 +455,7 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
     const star = (s) => (tall ? TALL : PLACES)[s].map((c) => c * (s === 'about' ? fit.galaxy : fit.place));
     const world = worldTransform({
       depth, star: section ? star(section) : [0, 0, 0], planet: goal ? goal.pos.map((c) => c * sysFit) : [0, 0, 0],
-      k0: K0, k1: K1, k2: goal ? fit.close / (goal.radius * fit.boost * sysFit) : inProjects ? 1 : K_DIVE, k3: K_PLANET,
+      k0: K0, k1: K1, k2: goal ? (catalog && !mobile ? 0.73 : fit.close) / (goal.radius * fit.boost * sysFit) : inProjects ? 1 : K_DIVE, k3: K_PLANET,
     });
     const veil = section ? smooth(EXIT[section] - (isRing ? 0.1 : isHome ? 0.14 : 0.26), (isHome ? Math.min(EXIT.about, Math.log(DIST / fit.close) / Math.log(K_DIVE)) : EXIT[section]) - 0.01, portal) : 0;
     const light = gain * (gate ? 1 : 0.15 + 0.85 * smooth(0, 1, born));
@@ -451,11 +463,11 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
     // size 是這個世界的大小，spot 是它的中心；平常照原本的走法，飛行時照路上的樣子
     let size = world.system.scale * sysFit, spot = world.system.pos, path = null;
     if (start) {
-      path = steerCamera({ yaw, pitch, dist: DIST, k: tr.kind === 'dark' ? filling() : size, x: w / 2 - (tr.kind === 'dark' ? 0 : panel[0] * shift), y: h / 2 - (tr.kind === 'dark' ? 0 : down * shift) });
+      path = steerCamera({ yaw, pitch, dist: DIST, k: tr.kind === 'dark' ? filling() : size, x: w / 2 - (tr.kind === 'dark' ? 0 : offsetX * shift), y: h / 2 - (tr.kind === 'dark' ? 0 : offsetY * shift) });
       size = path.k; spot = goal ? goal.pos.map((c) => c * (start.k * (1 - ts) ** 2 - size)) : [0, 0, 0];
     }
     const come = tr ? tr.there : 1, dim = fx?.dim ?? 1;
-    sky.set(0.3 * smooth(0.55, 0.95, depth) * dim * come, mix(0.38, 1, e1) * smooth(-1, -0.3, depth) * dim * come, px);
+    sky.set((catalog ? 0.75 : 0.3) * smooth(0.55, 0.95, depth) * dim * come, mix(0.38, catalog ? 1.5 : 1, e1) * smooth(-1, -0.3, depth) * dim * come, px);
     if (mapped) { universe.update({ depth, scale: world.universe * (0.72 + 0.28 * smooth(0, 1, born)), px, time, gain: light, dt });
     galaxy.group.scale.setScalar(world.galaxy.scale * fit.galaxy);
     galaxy.group.position.set(...world.galaxy.pos);
@@ -511,7 +523,7 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
     if (path) { dress(path, size); tr.stars(spot, path.back, px); }
     if (train.flying || train.group.visible) {
       const m = seek.set(...(rider.includes('/') && goal ? goal.pos.map((c, j) => c * size + spot[j]) : spot));
-      train.update({ dt, time, target: m.applyMatrix4(camera.matrixWorldInverse), tint: TINT[rider.split('/')[0]], tall, aspect: w / h, px, quiet: !!tr && !tr.to });
+      train.update({ dt, time, target: m.applyMatrix4(camera.matrixWorldInverse), tint: TINT[rider.split('/')[0]], ring: rider.split('/')[0] === INSIDE[0], tall, aspect: w / h, px, quiet: !!tr && !tr.to });
     }
 
     if (tr) { tr.main = () => renderer.render(scene, camera); view.draw({ dt, time, px, trip: tr }); }
@@ -519,7 +531,7 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
     flush();
     const u = post.uniforms;
     warp += (clamp(Math.abs(vel) * 0.13 + (1 - born) * 0.25 - 0.012, 0, 0.32) * (reduced ? 0 : 1) - warp) * (1 - Math.exp(-dt * 12));
-    u.warp.value = warp * (1 - 0.86 * train.close); if (tr) u.warp.value = warp = 0; u.center.value.set(0.5 - (panel[0] * shift * ts) / w, 0.5 + ((section ? down * shift : rise) * ts) / h);
+    u.warp.value = warp * (1 - 0.86 * train.close); if (tr) u.warp.value = warp = 0; u.center.value.set(0.5 - (offsetX * shift * ts) / w, 0.5 + ((section ? offsetY * shift : rise) * ts) / h);
     u.iris.value = gate && born < 1 ? 0.02 + 1.7 * born ** 2.2 : 9; if (gate) u.rim.value.set(...gate); u.time.value = time; u.veil.value = tr ? 0 : veil; u.glow.value = mix(tr ? view.glow : 0, fx?.glow ?? 0.2, isRing && tr ? 1 - tr.night : come);
     u.flash.value = isRing && depth > 1.02 ? 1.7 * Math.exp(-(((depth - 1.5) / 0.13) ** 2)) : fx?.flash ?? 0; u.shock.value.set(...(fx?.shock ?? [0, 0]));
     // 那個地方的閃光還沒退完就走：讓它自己很快退完，不要一格切掉
@@ -560,11 +572,17 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
     const raw = (now - last) / 1000; last = now;
     const dt = clamp(raw, 0, 0.066);
     if (mode === 'fly') voyage(dt);
+    // 低畫質只在兩個入口的近景提高取樣，保留環上的刻紋和領地的分界。
+    const closeUp = mode !== 'home' && (focus[0] === INSIDE[0] && depth < 1.5 || focus[0] === 'unknown' && depth > .82);
+    if (closeUp !== approaching && !preparing) {
+      approaching = closeUp;
+      if (!paper && tier.pixels < 360000) resize();
+    }
     if (mode === 'home') drawHome(dt); else { if (mode === 'map') { advance(dt, performance.now()); if (mode === 'map') spare(dt); } draw(dt); }
     melt(dt);
     if (quality || gazing || raw > 0.4 || mode === 'fly' || still) return;
     slow = slow ? slow * 0.94 + raw * 0.06 : raw;
-    if (++count > 70 && slow > 0.0205 && (paper ? crisp > budget : budget > 0.2)) { if (paper) crisp *= 0.68; else budget *= 0.68; count = 0; slow = 0; resize(); }
+    if (++count > 70 && slow > 0.0205 && (paper ? chartPixels * crisp > tier.pixels * budget : budget > 0.2)) { if (paper) crisp *= 0.68; else budget *= 0.68; count = 0; slow = 0; resize(); }
   }
   const start = () => { if (running) return; running = true; last = performance.now(); count = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); };
 
@@ -605,7 +623,10 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
 
   return {
     goTo, jumpTo, zoomBy, begin, skip, replay, show,
-    warm: () => { if (sections.includes('unknown')) return warm(); },
+    warm: (textures = false) => {
+      if (!sections.includes('unknown')) return;
+      return textures ? warm().then(() => { if (!off.signal.aborted) systems.unknown?.wake(); }) : warm();
+    },
     ready: (path) => (path[0] === 'unknown' ? warm() : path[0] !== INSIDE[0] || path.length < 2 ? null : !told ? void openMap() : path.length > 2 ? gaze.ready(path[2]) : openMap()),
     setTitan(i) { gaze.pick(i); }, select(name) { atlas?.select(name); }, hint(name) { atlas?.hint(name); }, turn(on) { atlas?.turn(on); }, back() { const done = atMaps() && atlas.back(); if (done) strolled = performance.now(); return done; }, leave() { atlas?.leave(); }, get maps() { return atlas; }, fresh() { atlas?.fresh(); },
     update(nextSections, nextProjects) {

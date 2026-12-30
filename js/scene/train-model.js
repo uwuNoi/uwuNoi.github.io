@@ -151,6 +151,27 @@ export function buildCar(windows, last = false, detail = 1) {
     for (const z of [-0.62, -0.31, 0, 0.31, 0.62]) { b.put(box(0.014, 0.21, 0.235), steel, { at: [0.369, 0.57, z], twin: true }); b.put(box(0.014, 0.165, 0.19), pane, { at: [0.372, 0.57, z], twin: true }); }
     for (const z of [-0.84, 0.84]) b.put(box(0.014, 0.165, 0.055), pane, { at: [0.372, 0.57, z], twin: true });
   } else for (const z of [-0.62, 0, 0.62]) { b.put(box(0.014, 0.3, 0.42), steel, { at: [0.369, 0.55, z], twin: true }); b.put(pipe([[0, 0.1, -0.13], [0, 0.1, 0.13], [0, 0, 0.17], [0, -0.1, 0.13], [0, -0.1, -0.13], [0, 0, -0.17]], 0.006, 48, 5, true), gold, { at: [0.378, 0.55, z], twin: true }); }
+  // 小窗上緣的拱頂和鉚釘。左右兩面共用同一個幾何批次。
+  if (windows) {
+    for (const z of [-.62, -.31, 0, .31, .62]) {
+      b.put(box(.018, .016, .235), gold, { at: [.374, .467, z], twin: true });
+      b.put(box(.018, .016, .235), gold, { at: [.374, .672, z], twin: true });
+      const windowTop = outline([[-.105, 0], [-.078, .026], [0, .04], [.078, .026], [.105, 0]]);
+      b.put(cut(windowTop, .014).rotateY(HALF), bronze, { at: [.365, .672, z], twin: true });
+      b.put(new THREE.OctahedronGeometry(.027), gold, { at: [.385, .713, z], size: [.6, 1.4, .7], twin: true });
+    }
+  } else {
+    // 機車後第一節的嵌板，與領航車頭的銅飾相呼應。
+    for (const z of [-.62, 0, .62]) {
+      b.put(new THREE.OctahedronGeometry(.055), gold, { at: [.38, .55, z], size: [.32, 1.15, .78], twin: true });
+      b.put(new THREE.OctahedronGeometry(.026), silver, { at: [.396, .55, z], size: [.27, 1.34, .67], twin: true });
+      for (const sign of [-1, 1]) b.put(line([.381, .55, z+sign*.04], [.381, .57, z+sign*.12], .006), gold, { twin: true });
+    }
+  }
+  for (const z of [-.917, .917]) {
+    b.put(box(.025, .49, .024), bronze, { at: [.374, .55, z], twin: true });
+    b.put(new THREE.OctahedronGeometry(.046), gold, { at: [.384, .37, z], size: [.44, 1.34, .74], twin: true });
+  }
   for (const z of [z0 - 0.022, -z0 + 0.01]) b.put(cut(hull(0.7, 0.22, 0.75, 0.99), 0.012), black, { at: [0, 0, z] });
   if (last) {
     const z = z0 - 0.03, arch = (w, low, high) => { const s = new THREE.Shape(); s.moveTo(-w, low); s.lineTo(w, low); s.lineTo(w, high - w); s.absarc(0, high - w, w, 0, Math.PI, false); s.lineTo(-w, low); return s; };

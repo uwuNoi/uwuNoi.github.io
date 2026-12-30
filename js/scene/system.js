@@ -31,31 +31,36 @@ function createSun(tint) {
 }
 
 function orbit(r) {
-  return new THREE.Mesh(new THREE.RingGeometry(r - 0.03, r + 0.03, 256, 1), new THREE.ShaderMaterial({
+  return new THREE.Mesh(new THREE.RingGeometry(r - 0.14, r + 0.14, 256, 1), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { at: { value: 0 }, fade: { value: 1 }, R: { value: r } },
     vertexShader: 'varying vec2 q; void main(){ q = position.xy; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader: `varying vec2 q; uniform float at, fade, R; void main(){ float a = fract((atan(-q.y,q.x)-at)/6.28318); float w = length(q)-R, f = max(fwidth(length(q)), 1e-5);
-      float l = 1.-smoothstep(f*.45, f*1.3, abs(w)); gl_FragColor = vec4(vec3(.34,.5,1.)*l*(.07 + .95*pow(a, 5.))*fade, 1.); }`,
+      float l = 1.-smoothstep(0., f*1.15, abs(w)); gl_FragColor = vec4(mix(vec3(.21,.47,.87),vec3(1.,.72,.34),pow(a,4.))*l*(.15 + .95*pow(a, 5.))*fade, 1.); }`,
   }));
 }
 
 const release = (group) => group.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
 
 export function createSystem(section, projects, { rocks, tint }) {
-  const group = new THREE.Group(), many = projects.length > 0, size = many ? 0.6 : 1.7;
+  const group = new THREE.Group(), many = projects.length > 0, size = projects.length === 1 ? 0.325 : many ? 0.55 : 1.7;
   const sun = createSun(tint);
   sun.scale.setScalar(size);
   const core = new THREE.Mesh(new THREE.CircleGeometry(0.985, 64), new THREE.ShaderMaterial({ colorWrite: false, vertexShader: BILLBOARD.replace('c.xy +=', 'c.z -= .02; c.xy +='), fragmentShader: 'void main(){ gl_FragColor = vec4(0.); }' }));
   core.scale.setScalar(size); core.frustumCulled = false; core.renderOrder = -1;
   group.add(sun, core);
 
-  const orbits = [], planets = [], makePlanet = (p, i) => Object.assign(createPlanet(p, i), { radius: 0.31 + 0.06 * ((i * 7) % 3) / 2 });
+  const orbits = [], lanes = new Map(), planets = [], makePlanet = (p, i) => Object.assign(createPlanet(p, i), { radius: projects.length === 1 ? 0.56 : 0.31 + 0.06 * ((i * 7) % 3) / 2 });
   projects.forEach((p, i) => {
-    const line = orbit(orbitRadius(i, projects.length));
-    line.rotation.x = -Math.PI / 2;
+    const r = orbitRadius(i, projects.length), lane = r.toFixed(3);
+    if (!lanes.has(lane)) {
+      const line = orbit(r);
+      line.rotation.x = -Math.PI / 2;
+      lanes.set(lane, { line, first: i });
+      group.add(line);
+    }
     const planet = makePlanet(p, i);
-    orbits.push(line); planets.push(planet);
-    group.add(line, planet.group);
+    orbits.push(lanes.get(lane)); planets.push(planet);
+    group.add(planet.group);
   });
   const outer = many ? orbitRadius(projects.length - 1, projects.length) : size;
 
@@ -79,19 +84,25 @@ export function createSystem(section, projects, { rocks, tint }) {
       return () => release(old.group);
     },
     dispose() { release(group); },
-    update({ time, px, depth, boost }) {
+    update({ time, px, depth, boost, hovered, showcase = 0 }) {
       const u = sun.material.uniforms, near = smooth(1, 2, depth);
       u.time.value = time; u.power.value = (1 - near * 0.5) * smooth(0.25, 0.7, depth);
       if (belt) { belt.rotation.y = -time * 0.01; belt.material.uniforms.uPx.value = px; belt.material.uniforms.uFade.value = 1 - near; belt.visible = near < 1; }
       planets.forEach((p, i) => {
         p.pos = planetPosition(i, projects.length, time * 0.012);
         p.group.position.set(...p.pos);
-        p.group.scale.setScalar(p.radius * boost);
+        // 行星獨照時讓膠捲向鏡頭展開，飛行過程與首頁、近景連續。
+        if (projects.length === 1 && projects[i].status !== 'building') p.group.rotation.set(0.3 - 0.98 * showcase, 0, -0.36 + 0.08 * showcase);
+        const active = hovered === 'projects/' + projects[i].id && depth <= 1.01;
+        p.group.scale.setScalar(p.radius * boost * (active ? 1.08 : 1));
         key.set(Math.max(-0.9, Math.min(0.9, -p.pos[0])), 0.42, 0.5).normalize();
-        p.light.value.copy(dir.set(...p.pos).normalize().negate().lerp(key, 0.25 + 0.75 * near)).normalize();
+        p.light.value.copy(dir.set(...p.pos).normalize().negate().lerp(key, (projects.length === 1 ? 0.73 : 0.25) * (1 - near) + near)).normalize();
         p.update(time, px);
-        orbits[i].material.uniforms.at.value = Math.atan2(p.pos[2], p.pos[0]);
-        orbits[i].material.uniforms.fade.value = 1 - near;
+        const { line, first } = orbits[i];
+        if (active || first === i) {
+          line.material.uniforms.at.value = Math.atan2(p.pos[2], p.pos[0]);
+          line.material.uniforms.fade.value = (active ? 1 : projects.length === 1 ? 0.18 : 0.54) * (1 - near);
+        }
       });
     },
     sync() {

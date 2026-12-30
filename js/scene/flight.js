@@ -4,7 +4,7 @@
 // s 是 0 的時候跟首頁一模一樣、是 1 的時候跟那個地方一模一樣，接起來不會跳。中途改變主意就從現在的位置和速度折返。
 import { createSwarm } from './galaxy.js';
 import { smooth } from './glsl.js';
-import { RING_END } from './amphoreus.js';
+import { RING_BURST, RING_END } from './amphoreus.js';
 import { clamp } from './zoom.js';
 
 const DEG = 180 / Math.PI, mix = (a, b, t) => a + (b - a) * t, S = Math.sin, PI = Math.PI;
@@ -90,8 +90,10 @@ export function createFlight(count) {
       const u = near.material.uniforms; u.uPx.value = px; u.uFade.value = 1.15 * smooth(0.01, 0.16, s) * (1 - smooth(this.kind === 'dark' ? 0.9 : 0.72, 0.99, s));
     },
 
-    // 環的碎片：首頁上是散開的，飛過去的路上一片片倒著飛回來拼成完整的環，到了就從頭播原本的那段動畫
-    get at() { const { s, clock: c } = this, burst = 4.1; return c >= burst ? mix(RING_END, c, smooth(0.1, 0.95, s)) : s < 0.78 ? mix(RING_END, burst + 0.01, 1 - (1 - smooth(0.06, 0.78, s)) ** 1.6) : mix(burst, c, smooth(0.78, 0.96, s)); },
+    // 首頁和抵達時都是完整的環。若途中離開碎裂中的環，讓它在回程合攏。
+    get at() {
+      return this.clock < RING_BURST ? this.clock : mix(RING_END, this.clock, smooth(0.1, 0.95, this.s));
+    },
   };
   return trip;
 }

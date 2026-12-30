@@ -27,12 +27,26 @@ export function createDoom() {
               float d = max(dot(N,l),0.), s = max(dot(N,normalize(l+vec3(0.,0.,1.))),0.);
               c += k*d*(metal*(.16*(.3+tone)+.9*(.2+tone)*pow(s,22.)) + gold*(vec3(.55,.34,.11)*(.3+.6*tone)+vec3(.8,.54,.24)*pow(s,24.)) + cloth*(vec3(.010,.034,.017)*(.3+1.5*tone)+vec3(.015,.035,.02)*pow(s,7.)));
             }
-            c *= pow(ao,1.7)*smoothstep(-1., -.3, q.y)*smoothstep(1., .62, abs(q.x))*.58; c = c*mix(vec3(1.), c/(c+.35)*1.7, .5);
+            // 用原圖的法線和材質分開處理斗篷的絨面、面甲反光和金扣。
+            float grazing = sq(1.-N.z), grain = noise(q*170.);
+            vec3 bounce = mix(cold,jade,smoothstep(-.38,.32,q.x));
+            c += bounce * edge * cloth * (.035+.09*tone+.5*grazing) * (.72+.55*grain);
+            c += edge * metal * (bounce*(.014+.17*grazing) + cold*.055*tone*umb);
+            c += on * gold * vec3(.46,.24,.06) * (.21+grazing);
+            c *= pow(ao,1.7)*smoothstep(-1., -.3, q.y)*smoothstep(1., .62, abs(q.x))*.64; c = c*mix(vec3(1.), c/(c+.35)*1.7, .5);
           }
           slit = mix(slit, tile(uv, vec2(0.,1.))*1.6, step(ao, .06)*step(far, .2)); if (ao > .06) slit = 0.;
         }
         c += vec3(.06,1.,.36)*eyes*(slit*3.6 + exp(-far*far*420.)*.10 + exp(-far*11.)*.045);
-        if (face > 0.) { vec2 a = p*vec2(res.x/res.y,1.); float m = fbm(vec3(a*1.3+vec2(0.,-time*.03), time*.05)); c += vec3(.012,.075,.036)*face*m*m*exp(-dot(a,a)*.9)*smoothstep(1.2,-.6,p.y); }
+        if (face > 0.) {
+          vec2 a = p*vec2(res.x/res.y,1.);
+          float m = fbm(vec3(a*1.3+vec2(0.,-time*.03), time*.05));
+          c += vec3(.012,.075,.036)*face*m*m*exp(-dot(a,a)*.9)*(1.-smoothstep(-.6,1.2,p.y));
+          float fog = exp(-sq((length(q*vec2(1.,.72))-.78)*3.5));
+          float wisp = noise(vec2(a.x*13.+m*5.,a.y*2.8-time*.13));
+          c += mix(vec3(.01,.031,.07),vec3(.007,.11,.048),smoothstep(-.4,.38,q.x))
+            * face * fog * (.17+1.2*m*wisp) * (.35+.65*smoothstep(-.7,.42,q.y));
+        }
         gl_FragColor = vec4(c, 1.); }`,
   }));
   mesh.frustumCulled = false; mesh.renderOrder = 91; mesh.visible = false;

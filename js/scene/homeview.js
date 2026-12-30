@@ -7,13 +7,14 @@ import { NIGHT_GLIDE, NIGHT_VIEWS, createNight, glideView, nightView } from './n
 import { darkPlanet, darkRing, darkRocks } from './silhouette.js';
 import { createRocks } from './unknown.js';
 import { LOOK, createStardust, measureHeading } from './stardust.js';
+import { createDawn } from './dawn.js';
 import { clamp } from './zoom.js';
 
-const FOV = 45, DIST = 14, TAN = Math.tan((FOV / 2) * Math.PI / 180), RING_OPEN = 4.1;
+const FOV = 45, DIST = 14, TAN = Math.tan((FOV / 2) * Math.PI / 180);
 // 開場從這個方向開始：畫面正中央剛好是一顆亮星（桌機是牛郎星），載入時那一顆就是它，js/genesis.js 畫在同一個位置
 const GLIDE = { desk: NIGHT_GLIDE.desk, phone: { yaw: -12, pitch: 4.1, roll: 7, fov: 47 } };
 const DUST = { high: 52000, phone: 16000 };
-Object.assign(LOOK, { tone: 0.4, glow: 0.5 });                             // 首頁的光暈比較弱，名字自己要亮一點
+Object.assign(LOOK, { tone: 0.78, glow: 0.48 });                             // 首頁的光暈比較弱，名字自己要亮一點
 // 首頁上時間走得比較快，停著看兩三秒就看得出每個世界自己在動；飛進去的路上慢慢回到原本的速度
 const RATE = { about: 8, projects: 4, contact: 3.5 };
 const RING_TURN = 6.2832 / 64, GLINT = { every: 6.5, lasts: 2.6, sweep: 2.6 }, ROCKS = 2;   // 環轉一圈的秒數；一點光多久走過一次、走多久、走多遠；石頭的速度
@@ -24,6 +25,8 @@ const toward = (v, to, step) => (v < to ? Math.min(to, v + step) : Math.max(to, 
 export function createHomeView({ renderer, post, home, tier, reduced, systems, makeSystem, flush, nextFrame }) {
   const level = tier.pixels >= 3e6 ? 'high' : tier.pixels >= 5e5 ? 'phone' : 'low';
   const back = new THREE.Scene(), front = new THREE.Scene(), lens = new THREE.PerspectiveCamera(FOV, 1, 0.05, 1200);
+  const horizon = createDawn(renderer, tier, home.root);
+  back.add(horizon.mesh);
   const planet = darkPlanet(), rocks = darkRocks(createRocks(Math.round(40 + tier.rocks / 12), {}), planet.own), far = new THREE.Group(); far.add(planet, rocks);
   const off = new AbortController(), on = { signal: off.signal, passive: true };
   let w = 1, h = 1, rw = 1, rh = 1, night = null, dust = null, ringSkin = null, loaded = false, dead = false;
@@ -113,12 +116,12 @@ export function createHomeView({ renderer, post, home, tier, reduced, systems, m
   const near = (u) => Math.sin(Math.PI * clamp(u));
   const VIEW = {
     // 從白天那一面出發，越過晨昏線，繞到亮著燈的夜晚。太陽沒有動
-    about: (u) => { const s = mix(ramp(0.1, 0.8, u), smooth(0.1, 0.8, u), 0.4); return { yaw: 0.12 - 3.5 * s, pitch: 0.1 + 0.22 * s, dist: 15.6 - 2.4 * near(u), fill: 0.94, drift: 0.16 }; },
+    about: (u) => { const s = mix(ramp(0.1, 0.8, u), smooth(0.1, 0.8, u), 0.4); return { yaw: 0.12 - 2.45 * s, pitch: 0.1 + 0.22 * s, dist: 15.6 - 2.4 * near(u), fill: w < h ? 0.88 : 1.07, drift: 0.16 }; },
     // 軌道面從幾乎側看，抬到從上面看
-    projects: (u) => { const s = smooth(0.1, 0.92, u); return { yaw: 0.5 - 1.1 * u, pitch: 0.07 + 1.08 * s, dist: 15.5 - 3 * near(u), fill: w < h ? 1.02 : 1.3, drift: 0.12 }; },
+    projects: (u) => { const s = smooth(0.1, 0.92, u); return { yaw: 0.5 - 1.1 * u, pitch: 0.07 + 1.08 * s, dist: 15.5 - 3 * near(u), fill: w < h ? 0.94 : 1.15, drift: 0.12 }; },
     // 從星球旁邊飛過去：靠近時變大變亮，然後落在後面
     contact: (u) => ({ yaw: 0.2 - 0.6 * u, pitch: 0.05, dist: 23 - 11 * near(u) ** 1.4, fill: 0.86, drift: 0.34, slide: 0.1 }),
-    amphoreus: (u) => ({ yaw: 0.75 - 1.1 * u, pitch: 0.34 - 0.5 * u, dist: 15 - 1.6 * near(u), fill: w < h ? 1.15 : 1.28, drift: 0.05 }),
+    amphoreus: (u) => ({ yaw: 0.75 - 1.1 * u, pitch: 0.52 - 0.46 * u, dist: 15 - 1.6 * near(u), fill: w < h ? 1.15 : 1.28, drift: 0.05 }),
     unknown: (u) => ({ yaw: -0.3 + 0.8 * u, pitch: 0.12, dist: 15.5 - 2.6 * near(u), fill: 1.06, drift: 0.28 }),
   };
 
@@ -147,8 +150,8 @@ export function createHomeView({ renderer, post, home, tier, reduced, systems, m
     }
     flatten(s.group, b.k);
     if (p.world === 'amphoreus') {
-      if (s.clock < 5) s.update({ time, dt: 0, px, depth: 1, rest: true, tall });
-      s.update({ time, dt: clock, px, depth: 1, rest: reduced, tall }); s.place(1, 0, lens);
+      if (s.clock < 5) s.update({ time, dt: 0, px, depth: 1, silhouette: true, rest: true, tall });
+      s.update({ time, dt: clock, px, depth: 1, silhouette: true, rest: reduced, tall }); s.place(1, 0, lens);
       const band = ringSkin.band;
       s.group.updateMatrixWorld(true); return band;
     }
@@ -208,6 +211,7 @@ export function createHomeView({ renderer, post, home, tier, reduced, systems, m
     glow += (want - glow) * (1 - Math.exp(-dt * 6));
     night?.update({ time, dt: reduced ? 0 : dt, w, h, px: rw / w, view, pointer: look, scroll: y / h, exposure: show.e, gain: cut * (trip ? trip.night : 1), glow, snap: show.kind === 'wait' || !!trip });
 
+    horizon.update({ w, h, y, time, look, still: reduced, reveal: trip ? 0 : show.e * (1 - show.q) });
     const away = Math.max(reduced ? 0 : smooth(0.06, 0.62, y / Math.max(1, h)), trip?.to ? smooth(0, 0.2, trip.s) : 0), word = fits() && dust.info.ready && show.kind !== 'wait';
     if (dust) {
       dust.points.visible = word && away < 1 && show.g > 0 && y < headTop + h;
@@ -258,7 +262,7 @@ export function createHomeView({ renderer, post, home, tier, reduced, systems, m
     if (DUST[level]) { await nextFrame(); dust = createStardust({ count: DUST[level], still: reduced }); front.add(dust.points); }
     for (const s of sections) { await nextFrame(); if (dead) return; if (s !== 'unknown' && !systems[s]) makeSystem(s); step(); }
     const ring = systems.amphoreus && find(systems.amphoreus.group, (o) => o.material?.uniforms?.outer);
-    if (ring) { ringSkin = darkRing(ring, RING_OPEN); ringSkin.band = ring; }
+    if (ring) { ringSkin = darkRing(ring); ringSkin.band = ring; }
     const twin = ring && new THREE.Mesh(ring.geometry, ringSkin), made = sections.map((s) => systems[s]?.group).filter(Boolean);
     await compile([...made, planet, twin, front].filter(Boolean).map((o) => renderer.compileAsync(o, lens))); step();
     // 每個世界先畫一次很小的：貼圖和頂點現在就送上去，捲到的時候不會卡
@@ -280,6 +284,6 @@ export function createHomeView({ renderer, post, home, tier, reduced, systems, m
     resize(...size) { [w, h, rw, rh] = size; lens.aspect = w / h; lens.updateProjectionMatrix(); stale = wordy = true; },
     // 開場：'first' 是這次來訪的第一次，其他只是淡入。名字聚好時完成
     open(kind) { show.start(kind); return new Promise((r) => { show.done = r; }); },
-    dispose() { dead = true; off.abort(); grown.disconnect(); heard.forEach((f) => f()); home.dust(false); night?.dispose(); dust?.dispose(); show.done?.(); },
+    dispose() { dead = true; off.abort(); grown.disconnect(); horizon.dispose(); heard.forEach((f) => f()); home.dust(false); night?.dispose(); dust?.dispose(); show.done?.(); },
   };
 }

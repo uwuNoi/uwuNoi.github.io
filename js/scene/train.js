@@ -15,12 +15,12 @@ function bodyMaterial(shared) {
     transparent: true, uniforms: { ...shared, hue: { value: 0 } },
     vertexShader: `attribute float part; varying vec3 vN, vP, vL, vK; varying vec2 vU; varying float vI; ${FRONT}
       void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); vN = normalMatrix*normal; vK = normal; vP = mv.xyz; vL = position; vU = uv; vI = part; gl_Position = front(mv); }`,
-    fragmentShader: `varying vec3 vN, vP, vL, vK; varying vec2 vU; varying float vI; uniform float time, hue, fade; uniform vec3 tint, aimAt; ${NOISE}
+    fragmentShader: `varying vec3 vN, vP, vL, vK; varying vec2 vU; varying float vI; uniform float time, hue, fade, ring; uniform vec3 tint, aimAt; ${NOISE}
       float lobe(vec3 r, vec3 d, float a, float s){ return smoothstep(a-s, a+s, dot(r, normalize(d))); }
       vec3 env(vec3 r, float s){
         vec3 c = mix(vec3(.012,.010,.030), vec3(.060,.070,.150), smoothstep(-.7,1.,r.y));
         c += vec3(1.,.88,.72)*2.1*lobe(r, vec3(-.40,.80,.46), .90, .03+s*.3);
-        c += vec3(1.,.90,.78)*.9*smoothstep(.06+s*.45,.0,abs(r.y-.46))*smoothstep(-.3,.7,r.z);
+        c += vec3(1.,.90,.78)*.9*(1.-smoothstep(0.,.06+s*.45,abs(r.y-.46)))*smoothstep(-.3,.7,r.z);
         c += vec3(.95,.88,.84)*.34*lobe(r, vec3(.10,.12,1.), .55, .30+s*.3);
         c += vec3(.30,.48,1.)*1.2*lobe(r, vec3(.94,.24,-.10), .80, .06+s*.4);
         c += vec3(.62,.32,1.)*.7*lobe(r, vec3(-.90,-.10,-.35), .78, .10+s*.4);
@@ -38,7 +38,7 @@ function bodyMaterial(shared) {
           else if (id == 2) { f0 = vec3(.62,.37,.15); s = .46; }
           else if (id == 3) { f0 = vec3(.80,.83,.90); s = .17; }
           else if (id == 8) { f0 = vec3(.95,.66,.32)*(.30+.70*smoothstep(-.5,.7,sin((vU.x*58.+vU.y)*6.2832))); s = .28; }
-          if (id == 2) { vec2 q = vL.xy-vec2(0.,.62); float r = length(q), a = atan(q.x,q.y); f0 *= .72+.42*noise(vec2(a*7.,r*34.)); f0 *= 1.-.45*smoothstep(.03,.0,abs(r-.246)-.004); }
+          if (id == 2) { vec2 q = vL.xy-vec2(0.,.62); float r = length(q), a = atan(q.x,q.y); f0 *= .72+.42*noise(vec2(a*7.,r*34.)); f0 *= 1.-.45*(1.-smoothstep(0.,.03,abs(r-.246)-.004)); }
           else s += .10*noise(vL.zy*vec2(7.,13.));
           float fr = pow(1.-clamp(dot(n,v),0.,1.),5.); vec3 r = reflect(-v,n);
           float open = mix(.30,1.,smoothstep(.02,.55,vL.y))*mix(.55,1.,k.y*.5+.5);
@@ -47,7 +47,35 @@ function bodyMaterial(shared) {
           c += base*(vec3(1.,.92,.8)*max(dot(n,normalize(vec3(-.4,.8,.46))),0.)*2.2+vec3(.2,.3,.6)*.5);
           vec3 fire = mix(vec3(1.,.66,.20), vec3(.86,.30,1.), smoothstep(.1,.9,hue)); float under = exp(-max(vL.y,0.)*3.4);
           c += fire*(.10+f0*.8)*(max(-k.y,0.)*.5*(.4+.6*smoothstep(-.3,.5,sin(vL.z*34.)))+max(-r.y,0.)*.55*(1.-abs(k.y))+.05)*under*step(abs(k.z),.7);
-          c += vec3(.35,1.,.95)*f0*.05*step(.5,hue*9.)*smoothstep(.3,.0,abs(vL.y-.42));
+          c += vec3(.35,1.,.95)*f0*.05*step(.5,hue*9.)*(1.-smoothstep(0.,.3,abs(vL.y-.42)));
+        }
+        if (ring > .5) {
+          // 掠過星環時光沿著車身向後掃過，讓金屬和烤漆有不同的高光。
+          float arc = vL.z-hue*12.3;
+          float pass = .5+.5*cos(arc*1.35-time*3.9+vL.y*1.65);
+          float rim = 1.-clamp(dot(n,v),0.,1.);
+          if (id == 6) {
+            float pane = abs(fract(vL.z/.31+.5)-.5), row = floor(vL.z/.31+.5);
+            float bar = 1.-smoothstep(.017,.05,pane);
+            float transom = 1.-smoothstep(.003,.011,abs(vL.y-.612));
+            float amber = .65+.47*hash2(vec2(row,hue*19.));
+            c = mix(vec3(.86,.24,.035),vec3(2.5,1.69,.74),smoothstep(.48,.62,vL.y))*amber;
+            c *= 1.-max(bar,transom)*.79;
+            c += vec3(.15,.37,.62)*pow(pass,5.)*rim;
+          } else if (id == 1 || id == 2) {
+            float sun = max(0.,dot(n,normalize(vec3(-.35,.87,.52))));
+            c = c*.78 + vec3(.84,.39,.074)*(.18+sun*.52+pass*.14);
+            c += vec3(1.,.89,.67)*pow(pass,12.)*(.24+rim*.72);
+          } else if (id == 0) {
+            c = c*vec3(.46,.52,.68) + vec3(.013,.033,.095)*pass;
+            c += vec3(.06,.135,.25)*pow(rim,3.) + vec3(.12,.20,.36)*pow(pass,16.)*max(k.y,0.);
+            if (hue > 0. && abs(k.x) > .85) {
+              float trim = abs(vL.y-.366), line = 1.-smoothstep(.005,.014,abs(trim-.038));
+              c = mix(c,vec3(.23,.011,.008),.87*(1.-smoothstep(.032,.038,trim)));
+              c += line*vec3(.89,.51,.17);
+              c += vec3(.19,.058,.014)*exp(-sq((vL.y-.575)*8.))*step(.22,hue);
+            }
+          }
         }
         gl_FragColor = vec4(c, fade);
       }`,
@@ -62,12 +90,19 @@ function railMaterial(shared) {
         float back = at.x*${(AHEAD + TRAIL).toFixed(1)} - ${AHEAD.toFixed(1)}; float w = .05 + .30*smoothstep(1.,${TRAIL.toFixed(1)},back) + .02*smoothstep(0.,2.,back);
         vec3 q = p + side*at.y*.30; vec3 across = normalize(cross(d, normalize(-q))+vec3(1e-6)); q += across*at.z*w - up*.01;
         vA = back; vS = at.y; vD = vec2(back, at.z); gl_Position = front(modelViewMatrix*vec4(q,1.)); }`,
-    fragmentShader: `varying float vA, vS; varying vec2 vD; uniform float time, fade; ${NOISE}
+    fragmentShader: `varying float vA, vS; varying vec2 vD; uniform float time, fade, ring; ${NOISE}
       void main(){ float a = clamp(vA/${TRAIL.toFixed(1)},0.,1.), y = vD.y;
         float n = fbm(vec2(vD.x*1.6+time*9., y*2.+vS*7.)), m = noise(vec2(vD.x*7.+time*16., y*6.-vS*5.));
         float wave = y + (n-.5)*1.5*smoothstep(.06,.7,a); float core = exp(-wave*wave*mix(14.,5.,a)), veil = exp(-y*y*3.)*smoothstep(.35,.9,n)*smoothstep(.02,.4,a);
         float dust = smoothstep(.72,.98,m)*exp(-y*y*2.2)*smoothstep(.1,.5,a);
         vec3 hot = mix(vec3(1.,.80,.26), vec3(1.,.40,.62), smoothstep(.16,.5,a)); hot = mix(hot, vec3(.56,.30,1.), smoothstep(.45,.95,a));
+        if (ring > .5) {
+          hot = mix(vec3(1.,.73,.19),vec3(.40,.65,1.),smoothstep(.28,.96,a));
+          float burn = exp(-sq((abs(y)-.48)*9.));
+          float fleck = smoothstep(.38,.92,m) * (1.-smoothstep(.52,1.,abs(y)));
+          core += .45*exp(-y*y*68.)+burn*(.16+.15*n);
+          dust += fleck*.39*smoothstep(.08,.7,a);
+        }
         float gone = smoothstep(${(-AHEAD).toFixed(1)}, -.1, vA)*pow(1.-a,1.35);
         gl_FragColor = vec4(hot*(core*(2.6+1.6*exp(-vA*.5))+veil*.9+dust*2.6)*gone*fade, 1.); }`,
   });
@@ -94,6 +129,7 @@ const glowMaterial = (shared, extra, fragmentShader) => new THREE.ShaderMaterial
 export function createTrain({ sparks = 700, detail = 1 } = {}) {
   const group = new THREE.Group(); group.matrixAutoUpdate = false; group.visible = false;
   const shared = {
+    ring: { value: 0 },
     time: { value: 0 }, fade: { value: 1 }, tint: { value: new THREE.Vector3(1, 0.8, 0.5) }, aimAt: { value: new THREE.Vector3(0, 0, -1) }, px: { value: 1 }, aspect: { value: 1 },
     path: { value: Array.from({ length: N }, () => new THREE.Vector3()) },
   };
@@ -117,10 +153,10 @@ export function createTrain({ sparks = 700, detail = 1 } = {}) {
     fragmentShader: 'varying vec3 vN, vP; varying float vZ; uniform float fade; void main(){ float e = abs(dot(normalize(vN), normalize(-vP))), far = clamp(1.-vZ,0.,1.); gl_FragColor = vec4(mix(vec3(.75,.86,1.), vec3(.16,.34,1.), smoothstep(0.,.5,vZ))*e*e*sqrt(e)*far*far*far*.27*fade, 1.); }',
   }), ORDER + 2, engine); beam.position.set(0, 1.13, 1.4); beam.rotation.x = 0.03;
   const flare = add(new THREE.PlaneGeometry(2, 2), glowMaterial(shared, { size: { value: new THREE.Vector2(0.9, 0.3) }, power: { value: 1 } }, `varying vec2 p; uniform float power, fade;
-    void main(){ float r = length(p*vec2(3.,1.)); float v = exp(-r*r*60.)*2.4+exp(-r*9.)*.55+exp(-abs(p.y)*70.)*exp(-abs(p.x)*4.5)*.9; v *= smoothstep(1.,.5,max(abs(p.x),abs(p.y))); gl_FragColor = vec4(mix(vec3(1.,.80,.50), vec3(.62,.80,1.), smoothstep(.05,.6,abs(p.x)))*v*power*fade, 1.); }`), ORDER + 3, engine);
+    void main(){ float r = length(p*vec2(3.,1.)); float v = exp(-r*r*60.)*2.4+exp(-r*9.)*.55+exp(-abs(p.y)*70.)*exp(-abs(p.x)*4.5)*.9; v *= (1.-smoothstep(.5,1.,max(abs(p.x),abs(p.y)))); gl_FragColor = vec4(mix(vec3(1.,.80,.50), vec3(.62,.80,1.), smoothstep(.05,.6,abs(p.x)))*v*power*fade, 1.); }`), ORDER + 3, engine);
   flare.position.set(0, 1.13, 1.4);
   const spark = add(new THREE.PlaneGeometry(2, 2), glowMaterial({ aspect: shared.aspect }, { size: { value: new THREE.Vector2(0.4, 0.4) }, power: { value: 0 }, tint: shared.tint }, `varying vec2 p; uniform float power; uniform vec3 tint; ${SQ}
-    void main(){ float r = length(p), ring = exp(-sq((r-(1.-power)*.85)*16.))*.6; vec2 q = abs(p); float star = exp(-q.y*60.)*exp(-q.x*5.)+exp(-q.x*60.)*exp(-q.y*5.); gl_FragColor = vec4(mix(tint, vec3(.75,.95,1.), .55)*(exp(-r*r*120.)*5.+star*1.5+ring)*power*smoothstep(1.,.6,r), 1.); }`), ORDER + 3);
+    void main(){ float r = length(p), ring = exp(-sq((r-(1.-power)*.85)*16.))*.6; vec2 q = abs(p); float star = exp(-q.y*60.)*exp(-q.x*5.)+exp(-q.x*60.)*exp(-q.y*5.); gl_FragColor = vec4(mix(tint, vec3(.75,.95,1.), .55)*(exp(-r*r*120.)*5.+star*1.5+ring)*power*(1.-smoothstep(.6,1.,r)), 1.); }`), ORDER + 3);
 
   const P = [0, 1, 2, 3].map(() => new THREE.Vector3()), eye = new THREE.Vector3(), out = new THREE.Vector3(), dir = new THREE.Vector3(), M = 160, us = new Float32Array(M + 1), run = new Float32Array(M + 1);
   const bez = (u, o) => { const a = 1 - u, A = a * a * a, B = 3 * a * a * u, C = 3 * a * u * u, D = u * u * u; return o.set(A * P[0].x + B * P[1].x + C * P[2].x + D * P[3].x, A * P[0].y + B * P[1].y + C * P[2].y + D * P[3].y, A * P[0].z + B * P[1].z + C * P[2].z + D * P[3].z); };
@@ -154,12 +190,17 @@ export function createTrain({ sparks = 700, detail = 1 } = {}) {
     launch(x, pace = 1) { side = x < 0 ? -1 : 1; t = 0; rate = pace; burst = 0; },
     hurry() { if (t < 1) rate = Math.max(rate, 2.6); },
     stop() { t = 2; group.visible = false; },
-    update({ dt, time, target, tint, tall, aspect, px, quiet }) {
+    update({ dt, time, target, tint, ring = false, tall, aspect, px, quiet }) {
       if (t >= 1 && burst <= 0) { group.visible = false; return; }
       group.visible = group.matrixWorldNeedsUpdate = true; shared.time.value = time; shared.px.value = px; shared.aspect.value = aspect;
       if (t < 1) { t = Math.min(1, t + (dt * rate) / TIME); if (t === 1) burst = quiet ? 0 : 1; } else burst = Math.max(0, burst - dt / 0.7);
-      shared.tint.value.set(...tint); shared.aimAt.value.copy(target).normalize();
-      if (tall) { P[0].set(-side * 10.2, -0.2, -36.2); P[1].set(side * 1.4, -2.5, 8.1); P[2].set(side * 10.8, -11.2, -17.9); } else { P[0].set(-side * 14.2, 4.1, -14.5); P[1].set(side * 10.3, -5.2, 7.6); P[2].set(side * 7.4, -5.5, -15.7); }
+      shared.ring.value = ring ? 1 : 0; shared.tint.value.set(...tint); shared.aimAt.value.copy(target).normalize();
+      if (ring) {
+        // 從側面繞進去，車頭先低於環心，最後才向光源收束。
+        P[0].set(-side * (tall ? 7 : 16), tall ? 2.4 : 4.4, tall ? -29 : -19);
+        P[1].set(side * (tall ? 0.8 : 8.1), -3.4, tall ? 3.7 : 4.7);
+        P[2].set(side * (tall ? 6.8 : 9.4), tall ? -9.5 : -6.8, -20);
+      } else if (tall) { P[0].set(-side * 10.2, -0.2, -36.2); P[1].set(side * 1.4, -2.5, 8.1); P[2].set(side * 10.8, -11.2, -17.9); } else { P[0].set(-side * 14.2, 4.1, -14.5); P[1].set(side * 10.3, -5.2, 7.6); P[2].set(side * 7.4, -5.5, -15.7); }
       P[3].copy(target).normalize().multiplyScalar(FAR); 
       set(measure(0.02 + 0.98 * (0.86 * t + 0.14 * t * t)), tall ? 0.3 : 0.55);
       shared.fade.value = t < 1 ? smooth(0, 0.05, t) * (1 - smooth(0.93, 1, t)) : 0;

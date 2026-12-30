@@ -1,4 +1,4 @@
-import { createBook, domainOf, trailerOf, watch } from './book.js';
+import { artOf, createBook, domainOf, trailerOf, watch } from './book.js';
 import { pick, t } from './i18n.js';
 import { CITY, HEIRS, HOUSE, ORDER, PLACE_NAMES, TITAN_AT, TITAN_OF, TITANS, hourOf, spotOf } from './scene/tour/names.js';
 
@@ -39,11 +39,12 @@ export function createMenu(root, h, { select, hint, turn, back, go, replay, redu
     const map = at.place, key = `${map} ${lang} ${!!art}`; if (key === drawn) return; drawn = key; const [title, of] = halves(map, lang), powered = TITAN_AT[map] ?? []; name.textContent = title; region.textContent = of; region.hidden = !of; root.classList.toggle('is-drawn', !!art); about.scrollTop = 0;
     powers.hidden = !powered.length; powers.replaceChildren(...(powered.length > 3 ? [t(lang, 'titans')] : powered.map((p) => { const s = lore?.titans?.[TITANS.indexOf(p)]; return h('span', {}, art?.emblem(p), s && pick(s.name, lang), s && h('small', {}, pick(s.of, lang))); })));
     words.replaceChildren(...pick(lore?.maps?.[map], lang).split('\n').filter(Boolean).map((s) => h('p', {}, s)));
-    heirs.setAttribute('aria-label', t(lang, 'heirsLabel')); heirs.replaceChildren(...heirsAt(map).map((who) => { const [called, as] = heirOf(who, lang); return h('div', { class: 'heir' }, h('button', { type: 'button', class: 'to-page', 'aria-label': t(lang, 'pageOf', { name: called }), title: t(lang, 'pageOf', { name: called }), onclick: () => book.open(who) }, art?.emblem(TITAN_OF[who]), h('span', {}, called, h('small', {}, as)))); }));
+    heirs.setAttribute('aria-label', t(lang, 'heirsLabel')); heirs.replaceChildren(...heirsAt(map).map((who) => { const [called, as] = heirOf(who, lang); return h('div', { class: 'heir' }, h('button', { type: 'button', class: 'to-page', 'aria-label': t(lang, 'pageOf', { name: called }), title: t(lang, 'pageOf', { name: called }), onclick: () => book.open(who) }, h('span', { class: 'miniature', 'aria-hidden': 'true' }, h('img', { src: artOf(who, 0), alt: '', width: 34, height: 59, decoding: 'async' }), art?.emblem(TITAN_OF[who])), h('span', {}, called, h('small', {}, as)))); }));
     const show = trailerOf(map); film.replaceChildren(...(show ? [watch(h, show, lang)] : []));
   }
   function write() {
     const map = at.place; if (at.want && !art) ink(); root.classList.toggle('is-in', !!map); here.inert = !map || !!tour?.walking; chart.inert = !!map; root.classList.toggle('is-diving', !map && !!at.want); said.textContent = at.want && at.want !== map ? t(lang, 'mapOpening', { to: halves(at.want, lang).filter(Boolean).join(lang === 'en' ? ', ' : ' ') }) : '';
+    root.dataset.hour = HOURS[at.hour];
     HOURS.forEach((n, i) => hours.get(n).setAttribute('aria-pressed', String(at.hour === i)));
     for (const [spot, b] of spots) { const m = mapAt(spot, at.hour), [title, of] = halves(m, lang), on = spot === 'eternal' ? at.hour === 2 : OUTER.includes(spot) || at.hour < 2; b.hidden = !on; b.dataset.map = m; b.classList.toggle('is-picked', at.want === m); b.firstChild.firstChild.textContent = of || title; b.firstChild.lastChild.textContent = of ? title : ''; }
     state(); if (!map) { drawn = crested = ''; return; } const pair = hourOf(map) >= 0 && hourOf(map) < 2; flip.hidden = !pair; if (pair) { flip.textContent = t(lang, hourOf(map) ? 'toDawn' : 'toNight'); flip.dataset.to = hourOf(map) ? 'sun' : 'moon'; } fill();

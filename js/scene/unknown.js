@@ -6,7 +6,6 @@ import { createDoom } from './doom.js';
 
 const T = { cut: 0.9, dark: 2.3, earth: 1.5, touch: 4, hit: 4.6, still: 5.5, gather: 7, built: 9, pod: 9, land: 9.62 };
 export const END = 10.3;
-const BIG = 1.32;
 const f = (n) => n.toFixed(3);
 const BILLBOARD = 'varying vec2 p; void main(){ p = position.xy; vec4 c = modelViewMatrix*vec4(0.,0.,0.,1.); c.xy += position.xy*length(modelMatrix[0].xyz); gl_Position = projectionMatrix*c; }';
 const SPIN = `vec3 spin(vec3 v, vec3 k, float a){ float c = cos(a), s = sin(a); return v*c + cross(k,v)*s + k*dot(k,v)*(1.-c); }`;
@@ -103,31 +102,6 @@ function createTree(count) {
   return { pts, wood };
 }
 
-function createEarth(side, shared) {
-  const u = { ...shared, side: { value: side }, off: { value: 3 }, heat: { value: 0 }, crack: { value: 0 }, turn: { value: 0 } };
-  const m = new THREE.Mesh(new THREE.SphereGeometry(1, 112, 72), new THREE.ShaderMaterial({
-    uniforms: u,
-    vertexShader: `varying vec3 vP, vN, vV; varying float vD; uniform vec3 axis; uniform float side, off;
-      void main(){ vec3 q = position, to = -axis*side; float s = dot(q,to), over = max(s-off,0.); vec3 rim = q-to*s;
-        q += -to*over*.94 + normalize(rim+1e-4)*over*.62*smoothstep(0.,.3,length(rim)); vD = max(off-dot(q,to),0.);
-        vP = position; vN = normalize(mat3(modelMatrix)*position); vec4 w = modelMatrix*vec4(q,1.); vV = normalize(cameraPosition-w.xyz); gl_Position = projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: `varying vec3 vP, vN, vV; varying float vD; uniform vec3 axis; uniform float side, heat, crack, turn; ${NOISE} ${REAL}
-      void main(){ vec3 N = normalize(vN), V = normalize(vV), p = normalize(vP), q = p; float a = turn; q.xz = mat2(cos(a),-sin(a),sin(a),cos(a))*q.xz;
-        vec3 l = light; l.xz = mat2(cos(a),-sin(a),sin(a),cos(a))*l.xz; vec3 c = hasMap > .5 ? paint(earthMap,q) : made(q); float sea = smoothstep(1.1,2.,c.b/max(c.r,.003));
-        vec3 r = normalize(q+vec3(.3,.02,.1)*side); float w = cloudy(r), sh = cloudy(normalize(r+l*.012)), mu = dot(N,light);
-        vec3 lamp = hasMap > .5 ? vec3(1.,.62,.27)*pow(look(nightMap,q).r,1.4)*1.5*(1.-smoothstep(-.14,.12,mu)) : vec3(0.);
-        vec3 lit = space(c, N, N, V, sea, w*.95, sh, lamp);
-        float near = max(dot(N,-axis*side),0.); lit += (c+w*.4)*vec3(.55,.6,1.)*near*near*heat*.35;
-        if (crack > 0. && vD < crack*2.5+.45) {
-          float n = fbm(q*11.), g = 1.-abs(2.*fbm(q*4.2+side*7.+n*.35)-1.), fine = 1.-abs(2.*fbm(q*11.+3.)-1.), reach = crack*2.5-vD+n*.35-.1;
-          float melt = clamp(heat*1.5-.6,0.,1.)*exp(-vD*(7.-4.4*crack)), open = smoothstep(0.,.3,reach), line = smoothstep(.95-.03*crack,.992,g)*open*mix(.35,1.,melt) + smoothstep(.965,.995,fine)*smoothstep(.25,.8,reach)*melt;
-          float front = exp(-sq(reach*7.))*crack; lit = mix(lit, vec3(.03,.022,.018)*(.4+n)+lit*.25, open*.6*smoothstep(.55,.9,g)); lit += vec3(.5,.36,.27)*front*(.3+n)*.5;
-          vec3 lava = mix(vec3(.9,.09,.01), vec3(3.6,2.1,1.05), smoothstep(.3,1.05,melt*(.45+1.2*n))); lit = mix(lit, lava*(.12+1.5*melt)*(.35+1.1*smoothstep(.4,.7,fine*.6+n*.5)), smoothstep(.1,.5,melt*(.5+n))) + vec3(3.,.8,.13)*line*1.4; }
-        gl_FragColor = vec4(lit,1.); }`,
-  }));
-  return always(m);
-}
-
 function split(detail, count) {
   const rnd = seeded(828), seeds = spread(count, rnd, 0.2);
   const P = new THREE.IcosahedronGeometry(1, detail).attributes.position, v = new THREE.Vector3(), ids = new Map(), verts = [], tri = [], plate = [];
@@ -177,34 +151,83 @@ function split(detail, count) {
 function createWorld(geometry, shared) {
   return always(new THREE.Mesh(geometry, new THREE.ShaderMaterial({
     uniforms: shared, side: THREE.DoubleSide,
-    vertexShader: `attribute vec3 nor, mid; attribute vec2 info; attribute vec4 dice; varying vec3 vP, vN, vV, vB; varying vec2 vI; varying mat3 vM; uniform float t; uniform vec3 axis; ${SQ} ${SPIN}
+    vertexShader: `attribute vec3 nor, mid; attribute vec2 info; attribute vec4 dice; varying vec3 vP, vN, vV, vB; varying vec2 vI; varying mat3 vM; uniform float t; ${SQ} ${SPIN}
       void main(){
         float go = max(t-${f(T.hit)},0.), out1 = 1.-exp(-go*1.9), start = ${f(T.gather)} + dice.x*1.05, b = clamp((t-start)/.95,0.,1.); b = b*b*(2.2-1.2*b);
-        float away = out1*(1.-b)*(1.+.05*go), side = dot(mid,axis) < 0. ? -1. : 1.;
-        vec3 dir = normalize(mid*1.1 + axis*side*.45 + (dice.yzw-.5)*1.1), k = normalize(dice.wyx-.5+vec3(.01,.02,.03)), c = mid*.93;
+        float away = out1*(1.-b)*(1.+.05*go);
+        vec3 dir = normalize(mid + (dice.yzw-.5)*.8), k = normalize(dice.wyx-.5+vec3(.01,.02,.03)), c = mid*.93;
         float a = away*(1.2+3.4*dice.z) + go*.16*(1.-b)*(dice.y-.5); vec3 q = spin(position-c, k, a) + c + dir*away*(.7+2.5*dice.w);
         vM = mat3(modelMatrix)*mat3(spin(vec3(1.,0.,0.),k,a), spin(vec3(0.,1.,0.),k,a), spin(vec3(0.,0.,1.),k,a))/length(modelMatrix[0].xyz);
         vN = vM*nor; vP = position; vI = info; vB = vec3(b, exp(-go*1.15), exp(-sq((t-start-1.02)*3.2))*step(t,${f(END)}));
-        vec4 w = modelMatrix*vec4(q*step(${f(T.hit)}, t),1.); vV = cameraPosition-w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+        vec4 w = modelMatrix*vec4(q,1.); vV = cameraPosition-w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
     fragmentShader: `varying vec3 vP, vN, vV, vB; varying vec2 vI; varying mat3 vM; uniform vec3 site; uniform float t, landed; ${NOISE} ${REAL}
       void main(){
-        vec3 p = normalize(vP), N = normalize(vN), V = normalize(vV); float hot = vB.y, b = vB.x, green = smoothstep(6.2,7.3,t);
+        vec3 p = normalize(vP), N = normalize(vN), V = normalize(vV);
+        float hot = vB.y, b = vB.x, green = smoothstep(6.2,7.3,t);
         if (vI.y > .5) {
-          float r = length(vP), a = noise(vP*7.), n = a*.6+noise(vP*17.)*.4, m = noise(vP*23.+a*2.)*.55+noise(vP*51.)*.3+noise(vP*104.)*.15, vein = smoothstep(.034,.002,abs(n-.5+(m-.5)*.12)), deep = smoothstep(.99,.86,r);
+          float r = length(vP), a = noise(vP*7.), n = a*.6+noise(vP*17.)*.4, m = noise(vP*23.+a*2.)*.55+noise(vP*51.)*.3+noise(vP*104.)*.15, vein = (1.-smoothstep(.002,.034,abs(n-.5+(m-.5)*.12))), deep = 1.-smoothstep(.86,.99,r);
           vec3 du = dFdx(vV), dv = dFdy(vV); N = normalize(N - (du*dFdx(m)/max(dot(du,du),1e-9) + dv*dFdy(m)/max(dot(dv,dv),1e-9))*-.022); float layer = .72+.28*sin(r*170.+n*11.);
-          vec3 rock = mix(vec3(.2,.165,.13), vec3(.05,.042,.04), smoothstep(.99,.95,r))*(.35+1.1*m)*layer, glow = mix(vec3(2.4,.5,.05), vec3(.08,1.5,.5), green);
+          vec3 rock = mix(vec3(.2,.165,.13), vec3(.05,.042,.04), 1.-smoothstep(.95,.99,r))*(.35+1.1*m)*layer, glow = mix(vec3(2.4,.5,.05), vec3(.08,1.5,.5), green);
           gl_FragColor = vec4(rock*(vec3(1.,.96,.9)*max(dot(N,light),0.)*2.1 + vec3(.03,.045,.08)) + glow*(vein*deep*(.2+1.1*hot+.35*b) + deep*(smoothstep(.62,.95,m)*(.9*hot+.1*b) + hot*hot*hot*m*m*.9)), 1.); return; }
-        vec3 c, lamp; float sea, wrap = 1., high = 0.; vec3 Nb = N; float mu = dot(N,light), dark = 1.-smoothstep(-.14,.14,mu), grown = b > .999 ? 1. : b < .001 ? 0. : smoothstep(0.,.35, b*1.35-.35*fbm(p*9.));
+        float mu = dot(N,light), dark = 1.-smoothstep(-.14,.14,mu), sea = 0., border = 0., wall = 0.;
+        vec3 c, lamp, Nb = N;
         if (hasMap > .5) {
-          c = pow(look(planetMap,p).rgb, vec3(2.9))*.56; c = mix(vec3(dot(c,vec3(.3,.55,.15))), c, .8); vec3 g = paint(glowMap,p); high = look(heightMap,p).r; sea = smoothstep(.06,.02,high);
-          if (mu > -.12 && b > .2) { vec3 e = normalize(vec3(-p.z,0.,p.x)+vec3(1e-5)), n = cross(p,e); const float E = .005; float hx = look(heightMap,p+e*E).r-high, hy = look(heightMap,p+n*E).r-high; Nb = normalize(vM*(p - (e*hx+n*hy)*7.)); } float seam = smoothstep(.0,.25,g.g-g.r*1.2); lamp = g*mix(2.6*dark, 2.3*(.8+.2*sin(time*1.6+p.x*8.+p.y*6.)), seam); wrap = 1.-.85*smoothstep(.0,.05,g.g-g.r);
-          if (grown < 1.) { vec3 old = paint(earthMap,p); c = mix(old, c, grown); sea = mix(smoothstep(1.1,2.,old.b/max(old.r,.003)), sea, grown); lamp *= grown*grown; Nb = normalize(mix(N,Nb,grown)); }
-        } else { c = made(p); sea = smoothstep(1.4,2.4,c.b/max(c.r,.003)); lamp = vec3(.08,1.3,.5)*exp(-max(vI.x,0.)*140.)*b; }
-        sea *= b*b; vec3 r = normalize(p.zyx*vec3(-1.,1.,1.)), l = light*vM; float w = cloudy(r), sh = cloudy(normalize(r+l.zyx*vec3(-1.,1.,1.)*.011)); w = smoothstep(.2,1.,w)*wrap*mix(.5,.42,b); sh = smoothstep(.2,1.,sh)*wrap*.45;
-        vec3 lit = space(c, N, Nb, V, sea, w, sh, lamp);
-        float rim = vI.x > .07 || b > .999 && vB.z < .01 ? 0. : exp(-max(vI.x,0.)*(70.+90.*noise(p*40.))); 
-        vec3 fire = mix(vec3(3.,.7,.08), vec3(.1,1.7,.55), green);
-        lit = mix(lit, lit*.25, exp(-max(vI.x,0.)*26.)*(1.-b)*.8) + fire*(rim*rim*hot*1.1*(rim > 0. ? smoothstep(.35,.7,noise(p*23.)) : 0.)*(1.-b) + rim*vB.z*1.3);
+          // 先看見地球的夜燈。每一塊各自轉成拼接地表，熄火後才露出新的界線。
+          float grown = b;
+          if (b>0. && b<1.) grown = smoothstep(0.,.35,b*1.35-.35*fbm(p*9.));
+          c = paint(earthMap,p);
+          lamp = vec3(1.,.55,.19)*pow(look(nightMap,p).r,1.55)*1.4*dark;
+          sea = smoothstep(1.1,2.,c.b/max(c.r,.003));
+          if (grown > 0.) {
+            vec3 terrain = pow(look(planetMap,p).rgb,vec3(2.75))*.64;
+            vec3 g = paint(glowMap,p);
+            // 由原始高度圖兩側取樣，保留山脊受光的一面和背光的峭壁。
+            vec3 e = normalize(vec3(-p.z,0.,p.x)+vec3(1e-5)), n = cross(p,e);
+            const float E = .009;
+            float h = look(heightMap,p).r;
+            float east = look(heightMap,normalize(p+e*E)).r, west = look(heightMap,normalize(p-e*E)).r;
+            float north = look(heightMap,normalize(p+n*E)).r, south = look(heightMap,normalize(p-n*E)).r;
+            vec2 slope = vec2(east-west,north-south);
+            Nb = normalize(vM*(p-(e*slope.x+n*slope.y)*3.6*grown));
+            float coast = smoothstep(.045,.23,length(slope));
+            border = grown*coast*(1.-smoothstep(.05,.35,h));
+            sea = mix(sea,1.-smoothstep(.016,.08,h),grown);
+            // 南牆的位置與高度取自貼圖，只讓牆頂和烽火穿過暮色。
+            wall = grown*(1.-smoothstep(.046,.073,abs(p.y+.698)))*smoothstep(.34,.54,h);
+            terrain *= mix(vec3(1.),vec3(.065,.13,.24),sea);
+            terrain *= 1.-.85*border;
+            c = mix(c,terrain,grown);
+            float seam = smoothstep(.0,.25,g.g-g.r*1.2);
+            lamp = mix(lamp, g*mix(3.2*dark,2.2*(.8+.2*sin(time*1.6+p.x*8.+p.y*6.)),seam),grown);
+          }
+        } else {
+          c = made(p); sea = smoothstep(1.4,2.4,c.b/max(c.r,.003));
+          lamp = vec3(.08,1.3,.5)*exp(-max(vI.x,0.)*140.)*b;
+        }
+        vec3 l = light*vM;
+        float wrap = mix(.86,.21,b)*(1.-.9*max(wall,border));
+        float w = smoothstep(.22,.96,cloudy(p))*wrap, sh = smoothstep(.22,.96,cloudy(normalize(p+l*.016)))*wrap;
+        vec3 lit = space(c,N,Nb,V,sea,w,sh,lamp);
+        float edge = pow(1.-clamp(dot(N,V),0.,1.),3.);
+        lit += vec3(.05,.14,.29)*smoothstep(-.1,.37,mu)*edge;
+        lit += b*(vec3(.014,.085,.14)*edge*(.55+.45*dark)
+            + vec3(.4,.12,.022)*exp(-sq((mu-.035)*12.))*(w+.6*edge)
+            + vec3(.05,.13,.26)*dark*c);
+        lit *= 1.-.54*border;
+        float tower = pow(.5+.5*cos(atan(p.z,p.x)*76.),5.);
+        lit += wall*vec3(1.,.43,.14)*(.18+.18*max(mu,0.)+.45*tower);
+        // 裂光沿即將分開的網格邊緣蔓延，綠光則在每一塊落回原位時掠過一次。
+        if (b < 1. || vB.z > .01) {
+          float gap = max(vI.x,0.), grain = noise(p*42.), rough = noise(p*12.);
+          float spread = smoothstep(2.65,${f(T.hit)},t)*1.75-distance(p,site)*.62 + .28*(rough-.5);
+          float fracture = smoothstep(.0,.4,spread);
+          float rim = exp(-gap*(42.+44.*grain));
+          float heat = hot*(1.-b)*fracture;
+          lit *= 1.-.62*exp(-gap*18.)*fracture*(1.-b);
+          lit += vec3(2.8,.5,.055)*heat*(rim*(.3+.8*rough)+.15*exp(-gap*11.));
+          lit += vec3(2.4,1.45,.48)*heat*rim*rim*(.23+.78*grain);
+          lit += vec3(.08,2.1,.63)*rim*vB.z;
+        }
         float d = distance(p,site); lit += vec3(2.6,.9,.2)*landed*(exp(-d*d*5200.)*(1.1+.5*sin(time*4.)) + exp(-d*24.)*.12);
         gl_FragColor = vec4(lit,1.); }`,
   })));
@@ -228,43 +251,85 @@ export function createRocks(count, shared) {
   })));
 }
 
-function createSparks(count) {
+function createSparks(count, shared) {
   const rnd = seeded(77);
-  return createPoints(count, () => {
+  const orbits = [];
+  const pts = createPoints(count, () => {
     const d = new THREE.Vector3(gauss(rnd), gauss(rnd), gauss(rnd)).normalize().multiplyScalar(0.25 + 3.6 * rnd() ** 1.4), b = 0.3 + 1.5 * rnd() ** 3 + (rnd() < 0.02 ? 6 : 0);
     return { pos: d.toArray(), size: 0.012 + 0.03 * rnd() ** 4, tint: [b, b * (0.36 + 0.3 * rnd()), b * 0.12] };
   }, {
-    grow: 1, max: 18, uniforms: { t: { value: 0 } }, extraHead: `uniform float t; ${SPIN}`,
+    grow: 1, max: 18, uniforms: shared, extraHead: `uniform float t, idle; attribute vec3 orbit; ${SPIN}`,
     extraVert: `float go = max(t-${f(T.hit)},0.), far = length(pos), pull = clamp((t-${f(T.still)}-far*.17)/.85,0.,1.); pull *= pull;
-      pos = spin(pos*(1.-exp(-go*2.1)), vec3(.0,.94,.34), pull*4.2+go*.05)*(1.-pull); col = mix(col, vec3(.2,1.,.45)*dot(col,vec3(.4)), smoothstep(.1,.8,pull))*step(${f(T.hit)},t)*(1.-smoothstep(.93,1.,pull))*(1.+2.*pull);`,
+      if (t < 7.6) {
+        pos = spin(pos*(1.-exp(-go*2.1)), vec3(.0,.94,.34), pull*4.2+go*.05)*(1.-pull);
+        col = mix(col, vec3(.2,1.,.45)*dot(col,vec3(.4)), smoothstep(.1,.8,pull))*step(${f(T.hit)},t)*(1.-smoothstep(.93,1.,pull))*(1.+2.*pull);
+      } else {
+        float a = orbit.x + idle*(.12-.034*orbit.y);
+        pos = vec3(cos(a)*orbit.y, orbit.z, sin(a)*orbit.y);
+        pos.xy = mat2(.955,.296,-.296,.955)*pos.xy;
+        col = mix(vec3(.25,.52,.67), vec3(.98,.63,.31), smoothstep(1.58,2.,orbit.y))
+          *min(col.r,1.7)*smoothstep(7.75,9.3,t)*(.8+.2*cos(a*3.));
+        s *= .68;
+      }`,
   });
+  // 重組後沿用撞擊的粒子，讓細礫和大岩塊同平面繞行，兩道碎屑帶各有不同厚度。
+  for (let i = 0; i < count; i++) {
+    const inner = rnd() < .65;
+    orbits.push(rnd() * Math.PI * 2, (inner ? 1.57 : 1.99) + gauss(rnd) * (inner ? .062 : .14), gauss(rnd) * (inner ? .023 : .047));
+  }
+  pts.geometry.setAttribute('orbit', new THREE.Float32BufferAttribute(orbits, 3));
+  return pts;
 }
 
 function createLights(shared) {
   const quad = new THREE.PlaneGeometry(2, 2), u = (more) => ({ ...shared, power: { value: 0 }, ...more });
   const glow = always(new THREE.Mesh(quad, new THREE.ShaderMaterial({ ...additive, depthTest: false, uniforms: u({ tint: { value: new THREE.Vector3() }, rays: { value: 0 } }), vertexShader: BILLBOARD,
-    fragmentShader: `varying vec2 p; uniform vec3 tint; uniform float power, rays, time; ${NOISE}
-      void main(){ float r = length(p); vec2 d = p/max(r,1e-4); float ray = fbm(vec3(d*3.2, time*.35-r*1.4)); float v = exp(-r*r*260.)*5. + exp(-r*9.)*1.1 + rays*ray*ray*exp(-r*3.1)*2.2; gl_FragColor = vec4(mix(tint,vec3(1.),exp(-r*r*340.)*.8)*v*power*smoothstep(1.,.6,r),1.); }` })));
+    fragmentShader: `varying vec2 p; uniform vec3 tint; uniform float power, rays, time, t; ${NOISE}
+      void main(){
+        float r = length(p); vec2 d = p/max(r,1e-4); float ray = fbm(vec3(d*3.2, time*.35-r*1.4));
+        float v = exp(-r*r*260.)*5. + exp(-r*9.)*1.1 + rays*ray*ray*exp(-r*3.1)*2.2;
+        vec3 c = mix(tint,vec3(1.),exp(-r*r*340.)*.8)*v;
+        if (t > ${f(T.touch)} && t < 5.7) {
+          float dt = t-${f(T.hit)}, contact = smoothstep(-.26,-.02,dt)*(1.-smoothstep(.0,.82,dt));
+          float wave = r-.07-max(0.,dt)*.9;
+          float front = exp(-sq(wave*62.)) + .23*exp(-sq((wave+.057)*115.));
+          c *= 1.-.35*contact;
+          c += vec3(1.,.45,.13)*contact*front*smoothstep(0.,.15,dt)*(.1+ray*.5);
+        }
+        gl_FragColor = vec4(c*power*(1.-smoothstep(.6,1.,r)),1.);
+      }` })));
   glow.renderOrder = 4;
   const sky = always(new THREE.Mesh(new THREE.SphereGeometry(24, 48, 32), new THREE.ShaderMaterial({ ...additive, side: THREE.BackSide, uniforms: u(), vertexShader: 'varying vec3 p; void main(){ p = position/24.; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: `varying vec3 p; uniform float power, time; uniform vec3 axis; ${NOISE}
-      void main(){ vec3 q = normalize(p); float belt = exp(-sq(dot(q,axis)*3.2)); if (belt*power < .012) discard;
-        float w = noise(q*2.1+time*.03)*.65+noise(q*4.7-time*.02)*.35, n = fbm(q*vec3(3.,3.4,3.)+w*2.4+vec3(0.,time*.06,0.)), v = smoothstep(.47,.92,n), vein = pow(smoothstep(.055,0.,abs(n-.53)),2.); gl_FragColor = vec4((vec3(.02,.05,.2)*(.1+v) + vec3(.09,.045,.22)*v*v + vec3(.6,.55,1.3)*vein*(.08+v)*.6)*(.05+belt)*power,1.); }` })));
+    fragmentShader: `varying vec3 p; uniform float power, time, t; uniform vec3 axis; ${NOISE}
+      void main(){
+        vec3 q = normalize(p);
+        float born = smoothstep(5.6,8.9,t);
+        float plane = mix(dot(q,axis),dot(q,vec3(-.33,.94,.068)),born);
+        float belt = exp(-sq(plane*mix(3.2,5.2,born)));
+        if (belt*power < .012) discard;
+        float w = noise(q*2.1+time*.03)*.65+noise(q*4.7-time*.02)*.35;
+        float n = fbm(q*vec3(3.,3.4,3.)+w*2.4+vec3(0.,time*.06,0.)), v = smoothstep(.47,.92,n);
+        float vein = sq(1.-smoothstep(0.,.055,abs(n-.53)));
+        vec3 dust = mix(vec3(.02,.05,.2),vec3(.015,.096,.128),born);
+        vec3 plume = mix(vec3(.09,.045,.22),vec3(.08,.29,.18),born);
+        vec3 c = dust*(.1+v) + plume*v*v + mix(vec3(.6,.55,1.3),vec3(.16,.7,.6),born)*vein*(.08+v)*.6;
+        gl_FragColor = vec4(c*belt*power,1.);
+      }` })));
   sky.renderOrder = -4;
   const air = (tint) => always(new THREE.Mesh(new THREE.SphereGeometry(1.09, 96, 64), new THREE.ShaderMaterial({ ...additive, side: THREE.BackSide, uniforms: u({ tint: { value: new THREE.Vector3(...tint) } }),
     vertexShader: 'varying vec3 w, o; varying float R; void main(){ w = (modelMatrix*vec4(position,1.)).xyz; o = modelMatrix[3].xyz; R = length(modelMatrix[0].xyz); gl_Position = projectionMatrix*viewMatrix*vec4(w,1.); }',
     fragmentShader: `varying vec3 w, o; varying float R; uniform vec3 light, tint; uniform float power;
       void main(){ vec3 d = normalize(w-cameraPosition), a = cameraPosition-o; vec3 q = (a-d*dot(a,d))/R; float h = max(length(q)-1.,0.), mu = dot(normalize(q),light), day = smoothstep(-.22,.35,mu);
-        gl_FragColor = vec4((mix(vec3(.95,.36,.12), tint, smoothstep(-.08,.28,mu))*exp(-h*75.)*.95 + tint*exp(-h*24.)*.13)*day*power*smoothstep(.088,.05,h),1.); }` })));
-  const shell = air([0.4, 0.55, 0.78]), skies = [-1, 1].map(() => air([0.18, 0.44, 1]));
+        gl_FragColor = vec4((mix(vec3(.95,.36,.12), tint, smoothstep(-.08,.28,mu))*exp(-h*75.)*.95 + tint*exp(-h*24.)*.13)*day*power*(1.-smoothstep(.05,.088,h)),1.); }` })));
+  const shell = air([0.17, 0.52, 1.15]);
   const tail = always(new THREE.Mesh(quad, new THREE.ShaderMaterial({ ...additive, uniforms: u(), vertexShader: 'varying vec2 p; void main(){ p = position.xy; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader: `varying vec2 p; uniform float power, time; ${NOISE} void main(){ float x = 1.-(p.x*.5+.5), n = noise(vec2(x*16.-time*20., p.y*3.)); float a = exp(-x*4.2)*exp(-sq(p.y*(2.2+3.*(1.-x))))*(.6+.7*n) + exp(-(x*x*2600.+p.y*p.y*9.))*3.; gl_FragColor = vec4(mix(vec3(1.5,.42,.08), vec3(1.6,1.3,.9), exp(-x*9.))*a*power*smoothstep(0.,.02,x),1.); }` })));
   tail.renderOrder = 3;
   const sun = always(new THREE.Mesh(quad, new THREE.ShaderMaterial({ ...additive, uniforms: u(), vertexShader: BILLBOARD,
     fragmentShader: `varying vec2 p; uniform float power, time; ${NOISE}
-      void main(){ float r = length(p); vec2 d = p/max(r,1e-4); float lick = fbm(vec3(d*2.6, time*.5-r*3.)); gl_FragColor = vec4((vec3(1.,.9,.7)*exp(-r*r*900.)*7. + vec3(1.,.52,.16)*(exp(-r*(26.-13.*lick))*2.2 + exp(-r*6.)*.16))*power*smoothstep(1.,.5,r),1.); }` })));
+      void main(){ float r = length(p); vec2 d = p/max(r,1e-4); float lick = fbm(vec3(d*2.6, time*.5-r*3.)); gl_FragColor = vec4((vec3(1.,.9,.7)*exp(-r*r*900.)*7. + vec3(1.,.52,.16)*(exp(-r*(26.-13.*lick))*2.2 + exp(-r*6.)*.16))*power*(1.-smoothstep(.5,1.,r)),1.); }` })));
   sun.renderOrder = 2;
-  return { glow, sky, shell, skies, tail, sun };
+  return { glow, sky, shell, tail, sun };
 }
 
 const MAPS = [['earthMap', 'earth-*'], ['cloudMap', 'clouds-*', true], ['nightMap', 'night', true], ['planetMap', 'planet-*'], ['glowMap', 'glow-*'], ['heightMap', 'height', true]];
@@ -274,12 +339,14 @@ export async function createUnknown({ shards, rocks, swarm, stars, maps }, rende
   const doom = createDoom();
   stage.scale.setScalar(1.7); group.add(stage, doom.mesh); stage.add(body);
   const axis = new THREE.Vector3(1, 0, 0), light = new THREE.Vector3(-0.72, 0.52, 0.46).normalize(), site = new THREE.Vector3(0.52, 0.24, 0.82).normalize();
+  const landing = new THREE.Vector3();
   const shared = { t: { value: 0 }, time: { value: 0 }, idle: { value: 0 }, axis: { value: axis }, light: { value: light }, site: { value: site }, landed: { value: 0 }, hasMap: { value: 0 }, ...Object.fromEntries(MAPS.map(([name]) => [name, { value: null }])) };
   const { pts: tree, wood } = createTree(Math.max(1500, Math.round(stars / 4))); await rest();
-  const earths = [-1, 1].map((s) => createEarth(s, shared)), pieces = split(shards, 96); await rest();
-  const world = createWorld(pieces, shared), stones = createRocks(Math.round(40 + rocks / 12), shared), sparks = createSparks(swarm), { glow, sky, shell, skies, tail, sun } = createLights(shared), first = light.clone();
+  // 表面、斷層和拼回來的領地共用同一顆球，最小細分仍能表現弧形邊界。
+  const pieces = split(Math.max(14, shards), 41); await rest();
+  const world = createWorld(pieces, shared), stones = createRocks(Math.round(40 + rocks / 12), shared), sparks = createSparks(swarm, shared), { glow, sky, shell, tail, sun } = createLights(shared), first = light.clone();
   const core = always(new THREE.Mesh(new THREE.SphereGeometry(0.82, 48, 32), new THREE.ShaderMaterial({ uniforms: shared, vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec3 p; uniform float time; ${NOISE} void main(){ float n = noise(p*4.+time*.2)*.6+noise(p*11.-time*.1)*.4; gl_FragColor = vec4(vec3(.04,.7,.26)*(.06+1.7*n*n*n*2.),1.); }` })));
-  body.add(world, shell); earths.forEach((e, i) => e.add(skies[i])); stage.add(sky, wood, tree, ...earths, core, stones, sparks, glow, tail, sun);
+  body.add(world, shell); stage.add(sky, wood, tree, core, stones, sparks, glow, tail, sun);
   let asked = false, gone = false, idle = 0;
 
   return {
@@ -299,28 +366,27 @@ export async function createUnknown({ shards, rocks, swarm, stars, maps }, rende
     sync() {},
     update({ time, dt, px, depth, t, tall }) {
       const lean = tall ? 1.02 : 0.2, show = smooth(0.3, 0.8, depth), done = t >= END;
-      if (done) idle += dt;
+      idle = done ? idle + dt : 0;
       shared.t.value = t; shared.time.value = time; shared.idle.value = Math.max(0, t - T.gather) + idle;
       axis.set(Math.cos(lean), Math.sin(lean), 0.12).normalize();
-      body.rotation.y = idle * 0.02; stage.scale.setScalar(1.7 + 0.22 * smooth(8.6, END, t));
+      const risen = smooth(8.3, END, t), growth = smooth(T.earth, 3.42, t);
+      const radius = .035 + growth*(.965 + .15*(1.-smooth(3.92, T.hit, t)));
+      body.rotation.set(-.26 * risen, -.6 * (1.-growth) + idle * .02, -.13 * risen, 'ZXY');
+      body.scale.setScalar(radius);
+      stage.scale.setScalar(1.7 + 0.22 * smooth(8.6, END, t));
 
       tree.visible = wood.visible = t < 3.4; tree.material.uniforms.t.value = t; tree.material.uniforms.lean.value = lean; tree.material.uniforms.uPx.value = px; tree.material.uniforms.uFade.value = show;
-      const size = 0.1 + (BIG - 0.1) * smooth(T.earth, 3.5, t), near = smooth(2.7, T.touch, t) ** 1.7, press = smooth(T.touch, T.hit, t);
-      const open = 1.75 + 1.35 * smooth(T.earth, 2.9, t), gap = (open + (BIG - open) * near) * (1 - 0.4 * press);
-      earths.forEach((e, i) => {
-        const s = i ? 1 : -1, u = e.material.uniforms;
-        e.visible = t > T.earth && t < T.hit + 0.1; e.position.copy(axis).multiplyScalar(gap * s); e.scale.setScalar(size * (1 + 0.06 * press));
-        u.off.value = gap / size; u.heat.value = smooth(2.9, T.touch, t) * 0.62 + 0.75 * press; u.crack.value = press; u.turn.value = (i ? 3.55 : 0.35) + t * 0.05; skies[i].material.uniforms.power.value = 1 - smooth(3.75, T.touch, t);
-      });
-      const flying = t >= T.hit - 0.02;
-      for (const o of [world, stones, sparks]) o.visible = flying;
-      pieces.setDrawRange(0, t > 9.4 ? pieces.userData.outer : Infinity);
-      sparks.visible = flying && t < 7.6; sparks.material.uniforms.t.value = t; sparks.material.uniforms.uPx.value = px;
+      const press = smooth(T.touch, T.hit, t), flying = t >= T.hit;
+      world.visible = t > T.earth;
+      stones.visible = sparks.visible = flying;
+      pieces.setDrawRange(0, !flying || t > 9.4 ? pieces.userData.outer : Infinity);
+      sparks.material.uniforms.uPx.value = px;
       const gather = smooth(T.gather - 0.5, T.gather + 0.6, t);
       core.visible = gather > 0 && t < 9.4; core.scale.setScalar(0.12 + 0.88 * smooth(T.gather - 0.5, 8.3, t));
-      shell.visible = t > 8.2; shell.material.uniforms.power.value = smooth(8.2, 9.3, t) * (0.6 + 1.5 * Math.exp(-(((t - T.built) * 3) ** 2)));
+      shell.material.uniforms.power.value = growth * (1 - smooth(4.23, T.hit, t)) + smooth(8.2, 9.3, t) * (.82 + 1.2 * Math.exp(-(((t - T.built) * 3) ** 2)));
+      shell.visible = shell.material.uniforms.power.value > .001;
 
-      const w = idle * 0.055 - 0.5, turn = w - 0.6 * Math.sin(w), risen = smooth(8.3, END, t);
+      const w = idle * .055 - .88, turn = w - .48 * Math.sin(w);
       sun.position.set(Math.sin(turn), 0.62, Math.cos(turn) * 0.8).normalize(); light.lerpVectors(first, sun.position, risen).normalize(); sun.position.copy(light).multiplyScalar(1.5);
       sun.scale.setScalar(0.62); sun.material.uniforms.power.value = show * risen; sun.visible = risen > 0.01;
 
@@ -328,23 +394,25 @@ export async function createUnknown({ shards, rocks, swarm, stars, maps }, rende
       const drawn = smooth(T.still, 6.7, t) * (1 - smooth(7.2, 8.6, t)), early = t < 2.6;
       glow.position.set(0, early ? taken * taken * 0.55 : 0, early ? taken * 1.4 : 0);
       glow.scale.setScalar(early ? 0.8 + taken * 0.45 : blast > drawn ? 2.4 + 2.2 * smooth(T.touch, 5.4, t) : 2.3);
-      g.power.value = show * (early ? (1 + 0.9 * Math.exp(-(((t - 1.2) * 3.2) ** 2))) * (1 - smooth(1.7, 2.5, t)) : Math.max(blast * 1.5 + press * (t < T.hit ? 0.9 : 0), drawn)); g.rays.value = early ? 0.12 + 0.3 * taken : 0.65;
+      g.power.value = show * (early ? (1 + 0.9 * Math.exp(-(((t - 1.2) * 3.2) ** 2))) * (1 - smooth(1.7, 2.5, t)) : Math.max(blast * 1.5 + press * (t < T.hit ? 0.16 : 0), drawn)); g.rays.value = early ? 0.12 + 0.3 * taken : 0.65;
       if (early) g.tint.value.set(1, 0.62, 0.22); else if (blast > drawn) g.tint.value.set(1, 0.6, 0.34); else g.tint.value.set(0.2, 1, 0.45);
       glow.visible = g.power.value > 0.002; wood.material.uniforms.heart.value.set(glow.position.x, glow.position.y, glow.position.z, early ? g.power.value : 0);
-      sky.material.uniforms.power.value = show * (0.3 * smooth(2.4, 3.8, t) + press * 0.6) * (1 - smooth(T.still - 0.3, 6.9, t)); sky.visible = t > 2.4 && t < 6.9;
+      sky.material.uniforms.power.value = show * (0.3 * smooth(2.4, 3.8, t) + press * 0.6 - .63 * smooth(T.still - .3, 7.5, t));
+      sky.visible = sky.material.uniforms.power.value > .012;
 
       const fall = (t - T.pod) / (T.land - T.pod);
       tail.visible = fall > 0 && fall < 1.25;
       if (tail.visible) {
-        const k = Math.min(1, fall), far = 1 - k * k * (0.4 + 0.6 * k), end = site.x, up = site.y;
-        tail.position.set(end + 2.5 * far + 0.5, up + 1.45 * far + 0.29, site.z + 0.12 + 0.2 * far); tail.rotation.z = Math.atan2(1.45, 2.5) + Math.PI; tail.scale.set(0.58, 0.035, 1);
+        landing.copy(site).applyQuaternion(body.quaternion);
+        const k = Math.min(1, fall), far = 1 - k * k * (0.4 + 0.6 * k), end = landing.x, up = landing.y;
+        tail.position.set(end + 2.5 * far + 0.5, up + 1.45 * far + 0.29, landing.z + 0.12 + 0.2 * far); tail.rotation.z = Math.atan2(1.45, 2.5) + Math.PI; tail.scale.set(0.58, 0.035, 1);
         tail.material.uniforms.power.value = smooth(0, 0.15, fall) * (1 - smooth(1, 1.25, fall)) * 1.6;
       }
       shared.landed.value = t < T.land ? 0 : 1 + 7 * Math.exp(-(t - T.land) * 7) * (done ? 0 : 1);
 
       const after = Math.max(0, t - T.hit), rumble = press * (t < T.hit ? 1 : Math.exp(-after * 2.6)) + 0.35 * Math.exp(-(((t - T.land) * 9) ** 2));
       return {
-        flash: t < T.hit - 0.12 ? 0 : t < T.hit ? 1.5 * smooth(T.hit - 0.12, T.hit, t) : 1.5 * Math.exp(-after * 6),
+        flash: .37 * smooth(T.hit - .18, T.hit, t) * Math.exp(-after * 5),
         shock: after > 0 && after < 1.5 ? [after * 1.15, Math.exp(-after * 1.9)] : [0, 0],
         shake: [Math.sin(t * 71) * rumble, Math.sin(t * 59 + 2) * rumble],
         dim: 1 - 0.55 * (1 - smooth(8.4, 9.6, t)) * show,
