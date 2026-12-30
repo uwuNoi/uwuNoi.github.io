@@ -83,7 +83,7 @@ void main(){
   vec2 d = (gl_PointCoord - .5)*vShape.x;
   float g = max(0., exp(-dot(d, d)*vShape.y) - vShape.w)/(1. - vShape.w);
   if (vShape.z > 0.) { vec2 ad = abs(d); float len = vShape.x*.11, thin = vShape.y*2.2;
-    g += vShape.z*.16*(exp(-ad.x/len - ad.y*ad.y*thin) + exp(-ad.y/len - ad.x*ad.x*thin))*smoothstep(.5, .28, max(ad.x, ad.y)/vShape.x); }
+    g += vShape.z*.16*(exp(-ad.x/len - ad.y*ad.y*thin) + exp(-ad.y/len - ad.x*ad.x*thin))*(1.-smoothstep(.28, .5, max(ad.x, ad.y)/vShape.x)); }
   gl_FragColor = vec4(vCol*g, 1.);
 }`;
 

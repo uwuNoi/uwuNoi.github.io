@@ -1,6 +1,6 @@
 export const WORDS = {
   zh: {
-    title: '標題', about: '介紹你自己', summary: '這個專案在做什麼', note: '備註（可以留空）', credit: '圖片來源（可以留空）',
+    title: '標題', about: '介紹你自己', summary: '這個作品在做什麼', note: '備註（可以留空）', credit: '圖片來源（可以留空）',
     name: '名字', tagline: '名字下面那一句', onHome: '放在首頁', onHomeOf: '把「{name}」放在首頁', partTitle: '小標題', partText: '這一段要寫什麼', addPart: '新增一段', emptyPart: '這一段', unknownLead: '開頭一句', ending: '結局，訪客按了才看得到', titanName: '泰坦的名字', titanOf: '掌管什麼', mapTexts: '每張地圖的介紹', heirTexts: '每位黃金裔的介紹',
     newContact: '新增聯絡方式', contactHint: '貼上你的個人頁連結', addContact: '加入', contactName: '顯示名稱', up: '往上', down: '往下', upOf: '把「{name}」往上移', downOf: '把「{name}」往下移', dropOf: '移除「{name}」',
     zh: '中文', en: '英文', inLang: '{what}（{lang}）', twinEmpty: '還沒有{lang}，訪客會看到{other}',

@@ -1,8 +1,8 @@
 export const STRINGS = {
   zh: {
-    universe: '宇宙', galaxy: '銀河', about: '關於我', projects: '專案', contact: '聯絡', amphoreus: '翁法羅斯', amphoreusOutside: '?', unknown: '???',
+    universe: '宇宙', galaxy: '銀河', about: '關於我', projects: '作品', contact: '聯絡', amphoreus: '翁法羅斯', amphoreusOutside: '?', unknown: '???',
     mapHint: '點一顆亮星，飛進去看看。',
-    home: '首頁', works: '作品', contactMe: '聯絡我', menu: '選單', sections: '這一頁的段落', skyCredit: '星空：ESA/Gaia，Kevin M. Loch（CC BY-SA 4.0）', styleLabel: '風格',
+    home: '首頁', works: '作品', enterWorks: '進入作品', contactMe: '聯絡我', menu: '選單', sections: '這一頁的段落', skyCredit: '星空：ESA/Gaia，Kevin M. Loch（CC BY-SA 4.0）', styleLabel: '風格',
     flyEarth: '飛到地球', flyPlanet: '飛到這顆行星', flyStar: '飛到這顆星', editAbout: '編輯關於我', editWorks: '新增或排列作品', editWork: '編輯這個作品', editContact: '編輯聯絡方式', editPlace: '編輯「{to}」',
     universeText: '每個光點都是一個星系，中間是我們的銀河。比較亮的可以點開來看。',
     diveRing: '點環或繼續放大，進到裡面', diveNext: '繼續往前，到{to}', diveOut: '繼續往前，回到宇宙', spoiler: '看結局，會劇透',
@@ -12,7 +12,7 @@ export const STRINGS = {
     fate: '命運', pillars: '支柱', creation: '創生', calamity: '災厄',
     seeFilm: '看電影介紹', again: '再看一次', againFilm: '再看一次進場動畫', filmLabel: '進場動畫《如我所書》', soundOn: '開啟聲音', soundOff: '關閉聲音', boarding: '星穹列車正駛入永恆之地', skip: '跳過', ask: '確定要進來嗎？', askWarn: '包含一些\n《復仇者聯盟：末日崛起》的內容。', askPlay: '進去', askLater: '離開',
     original: '原圖', compareLabel: '拖曳比較原圖與轉換後', styleBack: '上一種風格', styleNext: '下一種風格', loading: '載入中',
-    planetsHint: '點一顆行星，看那個專案。',
+    planetsHint: '點一顆行星，看那個作品。',
     building: '建造中', open: '在新分頁開啟',
     addMe: '加我', visit: '前往',
     farAway: '大約 {n} 萬光年外', nextTo: '接著看{to}', nextContact: '在哪裡找得到我',
@@ -30,7 +30,7 @@ export const STRINGS = {
   en: {
     universe: 'Universe', galaxy: 'Galaxy', about: 'About', projects: 'Projects', contact: 'Contact', amphoreus: 'Amphoreus', amphoreusOutside: '?', unknown: '???',
     mapHint: 'Pick a bright star and fly in.',
-    home: 'Home', works: 'Projects', contactMe: 'Contact me', menu: 'Menu', sections: 'Sections of this page', skyCredit: 'Night sky: ESA/Gaia, Kevin M. Loch (CC BY-SA 4.0)', styleLabel: 'Style',
+    home: 'Home', works: 'Projects', enterWorks: 'View projects', contactMe: 'Contact me', menu: 'Menu', sections: 'Sections of this page', skyCredit: 'Night sky: ESA/Gaia, Kevin M. Loch (CC BY-SA 4.0)', styleLabel: 'Style',
     flyEarth: 'Fly to Earth', flyPlanet: 'Fly to this planet', flyStar: 'Fly to this star', editAbout: 'Edit about', editWorks: 'Add or reorder projects', editWork: 'Edit this project', editContact: 'Edit contacts', editPlace: 'Edit “{to}”',
     universeText: 'Every point of light is a galaxy. Ours is in the middle. Pick one of the brighter ones to see what it is.',
     diveRing: 'Pick the ring or keep zooming to go inside', diveNext: 'Keep going to {to}', diveOut: 'Keep going, back to the universe', spoiler: 'Show the ending (spoilers)',

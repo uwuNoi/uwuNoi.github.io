@@ -27,9 +27,19 @@ export function snapDepth(from, value, max = 3) {
   return clamp(Math.abs(value - base) > (base === from ? need : 0.45) ? base + Math.sign(d) : base, -1, max);
 }
 
+// 同一軌道上等角排列，下一圈多放幾顆。縮放時每顆仍以自己的三維座標為中心。
 export function planetPosition(i, total, angle) {
-  const r = 1.9 + i * (total > 5 ? 0.72 : 1.05);
-  const a = 0.55 + i * 2.39996 + angle;
+  if (total === 1) {
+    const a = 0.937 + Math.sin(angle) * 0.072;
+    return [Math.cos(a) * 1.9, 0, Math.sin(a) * 1.9];
+  }
+  const rings = Math.ceil((Math.sqrt(1 + 4 * total / 3) - 1) / 2);
+  const end = (row) => Math.round(total * row * (row + 1) / (rings * (rings + 1)));
+  let row = 1;
+  while (i >= end(row) && row < rings) row++;
+  const start = end(row - 1), count = end(row) - start;
+  const a = 0.55 + (i - start) * 2 * Math.PI / count + (row - 1) * 0.87 + angle / row;
+  const r = 1.9 + (row - 1) * 1.78;
   return [Math.cos(a) * r, 0, Math.sin(a) * r];
 }
 export const orbitRadius = (i, total) => Math.hypot(...planetPosition(i, total, 0));

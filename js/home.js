@@ -1,6 +1,6 @@
 // 首頁：蓋在固定的星空上、可以往下捲的一頁。3D 場景從這裡讀捲動進度、每個星球的位置和標題的字型。
 import { pick, t } from './i18n.js';
-import { brand, h, rowOf } from './ui.js';
+import { brand, h, rowOf, projectIndex, projectLinks } from './ui.js';
 export { isCode } from './ui.js';
 
 // 網頁上只看得到 q1、q2，不會把那兩個地方說出來
@@ -17,6 +17,8 @@ export function createHome({ root, veil, name: nameButton, jumps, reduced, enter
   // 標題從頭到尾是同一個元素，內容更新時只換裡面的字
   const heading = h('h1', { class: 'name', tabindex: '-1' }), first = h('section', { class: 'hero grid', id: 'top', 'data-veil': '0' });
   const main = h('div', { class: 'home-body' }), credit = h('footer', { class: 'home-credit grid' });
+  // 先讓標題套用頁面的字型，再量寬度，離開文件時量到的是預設字型。
+  first.append(heading);
   root.replaceChildren(first, main, credit);
 
   const go = (path, world) => { tell('enter', { path, world, rect: boxOf(world)?.getBoundingClientRect() ?? null }); enter(path); };
@@ -64,15 +66,25 @@ export function createHome({ root, veil, name: nameButton, jumps, reduced, enter
     const lead = pick(site.about, lang).trim(), rows = site.sections.filter((s) => s.home && pick(s.text, lang).trim());
     return section('about', t(lang, 'about'), ['about'], [lead && h('p', { class: 'sec-lead' }, lead), rows.length > 0 && h('dl', { class: 'rows' }, rows.map((s) => rowOf(s, lang))), h('p', { class: 'acts' }, fly('flyEarth', ['about']))]);
   }
-  const job = (p) => h('article', { class: 'job', id: `home-${p.id}` }, h('h3', {}, pick(p.title, lang) || t(lang, 'untitled')), picture(p),
+  const job = (p) => h('article', { class: 'job', id: `home-${p.id}` }, h('h3', {}, pick(p.title, lang) || t(lang, 'untitled')),
+    p.status === 'building' && h('p', { class: 'status' }, t(lang, 'building')), picture(p),
     pick(p.summary, lang) && h('p', { class: 'sum' }, pick(p.summary, lang)),
     p.tags.length > 0 && h('ul', { class: 'tags' }, p.tags.map((s) => h('li', {}, s))),
     pick(p.note, lang) && h('p', { class: 'note' }, pick(p.note, lang)),
-    h('p', { class: 'acts' }, p.open && h('a', { class: 'btn solid', href: p.open, target: '_blank', rel: 'noopener' }, t(lang, 'open')), fly('flyPlanet', ['projects', p.id])));
-  function works() {
-    const live = projects.filter((p) => p.status === 'live');
-    if (!live.length && !build) return null;
-    return section('projects', t(lang, 'works'), ['projects'], [h('div', { class: 'jobs' }, live.map(job)), build && !plain && h('p', { class: 'acts' }, h('button', { type: 'button', class: 'btn', onclick: () => go(['projects'], 'projects') }, t(lang, 'editWorks')))]);
+    h('p', { class: 'acts' }, p.open && h('a', { class: 'btn solid', href: p.open, target: '_blank', rel: 'noopener' }, t(lang, 'open')), fly('flyPlanet', ['projects', p.id])),
+    plain && projectLinks(projects, p, lang, (to) => go(to, 'projects')));
+  function works(path) {
+    if (!projects.length && !build) return null;
+    const button = (label, to) => h('button', { class: 'btn', type: 'button', onclick: () => go(to, 'projects') }, label);
+    const entry = button(t(lang, build ? 'editWorks' : 'enterWorks'), ['projects']);
+    let body = [h('p', { class: 'acts' }, entry)];
+    // 無 WebGL 時沿用同一組網址，進去後才載入作品圖片。
+    if (plain && path[0] === 'projects') {
+      const selected = projects.find((p) => p.id === path[1]);
+      body = selected ? [button('← ' + t(lang, 'works'), ['projects']), job(selected)]
+        : [button('← ' + t(lang, 'home'), []), projectIndex(projects, lang, (to) => go(to, 'projects'))];
+    }
+    return section('projects', t(lang, 'works'), ['projects'], body);
   }
   function person(c) {
     const big = pick(c.label, lang).trim() || c.name, small = c.handle && c.handle !== big ? c.handle : '';
@@ -89,14 +101,14 @@ export function createHome({ root, veil, name: nameButton, jumps, reduced, enter
     const name = heading.textContent;
     if (name === measured) return;
     const mine = ++asked;
-    await document.fonts?.load('700 100px Schibsted', name).catch(() => {});
-    await document.fonts?.load('700 100px "Noto TC"', name).catch(() => {});
-    if (mine !== asked) return;
-    const g = document.createElement('canvas').getContext('2d'); g.font = `700 100px ${getComputedStyle(heading).fontFamily}`;
-    const m = g.measureText(name), ink = (m.actualBoundingBoxLeft + m.actualBoundingBoxRight) / 100 - 0.04 * ([...name].length - 1), left = -m.actualBoundingBoxLeft / 100;
+    const font = `italic 400 100px ${getComputedStyle(heading).fontFamily}`;
+    await document.fonts?.load(font, name).catch(() => {});
+    if (mine !== asked || heading.textContent !== name) return;
+    const g = document.createElement('canvas').getContext('2d'); g.font = font;
+    const m = g.measureText(name), ink = Math.max(m.width, m.actualBoundingBoxLeft + m.actualBoundingBoxRight) / 100 - 0.04 * ([...name].length - 1);
     measured = name;
-    const wide = Math.max(1.8, Math.min(7, ink || 3)), style = name === 'Menko' ? ['', ''] : [wide.toFixed(4), `${(-left).toFixed(4)}em`];
-    root.style.setProperty('--name-w', style[0]); root.style.setProperty('--name-left', style[1]); heading.classList.toggle('is-long', ink > 7);
+    const wide = Math.max(1.8, Math.min(7, ink || 3));
+    root.style.setProperty('--name-w', wide.toFixed(4)); heading.classList.toggle('is-long', ink > 7);
     tell('heading');
   }
   function setName(name) { if (heading.textContent === name) return; heading.textContent = name; nameButton.textContent = name; measure(); }
@@ -107,8 +119,9 @@ export function createHome({ root, veil, name: nameButton, jumps, reduced, enter
     setName(site.name);
     const line = pick(site.tagline, lang).trim(), hasPeople = site.contacts.length > 0;
     first.replaceChildren(heading, ...[line && !build && h('p', { class: 'tagline' }, line), build?.hero?.({ setName }),
-      h('p', { class: 'cta' }, h('button', { type: 'button', class: 'btn solid', onclick: () => scrollToSection('about') }, t(lang, 'about')), hasPeople && h('button', { type: 'button', class: 'btn', onclick: () => scrollToSection('contact') }, t(lang, 'contactMe')))].flat().filter(Boolean));
-    main.replaceChildren(...[extra && section('place', null, null, extra), extra?.dataset.of !== 'about' && about(), works(), people(), beyond()].filter(Boolean));
+      h('div', { class: 'dawn', 'aria-hidden': 'true' }),
+      h('button', { type: 'button', class: 'cta', 'aria-label': t(lang, 'about'), onclick: () => scrollToSection('about') })].flat().filter(Boolean));
+    main.replaceChildren(...[extra && section('place', null, null, extra), extra?.dataset.of !== 'about' && about(), works(next.path), people(), beyond()].filter(Boolean));
     credit.replaceChildren(h('p', {}, t(lang, 'skyCredit')));
     nameButton.textContent = site.name;
     jumps.setAttribute('aria-label', t(lang, 'sections'));
@@ -154,6 +167,7 @@ export function createHome({ root, veil, name: nameButton, jumps, reduced, enter
   function restOf(key) {
     const s = key === 'top' ? null : document.getElementById(`home-${key}`);
     if (!s) return 0;
+    if (key === 'projects' && !plain) return s.getBoundingClientRect().top + top();
     const side = s.querySelector(':scope > .world'), h2 = s.querySelector('h2'), title = (!side || side.getBoundingClientRect().left > h2?.getBoundingClientRect().left + 60) && h2, from = (title || s).getBoundingClientRect().top + top();
     return Math.max(0, from - (title || s.classList.contains('job') ? barHeight() + 32 : s.dataset.veil ? 0 : barHeight()));
   }
@@ -183,7 +197,7 @@ export function createHome({ root, veil, name: nameButton, jumps, reduced, enter
   function seek(from) {
     if (away) came = from;
     const key = from?.length && !['map', 'universe'].includes(from[0]) ? NEUTRAL[from[0]] ?? from[0] : '', box = key ? root.querySelector(`[data-world="${key}"]`) : null, r = box?.getBoundingClientRect();
-    if (box && !(went?.key === from[0] && went.w === innerWidth) && (r.bottom < 80 || r.top > innerHeight - 80)) { const y = restOf(NEUTRAL[from[0]] ? 'beyond' : document.getElementById(`home-${from[1]}`) ? from[1] : key); if (away) root.scrollTop = y; else scrollTo(0, y); }
+    if (box && !(went?.key === from[0] && went.w === innerWidth) && (r.bottom < 80 || r.top > innerHeight - 80)) { const y = restOf(NEUTRAL[from[0]] ? 'beyond' : key); if (away) root.scrollTop = y; else scrollTo(0, y); }
     shade(); return box;
   }
   // from：從哪個地方回來。landed：是一路飛回來的，文字已經淡入好了，不用再淡一次
@@ -209,7 +223,7 @@ export function createHome({ root, veil, name: nameButton, jumps, reduced, enter
     worlds: () => [...root.querySelectorAll('[data-world]')].map((el) => { const path = pathOf(el.dataset.world); return { world: path[0], path, el, rect: el.getBoundingClientRect() }; }),
     get heading() {
       const s = getComputedStyle(heading);
-      return { el: heading, text: heading.textContent, rect: heading.getBoundingClientRect(), family: s.fontFamily, size: parseFloat(s.fontSize), weight: s.fontWeight, letterSpacing: parseFloat(s.letterSpacing) || 0, lineHeight: parseFloat(s.lineHeight), font: `${s.fontWeight} ${s.fontSize} ${s.fontFamily}` };
+      return { el: heading, text: heading.textContent, rect: heading.getBoundingClientRect(), family: s.fontFamily, size: parseFloat(s.fontSize), weight: s.fontWeight, letterSpacing: parseFloat(s.letterSpacing) || 0, lineHeight: parseFloat(s.lineHeight), font: `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}` };
     },
     // 飛行時逐格控制整頁的濃淡（0 到 1）；傳 null 就交還給 CSS 的淡入淡出
     fade(v) { if (away) page.classList.toggle('is-scrolled', v > 0 && root.scrollTop > 24); for (const el of [root, veil]) { el.classList.toggle('is-driven', v !== null); el.style.setProperty('--home', v === null ? '' : String(v)); } },

@@ -1,0 +1,107 @@
+/* 日出、星圖與頁首使用同一個軌道記號。 */
+:root {
+  --orbit-sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 54 46'%3E%3Cg fill='none' stroke='%23ffe0a7'%3E%3Cellipse cx='27' cy='23' rx='26' ry='8.5' transform='rotate(-30 27 23)'/%3E%3Ccircle cx='27' cy='23' r='17' opacity='.55' stroke-dasharray='1 3'/%3E%3C/g%3E%3Cpath fill='%23fff0cd' d='M27 1Q28 22 41 23Q28 24 27 45Q26 24 13 23Q26 22 27 1Z'/%3E%3Ccircle cx='42' cy='9' r='2.5' fill='%23ffce7a'/%3E%3C/svg%3E");
+  --glow-line: linear-gradient(90deg,#f3c480 0%,#f3c48066 30%,transparent);
+}
+#home.live-dawn .dawn { display: none; }
+#home.live-dawn .hero {
+  background: radial-gradient(ellipse at 46% 41%, #0209185e,transparent 45%),
+    linear-gradient(#060e20a1, #04152b26 33%, transparent 75%, #03071270);
+}
+#home .tagline { color: #fff4df; text-shadow: 0 1px 6px #010817,0 0 18px #031530; }
+#home .tagline:lang(en) { letter-spacing: .05em; }
+#home .cta { filter: drop-shadow(0 0 6px #ffe4a0b0); }
+.is-home .bar::before {
+  inset: auto; height: 40px; width: 46px; z-index: 0;
+  opacity: 1; background: var(--orbit-sign) center/contain no-repeat;
+  filter: drop-shadow(0 0 8px #ffdd9550); transition: opacity .22s, transform .36s;
+}
+.is-scrolled .is-home .bar::before { opacity: 0; transform: translateY(-12px); }
+.is-home #name { color: #fff0d6; }
+#more i { border-bottom-width: 0; }
+#more i::after { content: ""; position: absolute; width: 74%; background: currentColor; right: 0; bottom: 0; height: 1.5px; transition: width .2s; }
+#more:hover i::after { width: 100%; }
+#more[aria-expanded=true] i { rotate: 45deg; }
+#more[aria-expanded=true] i::after { rotate: 90deg; width: 100%; }
+#jumps button[aria-current], #jumps button:hover { color: #ffdfa9; }
+#jumps button::after { height: 1px; background: radial-gradient(closest-side,#ffe8bc,transparent); }
+
+#drawer {
+  min-width: min(252px, 88vw); max-height: calc(100dvh - var(--bar)); overflow-y: auto;
+  border-color: #d9bf935e; box-shadow: 0 22px 70px #02071391;
+  background: radial-gradient(ellipse at 110% 28%,#244267aa,transparent 76%), #050e20fa;
+}
+#drawer button { letter-spacing: .055em; font-family: var(--serif); }
+#drawer button::after {
+  content: ""; margin-left: auto; width: 6px; height: 6px; rotate: 45deg;
+  border: 1px solid #ffda9b94; flex: none;
+}
+#drawer button:is(:hover,:focus-visible,[aria-current])::after { background: #ffe4ad; box-shadow: 0 0 12px #e8ac4e; }
+#drawer > button + button { border-block-start: 1px solid #c4d7ff21; }
+@media (max-width: 760px) {
+  .is-home .bar::before { height: 34px; width: 38px; }
+  .is-home #drawer {
+    max-height: 100dvh; padding-bottom: max(28px,env(safe-area-inset-bottom));
+    background: radial-gradient(ellipse at 77% 121%,#346ca7e6,transparent 47%), linear-gradient(155deg,#060912,#060d20ed);
+  }
+  .is-home #drawer .drawer-jumps { margin-bottom: 28px; border-bottom: 1px solid #f7d8a365; padding-bottom: 24px; }
+  .is-home #drawer > button { font: 400 clamp(17px,2.6svh,22px) var(--hand); min-height: 60px; color: #ffe3b5; }
+  .is-home #drawer .drawer-jumps button { font-weight: 400; }
+}
+
+/* 星體照亮右側，左側保留足夠對比閱讀長文。 */
+@media (min-width: 1000px) {
+  #veil {
+    background: radial-gradient(ellipse at 8% 38%,#0d2136a6,transparent 62%),
+      linear-gradient(90deg,#020914f7 5%, #040c19f0 38%, #040d1cc4 51%, transparent 76%);
+  }
+}
+@media (max-width: 999.98px) {
+  .sec-text::before { background: linear-gradient(transparent, #030c1bee 112px calc(100% - 84px), transparent); }
+}
+#home .sec h2, .is-new .panel:is([data-key="about"],[data-key="contact"]) .entry h1,
+.is-new #caption:not(.has-projects) h1 {
+  color: #fff5e2; font-family: var(--serif); font-weight: 500; letter-spacing: .07em;
+}
+#home .sec h2 { text-shadow: 0 0 30px #80bbf040; }
+#home .sec h2::after {
+  content: ""; display: inline-block; vertical-align: middle;
+  width: clamp(42px,7vw,130px); height: 12px; margin-left: .36em;
+  background: var(--glow-line) center / 100% 1px no-repeat,
+    radial-gradient(closest-side, #ffecbf 45%,#ffc0776e 60%,transparent) left center/8px 8px no-repeat;
+}
+#home .row dt, .panel[data-key="about"] .row dt { color: #ffcf90; font-weight: 500; }
+#home .row dd { line-height: 1.8; color: #e4ebf5; }
+#home .row dd:lang(en) { line-height: 1.62; }
+#home .sec .acts .btn {
+  background: linear-gradient(120deg,#28344885,#0c162ba1);
+  box-shadow: inset 0 0 20px #abb7f00d; border-color: #ffdc9fa6;
+  transition: background-color .3s, box-shadow .3s, color .3s;
+}
+#home .sec .acts .btn:is(:hover,:focus-visible) { color: #09162b; background: #ffdda1; box-shadow: 0 0 30px #ffbb6533; }
+#home .sec .acts .btn::after { transition: transform .3s; }
+#home .sec .acts .btn:hover::after { transform: translate(3px,-3px); }
+.people li, .people li:last-child { border-color: #c7d9f452; }
+.people a .brand { color: #ffdea9; }
+.people a .handle { color: #bbd2e6; }
+.people a:hover { background: linear-gradient(90deg,#edb65d19,#4088c71c,transparent); }
+.people a:is(:hover,:focus-visible) .who, .people a:is(:hover,:focus-visible) .handle { color: #ffdfad; }
+@media (max-width: 480px) {
+  .people a, .panel .sheet .people a { column-gap: 12px; }
+  .people .handle, .panel .sheet .people .handle { font-size: 13px; overflow-wrap: anywhere; }
+  #home .row { padding-block-end: 24px; }
+}
+#home .q .world::after {
+  content: ""; position: absolute; inset: -2%; border-radius: 50%; color: var(--glint);
+  pointer-events: none; border: 1px dotted currentColor; opacity: .28; transition: opacity .3s,transform .6s;
+}
+#home .q:is(:hover,:focus-visible) .world::after { opacity: .78; transform: rotate(12deg) scale(1.04); }
+#home .q-sign { text-shadow: 0 0 18px var(--glint), 0 1px 9px #01071a; }
+#ask { background: radial-gradient(ellipse at 50% 0,#19444ccf,transparent 74%),#030c17f2; }
+#ask .open { background: linear-gradient(120deg,#c4ffe8,#b9dcff); }
+[data-at="#/unknown"] .entry { text-shadow: 0 1px 6px #000; }
+[data-at="#/unknown"] .entry .lead { color: #e8f2ff; }
+@media (prefers-reduced-motion: reduce) {
+  .is-home .bar::before, #home .q .world::after, #home .sec .acts .btn::after { transition: none; }
+}
+.has-dust #home.live-dawn .hero { background: linear-gradient(#030b18a1, transparent 33% 75%, #03071270); }
