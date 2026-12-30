@@ -2,8 +2,7 @@ import { BRANDS } from './brands.js';
 import { TITAN_GROUPS } from './content.js';
 import { t, pick } from './i18n.js';
 import { createMenu } from './menu.js';
-import { NEIGHBOURS } from './neighbours.js';
-import { INSIDE, MAP, onward, PLACES } from './router.js';
+import { INSIDE, onward, parentPath, PLACES } from './router.js';
 import { TITANS } from './scene/tour/names.js';
 import { formatScale, scaleExponent } from './scene/zoom.js';
 
@@ -44,7 +43,7 @@ export function projectIndex(projects, lang, go, highlight) {
     const point = () => highlight?.(key, true), leave = () => highlight?.(key, false);
     return h('li', {}, h('button', { type: 'button', 'data-work': key, onclick: () => go(to),
       onpointerenter: point, onpointerleave: leave, onfocus: point, onblur: leave },
-      h('span', { class: 'work-no', 'aria-hidden': 'true' }, serial(index)),
+      projects.length > 1 && h('span', { class: 'work-no', 'aria-hidden': 'true' }, serial(index)),
       h('span', { class: 'work-name' }, pick(p.title, lang) || t(lang, 'untitled')),
       p.status === 'building' && h('small', {}, t(lang, 'building'))));
   });
@@ -65,14 +64,14 @@ export function projectLinks(projects, p, lang, go) {
   return h('nav', { class: 'project-links', 'aria-label': t(lang, 'works') }, link(projects[index - 1], true), link(projects[index + 1], false));
 }
 
-export function createUI({ content, sections, go, hover, replay, parent, refilm, pickTitan, pickNear, select, hint, turn, back, reduced }) {
+export function createUI({ content, sections, go, hover, replay, refilm, pickTitan, select, hint, turn, back, reduced }) {
   const $ = (id) => document.getElementById(id);
   let { site, projects } = content;
-  const el = { crumbs: $('crumbs'), path: $('path'), caption: $('caption'), marks: $('marks'), panels: $('panels'), dive: $('dive'), skip: $('skip'), ask: $('ask'), map: $('map'), scale: $('scale').firstElementChild, universe: $('universe'), lang: $('lang'), edit: $('edit'), more: $('more'), drawer: $('drawer'), tools: $('tools'), notice: $('notice') };
+  const el = { crumbs: $('crumbs'), path: $('path'), caption: $('caption'), marks: $('marks'), panels: $('panels'), dive: $('dive'), skip: $('skip'), ask: $('ask'), map: $('map'), scale: $('scale').firstElementChild, retry: $('retry'), lang: $('lang'), edit: $('edit'), more: $('more'), drawer: $('drawer'), tools: $('tools'), notice: $('notice') };
   const marks = new Map(), panels = new Map(), menu = createMenu($('atlas'), h, { select, hint, turn, back, go, replay: refilm, reduced });
-  let lang = 'zh', build = null, marked = '', titan = -1, near = '', bare = false, kept = null;
+  let lang = 'zh', build = null, marked = '', titan = -1, bare = false, kept = null;
 
-  // 右上角的選單：宇宙、語言、編輯，手機上還有這一頁的段落
+  // 右上角的選單：語言、編輯，手機上還有這一頁的段落
   const opened = () => !el.drawer.hidden;
   function open(on) { el.drawer.hidden = !on; el.more.setAttribute('aria-expanded', String(on)); document.documentElement.classList.toggle('has-drawer', on); }
   function shut(focus = false) { if (!opened()) return; open(false); if (focus) el.more.focus(); }
@@ -84,13 +83,9 @@ export function createUI({ content, sections, go, hover, replay, parent, refilm,
 
   const nameOf = (path) => {
     if (!path.length) return t(lang, 'home');
-    if (path[0] === 'map') return t(lang, 'galaxy');
-    if (path[0] === 'universe') return t(lang, 'universe');
     if (path[0] === INSIDE[0] && path.length > 1) return pick(site.amphoreus?.inside[path[2]]?.title, lang) || t(lang, path.at(-1));
     return path.length === 1 ? t(lang, path[0]) : pick(projects.find((p) => p.id === path[1])?.title, lang) || t(lang, 'untitled');
   };
-
-  const fromOutside = (path) => (path.length === 1 && path[0] === 'amphoreus' ? t(lang, 'amphoreusOutside') : nameOf(path));
 
   function compare(p) {
     const { before, after } = p.compare;
@@ -167,22 +162,14 @@ export function createUI({ content, sections, go, hover, replay, parent, refilm,
     h('ul', { class: 'people' }, site.contacts.map((c) => { const big = pick(c.label, lang).trim() || c.name, small = c.handle && c.handle !== big ? c.handle : '';
       return h('li', {}, h('a', { href: c.url, target: '_blank', rel: 'noopener' }, brand(c.site), h('span', { class: 'who' }, big), small && h('span', { class: 'handle' }, small), h('span', { class: 'go' }, t(lang, c.add ? 'addMe' : 'visit')))); })));
 
-  const away = (n) => t(lang, 'farAway', { n: lang === 'zh' ? (n.mly * 100).toLocaleString('en-US') : n.mly });
-  const saying = () => { const n = NEIGHBOURS.find((x) => x.id === near); return n ? [h('b', {}, pick(n.name, lang)), `${away(n)}${lang === 'zh' ? '。' : '. '}${pick(n.text, lang)}`] : [t(lang, 'universeText')]; };
-  function visit(n) {
-    near = n && n.id !== near ? n.id : ''; pickNear(near);
-    for (const [key, b] of marks) if (key[0] === '~') b.setAttribute('aria-pressed', String(key === `~${near}`));
-    el.caption.querySelector('.said-of')?.replaceChildren(...saying());
-  }
-
-  // 人在首頁上的時候，星圖和每個地方的內容都還不放進網頁：有兩個地方不能先說出來
+  // 人在首頁上的時候，每個地方的內容都還不放進網頁：有兩個地方不能先說出來
   function renderMarks() {
     if (bare) { marks.clear(); marked = ''; el.marks.replaceChildren(); return; }
     const focused = document.activeElement?.dataset?.key;
-    const list = [[MAP, 'star'], ...NEIGHBOURS.map((n) => [[`~${n.id}`], 'near', '', n]), ...sections.map((s) => [[s], 'star']), ...projects.map((p) => [['projects', p.id], 'planet', p.status === 'building' && t(lang, 'building')]),
+    const list = [...projects.map((p) => [['projects', p.id], 'planet', p.status === 'building' && t(lang, 'building')]),
       ...(sections.includes('amphoreus') ? [[INSIDE, 'gate'], ...site.amphoreus.inside.titans.list.map((s, i) => [[...INSIDE, 'titans', i], 'titan', pick(s.of, lang), s])] : [])];
-    const keyOf = (path) => (path[0] === 'map' ? 'galaxy' : path.join('/'));
-    const labelOf = (path, s) => (s ? pick(s.name, lang) : fromOutside(path));
+    const keyOf = (path) => path.join('/');
+    const labelOf = (path, s) => (s ? pick(s.name, lang) : nameOf(path));
     const now = JSON.stringify(list.map(([path, , note]) => [path, !!note]));
     if (now === marked) {
       for (const [path, , note, s] of list) { const b = marks.get(keyOf(path)); b.querySelector('.mark-name').textContent = labelOf(path, s); if (note) b.querySelector('.mark-note').textContent = note; }
@@ -191,9 +178,9 @@ export function createUI({ content, sections, go, hover, replay, parent, refilm,
     marked = now;
     marks.clear();
     const make = ([path, kind, note, s]) => {
-      const key = keyOf(path), i = path[3], extra = kind === 'gate' ? { tabindex: '-1', 'aria-hidden': 'true' } : kind === 'near' ? { 'aria-pressed': String(s.id === near), 'data-right': !!s.right } : s ? { 'data-titan': i, 'data-group': s.group, 'aria-pressed': String(i === titan) } : {};
+      const key = keyOf(path), i = path[3], extra = kind === 'gate' ? { tabindex: '-1', 'aria-hidden': 'true' } : s ? { 'data-titan': i, 'data-group': s.group, 'aria-pressed': String(i === titan) } : {};
       const point = (on) => kind === 'planet' ? pointProject(key, on, true) : hover(on ? key : '');
-      const b = h('button', { type: 'button', class: `mark mark-${kind}`, 'data-key': key, ...extra, onclick: () => (kind === 'near' ? visit(s) : s ? choose(i) : go(path)),
+      const b = h('button', { type: 'button', class: `mark mark-${kind}`, 'data-key': key, ...extra, onclick: () => (s ? choose(i) : go(path)),
         onpointerenter: () => point(true), onpointerleave: () => point(false), onfocus: () => point(true), onblur: () => point(false) },
       kind === 'titan' && h('span', { class: 'glyph', 'aria-hidden': 'true' }), h('span', { class: 'mark-text' }, h('span', { class: 'mark-name' }, labelOf(path, s)), note && h('span', { class: 'mark-note' }, note)));
       if (kind === 'planet') {
@@ -219,11 +206,11 @@ export function createUI({ content, sections, go, hover, replay, parent, refilm,
     el.panels.replaceChildren(...panels.values());
   }
   function renderCrumbs(path) {
-    const up = parent(path), step = (to, label, first) => h('li', {}, h('button', { type: 'button', class: first ? 'up' : '', onclick: () => go(to) }, label));
+    const up = parentPath(path), step = (to, label, first) => h('li', {}, h('button', { type: 'button', class: first ? 'up' : '', onclick: () => go(to) }, label));
     const home = up.length === 0;
     if (path.length) document.body.classList.toggle('is-new', ['about', 'projects', 'contact'].includes(path[0]));   // 這幾個地方的上方列跟首頁同一個樣子
     el.path.setAttribute('aria-label', t(lang, 'path'));
-    el.crumbs.replaceChildren(...(path.length ? [step([], t(lang, 'home'), home), !home && path[0] !== 'universe' && step(up, nameOf(up), true)].filter(Boolean) : []));
+    el.crumbs.replaceChildren(...(path.length ? [step([], t(lang, 'home'), home), !home && step(up, nameOf(up), true)].filter(Boolean) : []));
   }
 
   let shown = null, still = 0;
@@ -234,14 +221,12 @@ export function createUI({ content, sections, go, hover, replay, parent, refilm,
   const tall = (entry) => document.body.style.setProperty('--panel-h', `${entry.offsetHeight}px`);
   const high = new ResizeObserver((all) => tall(all.at(-1).target));
   function renderPlace(path) {
-    const entry = panels.get(path.join('/')); if (near && path[0] !== 'universe') visit();
+    const entry = panels.get(path.join('/'));
     if (titan >= 0 && path[2] !== 'titans') choose(titan); if (path[2] === 'titans') engrave();
     high.disconnect();
     if (entry) { tall(entry); high.observe(entry); }
     label(path);
-    const caption = build?.caption(path) ?? (path[0] === 'universe' ? [h('h1', { tabindex: '-1' }, t(lang, 'universe')), h('p', { class: 'said-of', role: 'status' }, saying())] : path[0] === 'map'
-      ? [h('h1', { tabindex: '-1' }, site.name), h('p', {}, t(lang, 'mapHint'))]
-      : path.length === 1 && path[0] === 'projects' && !bare
+    const caption = build?.caption(path) ?? (path.length === 1 && path[0] === 'projects' && !bare
         ? [h('h1', { tabindex: '-1' }, t(lang, 'projects')), projectIndex(projects, lang, go, pointProject)]
       : []);
     el.caption.classList.toggle('has-projects', caption.some((node) => node.classList?.contains('project-index')));
@@ -251,9 +236,9 @@ export function createUI({ content, sections, go, hover, replay, parent, refilm,
     for (const p of panels.values()) if (p !== entry) { p.classList.remove('is-open'); p.scrollTop = 0; }
     entry?.classList.add('is-open');
     document.body.classList.toggle('has-panel', !!entry);
-    const next = onward(path), home = path.length > 0 && !parent(path.slice(0, 1)).length;
+    const next = onward(path);
     el.dive.hidden = !entry || path[0] !== INSIDE[0];
-    el.dive.textContent = t(lang, !path[1] ? 'diveRing' : next || home ? 'diveNext' : 'diveOut', { to: next ? next[2] && nameOf(next) : t(lang, 'home') });
+    el.dive.textContent = t(lang, !path[1] ? 'diveRing' : 'diveNext', { to: next ? next[2] && nameOf(next) : t(lang, 'home') });
   }
   function label(path) {
     renderCrumbs(path);
@@ -265,12 +250,12 @@ export function createUI({ content, sections, go, hover, replay, parent, refilm,
     update(content, nextSections, path) { ({ site, projects } = content); sections = nextSections; renderMarks(); label(path); },
     setBuilder(b) { build = b; },
     get panel() { return el.panels.querySelector('.is-open'); },
-    get builder() { return build; }, get near() { return near; },
-    render({ path, lang: next, hasMap, bare: only = false }) {
+    get builder() { return build; },
+    render({ path, lang: next, retry, bare: only = false }) {
       lang = next; el.bar = 0; bare = only;
       document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en';
-      el.universe.textContent = t(lang, 'universe');
-      el.universe.hidden = !hasMap;
+      el.retry.textContent = t(lang, 'retry3d');
+      el.retry.hidden = !retry;
       el.more.setAttribute('aria-label', t(lang, 'menu')); el.drawer.setAttribute('aria-label', t(lang, 'menu'));
       el.drawer.querySelector('.drawer-jumps').replaceChildren(...['about', ...(site.contacts.length ? ['contact'] : [])].map((k) => h('button', { type: 'button', 'data-to': k }, t(lang, k))));
       el.skip.textContent = t(lang, 'skip');

@@ -4,12 +4,14 @@
 const { open, OUT, sleep } = require('./lib.cjs');
 let bad = 0; const ok = (what, v, more = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', what, v && !process.env.V ? '' : more); };
 const W = +process.argv[2] || 1280, H = +process.argv[3] || 800, only = process.argv[4];
-const SEL = { '#/about': '#home-about .acts .btn', '#/projects': '#home-projects > .world', '#/projects/old-photo-style': '#home-projects .job .acts button', '#/contact': '#home-contact .acts .btn', '#/q1': '.q1', '#/q2': '.q2' };
+const SEL = { '#/about': '#home-about .acts .btn', '#/projects': '#home-projects > .world', '#/projects/old-photo-style': '#home-projects .acts button', '#/contact': '#home-contact .acts .btn', '#/q1': '.q1', '#/q2': '.q2' };
+const detail = '#/projects/old-photo-style', planet = '.mark[data-key="projects/old-photo-style"]';
 const st = (p) => p.evaluate(() => { const s = __app.scene, h = document.getElementById('home'), c = getComputedStyle(h), m = document.getElementById('map');
   return { hash: location.hash.length < 3 ? '#/' : location.hash, view: document.body.dataset.view, state: document.body.dataset.state, mode: s?.mode, home: document.body.classList.contains('is-home'), pageSeen: c.visibility !== 'hidden' && +c.opacity > 0.99, pageGone: c.visibility === 'hidden' || +c.opacity < 0.01, inert: h.inert, mapInert: m.inert, depth: +s?.depth.toFixed(3), y: Math.round(scrollY), riding: s?.riding, trip: !!s?.trip, panel: document.querySelector('.panel.is-open')?.dataset.key ?? '', scrolls: document.documentElement.scrollHeight > innerHeight + 5, focus: document.activeElement?.className + '|' + (document.activeElement?.textContent ?? '').slice(0, 20), driven: h.classList.contains('is-driven'), cls: document.body.className }; });
-const DEEP = { '#/': 0, '#/map': 0, '#/universe': -1, '#/about': 1, '#/projects': 1, '#/projects/old-photo-style': 2, '#/contact': 1, '#/q1': 1, '#/q2': 1, '#/amphoreus/inside': 2, '#/q1/inside': 2, '#/q1/inside/okhema': 3, '#/q1/inside/titans': 3, '#/q1/inside/journey': 3 };
-const good = (s, hash) => { const home = hash === '#/'; return (s.hash === hash || s.hash === hash.replace('#/amphoreus', '#/q1')) && s.view === (home ? 'home' : 'map') && s.mode === (home ? 'home' : 'map') && s.home === home && !s.trip && !s.driven && s.inert === !home && (home ? s.pageSeen && s.scrolls : s.pageGone) && s.mapInert === home && Math.abs(s.depth - DEEP[hash]) < 0.05 && (home || !s.riding) && s.state === (hash === '#/q2' && /is-void|is-playing/.test(s.cls) ? 'flying' : 'idle'); };
-const settle = async (p, hash, t = 40000) => { const t0 = Date.now(); let s; do { await sleep(200); await p.evaluate(() => { const f = document.querySelector('.reel[open]'); if (f) { [...f.querySelectorAll('button')].at(-1).click(); globalThis.__films = (globalThis.__films ?? 0) + 1; } }); s = await st(p); } while (!good(s, hash) && Date.now() - t0 < t); await sleep(400); return st(p); };
+const DEEP = { '#/': 0, '#/map': 0, '#/universe': 0, '#/about': 1, '#/projects': 1, '#/projects/old-photo-style': 2, '#/contact': 1, '#/q1': 1, '#/q2': 1, '#/amphoreus/inside': 2, '#/q1/inside': 2, '#/q1/inside/okhema': 3, '#/q1/inside/titans': 3, '#/q1/inside/journey': 3 };
+const OLD = ['#/map', '#/universe'];                                          // the old star map is gone: its addresses lead home
+const good = (s, asked) => { const hash = OLD.includes(asked) ? '#/' : asked; const home = hash === '#/'; return (s.hash === hash || s.hash === hash.replace('#/amphoreus', '#/q1')) && s.view === (home ? 'home' : 'map') && s.mode === (home ? 'home' : 'map') && s.home === home && !s.trip && !s.driven && s.inert === !home && (home ? s.pageSeen && s.scrolls : s.pageGone) && s.mapInert === home && Math.abs(s.depth - DEEP[hash]) < 0.05 && (home || !s.riding) && s.state === (hash === '#/q2' && /is-void|is-playing/.test(s.cls) ? 'flying' : 'idle'); };
+const settle = async (p, hash, t = 70000) => { const t0 = Date.now(); let s; do { await sleep(200); await p.evaluate(() => { const f = document.querySelector('.reel[open]'); if (f) { f.querySelector('.leave').click(); globalThis.__films = (globalThis.__films ?? 0) + 1; } }); s = await st(p); } while (!good(s, hash) && Date.now() - t0 < t); await sleep(400); return st(p); };
 const to = (p, hash) => p.evaluate((h) => { location.hash = h; }, hash);
 const clean = (log) => log.filter((l) => !/parallel_shader/.test(l));
 // how it went, not only where it ended: modes seen since the last call
@@ -21,16 +23,25 @@ const part = async (name, f) => { if (only && only !== name) return; console.log
     for (const [hash, sel] of Object.entries(SEL)) {
       const y = await p.evaluate((s) => { document.querySelector(s).scrollIntoView({ block: 'center', behavior: 'instant' }); return Math.round(scrollY); }, sel); await sleep(700);
       let ride = false; const t0 = Date.now(); await trace(p); await p.click(sel, { force: true }); while (Date.now() - t0 < 1500) { ride ||= (await st(p)).riding; await sleep(80); }
+      if (hash === detail) {
+        ok('entry opens the system', good(await settle(p, '#/projects'), '#/projects'));
+        await p.click(planet);
+      }
       let s = await settle(p, hash); ok(`enter ${hash} (${Date.now() - t0} ms)`, good(s, hash), JSON.stringify(s)); ok('  train only for ?', ride === (hash === '#/q1'), String(ride));
-      let m = await trace(p); ok('  flew in', flown(m), m.join()); await p.goBack(); s = await settle(p, '#/'); m = await trace(p); ok('  flew back', flown(m), m.join()); ok(`back from ${hash}`, good(s, '#/') && Math.abs(s.y - y) < 3, y + JSON.stringify(s));
+      let m = await trace(p); ok('  flew in', flown(m), m.join()); await p.goBack();
+      if (hash === detail) {
+        ok('back to selection', good(await settle(p, '#/projects'), '#/projects'));
+        await p.goBack();
+      }
+      s = await settle(p, '#/'); m = await trace(p); ok('  flew back', flown(m), m.join()); ok(`back from ${hash}`, good(s, '#/') && Math.abs(s.y - y) < 3, y + JSON.stringify(s));
     }
     ok('no errors', !clean(log).length, clean(log).join('\n')); await b.close(); });
   await part('pairs', async () => { const { b, p, log, go } = await open(W, H, { seen: true }); await go(''); await sleep(2500);
     const all = ['#/about', '#/contact', '#/', '#/projects/old-photo-style', '#/', '#/map', '#/projects', '#/', '#/universe', '#/', '#/q1/inside', '#/', '#/q1', '#/q1/inside', '#/q1', '#/about', '#/q1/inside/okhema', '#/', '#/q1/inside/titans', '#/projects', '#/projects/old-photo-style', '#/universe', '#/q1', '#/', '#/amphoreus/inside', '#/map', '#/'];
-    for (const [i, h] of all.entries()) { await trace(p); await to(p, h); const want = h; await p.evaluate(() => { for (const d of document.querySelectorAll('dialog[open], .film.is-open')) d.close?.(); }); const s = await settle(p, want); ok(`${all[i - 1] ?? 'start'} -> ${h}`, good(s, want), JSON.stringify(s)); const m = await trace(p), from = all[i - 1] ?? '#/'; if ((from === '#/') !== (h === '#/') && ![from, h].some((x) => /map|universe/.test(x))) ok('  one flight', flown(m), m.join()); }
+    for (const [i, h] of all.entries()) { await trace(p); await to(p, h); const want = h; await p.evaluate(() => { for (const d of document.querySelectorAll('dialog[open]:not(.reel), .film.is-open')) d.close?.(); }); const s = await settle(p, want); ok(`${all[i - 1] ?? 'start'} -> ${h}`, good(s, want), JSON.stringify(s)); const m = await trace(p), from = all[i - 1] ?? '#/'; const world = (x) => (OLD.includes(x) ? '' : x.split('/')[1].replace('amphoreus', 'q1')); if (world(from) !== world(h)) ok('  flew, only by way of the home page', flown(m), m.join()); }
     ok('no errors', !clean(log).length, clean(log).join('\n')); await b.close(); });
   await part('history', async () => { const { b, p, log, go } = await open(W, H, { seen: true }); await go(''); await sleep(2500);
-    const line = ['#/', '#/about', '#/', '#/map', '#/contact', '#/']; for (const h of line.slice(1)) { await to(p, h); await settle(p, h); }
+    const line = ['#/', '#/about', '#/contact', '#/projects', '#/']; for (const h of line.slice(1)) { await to(p, h); await settle(p, h); }
     for (let i = line.length - 2; i >= 0; i--) { await p.goBack(); const s = await settle(p, line[i]); ok(`back to ${line[i]}`, good(s, line[i]), JSON.stringify(s)); }
     for (let i = 1; i < line.length; i++) { await p.goForward(); const s = await settle(p, line[i]); ok(`forward to ${line[i]}`, good(s, line[i]), JSON.stringify(s)); }
     ok('no errors', !clean(log).length, clean(log).join('\n')); await b.close(); });
@@ -51,7 +62,11 @@ const part = async (name, f) => { if (only && only !== name) return; console.log
     await to(p, '#/about'); await to(p, '#/contact'); await to(p, '#/'); let s = await settle(p, '#/'); ok('calm, three at once', good(s, '#/'), JSON.stringify(s));
     ok('no errors', !clean(log).length, clean(log).join('\n')); await b.close(); });
   await part('keys', async () => { const { b, p, log, go } = await open(W, H, { seen: true }); await go(''); await sleep(2500);
-    for (const [hash, sel] of Object.entries(SEL)) { if (hash === '#/q2' || hash === '#/projects') continue; await p.focus(sel); await p.keyboard.press('Enter'); let s = await settle(p, hash); ok(`Enter ${hash}: heading has focus`, good(s, hash) && await p.evaluate(() => document.activeElement?.tagName === 'H1'), JSON.stringify(s)); await p.keyboard.press('Escape'); s = await settle(p, '#/'); if (hash.split('/').length > 2) { await p.keyboard.press('Escape'); s = await settle(p, '#/'); } ok('  Escape: home', good(s, '#/'), JSON.stringify(s)); ok('  focus is back on the used entry', await p.evaluate((q) => document.activeElement === document.querySelector(q), sel), s.focus); }
+    for (const [hash, sel] of Object.entries(SEL)) { if (hash === '#/q2' || hash === '#/projects') continue; await p.focus(sel); await p.keyboard.press('Enter');
+      if (hash === detail) {
+        await settle(p, '#/projects'); await p.focus(planet); await p.keyboard.press('Enter');
+      }
+      let s = await settle(p, hash); ok(`Enter ${hash}: heading has focus`, good(s, hash) && await p.evaluate(() => document.activeElement?.tagName === 'H1'), JSON.stringify(s)); await p.keyboard.press('Escape'); s = await settle(p, hash === detail ? '#/projects' : '#/'); if (hash === detail) { ok('Escape: selection', good(s, '#/projects')); await p.keyboard.press('Escape'); s = await settle(p, '#/'); } ok('  Escape: home', good(s, '#/'), JSON.stringify(s)); ok('  focus is back on the used entry', await p.evaluate((q) => document.activeElement === document.querySelector(q), sel), s.focus); }
     await to(p, '#/about'); await settle(p, '#/about'); for (let i = 0; i < 2; i++) { await p.mouse.move(W * 0.4, H * 0.25); await p.mouse.wheel(0, 100); await sleep(60); } await sleep(150); let s = await st(p); console.log('     pulled a little:', s.trip, s.state, await p.evaluate(() => __app.scene.trip?.s)); s = await settle(p, '#/about'); ok('pulling a little springs back', good(s, '#/about'), JSON.stringify(s));
     for (let i = 0; i < 6; i++) { await p.mouse.wheel(0, 100); await sleep(50); } s = await settle(p, '#/'); ok('pulling out goes home', good(s, '#/'), JSON.stringify(s));
     ok('no errors', !clean(log).length, clean(log).join('\n')); await b.close(); });

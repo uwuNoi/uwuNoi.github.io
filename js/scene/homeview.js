@@ -135,6 +135,13 @@ export function createHomeView({ renderer, post, home, tier, reduced, systems, m
     if (b.lift) b.k *= 1 + 0.015 * (b.lift - 1);                             // 指到的剪影亮一點、近一點
     // 比星空近，所以跟文字也有一點錯開
     b.x = p.x + (v.slide ?? 0) * p.size * (b.u - 0.5) - look.x * 7; b.y = p.y + v.drift * p.size * (0.5 - b.u) * 2 - look.y * 5;
+    // 只有一個作品時，放在中間的是那顆行星，不是它繞的太陽：整個環才都在畫面裡
+    const only = p.world === 'projects' && systems.projects.planets.length === 1 && systems.projects.planets[0].pos;
+    if (only) {
+      const [x, , z] = only, sy = Math.sin(b.yaw), cy = Math.cos(b.yaw), sp = Math.sin(b.pitch), toward = x * sy + z * cy;
+      const px = (h * b.k) / (2 * TAN * (b.dist - toward * Math.cos(b.pitch) * b.k));
+      b.x -= (x * cy - z * sy) * px; b.y -= toward * sp * px;
+    }
     // 0.84：地球的月亮和軌道線只在走進去的路上才出現，首頁用不到
     b.depth = p.world === 'about' ? 0.84 : p.world === 'contact' ? 0.46 + 0.54 * smooth(0, 0.9, b.near) : 1; b.boost = p.world === 'projects' ? 1.7 : 1;
     return b;

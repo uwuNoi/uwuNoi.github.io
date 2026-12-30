@@ -37,12 +37,12 @@
   border: 1px solid #ffda9b94; flex: none;
 }
 #drawer button:is(:hover,:focus-visible,[aria-current])::after { background: #ffe4ad; box-shadow: 0 0 12px #e8ac4e; }
-#drawer > button + button { border-block-start: 1px solid #c4d7ff21; }
+#drawer > button:not([hidden]) ~ button { border-block-start: 1px solid #c4d7ff21; }
 @media (max-width: 760px) {
   .is-home .bar::before { height: 34px; width: 38px; }
   .is-home #drawer {
     max-height: 100dvh; padding-bottom: max(28px,env(safe-area-inset-bottom));
-    background: radial-gradient(ellipse at 77% 121%,#346ca7e6,transparent 47%), linear-gradient(155deg,#060912,#060d20ed);
+    background: radial-gradient(ellipse at 77% 118%,#1b3a63,transparent 32%), linear-gradient(155deg,#060912,#060d20);
   }
   .is-home #drawer .drawer-jumps { margin-bottom: 28px; border-bottom: 1px solid #f7d8a365; padding-bottom: 24px; }
   .is-home #drawer > button { font: 400 clamp(17px,2.6svh,22px) var(--hand); min-height: 60px; color: #ffe3b5; }
@@ -59,8 +59,7 @@
 @media (max-width: 999.98px) {
   .sec-text::before { background: linear-gradient(transparent, #030c1bee 112px calc(100% - 84px), transparent); }
 }
-#home .sec h2, .is-new .panel:is([data-key="about"],[data-key="contact"]) .entry h1,
-.is-new #caption:not(.has-projects) h1 {
+#home .sec h2 {
   color: #fff5e2; font-family: var(--serif); font-weight: 500; letter-spacing: .07em;
 }
 #home .sec h2 { text-shadow: 0 0 30px #80bbf040; }
@@ -91,17 +90,12 @@
   .people .handle, .panel .sheet .people .handle { font-size: 13px; overflow-wrap: anywhere; }
   #home .row { padding-block-end: 24px; }
 }
-#home .q .world::after {
-  content: ""; position: absolute; inset: -2%; border-radius: 50%; color: var(--glint);
-  pointer-events: none; border: 1px dotted currentColor; opacity: .28; transition: opacity .3s,transform .6s;
-}
-#home .q:is(:hover,:focus-visible) .world::after { opacity: .78; transform: rotate(12deg) scale(1.04); }
 #home .q-sign { text-shadow: 0 0 18px var(--glint), 0 1px 9px #01071a; }
 #ask { background: radial-gradient(ellipse at 50% 0,#19444ccf,transparent 74%),#030c17f2; }
 #ask .open { background: linear-gradient(120deg,#c4ffe8,#b9dcff); }
 [data-at="#/unknown"] .entry { text-shadow: 0 1px 6px #000; }
 [data-at="#/unknown"] .entry .lead { color: #e8f2ff; }
 @media (prefers-reduced-motion: reduce) {
-  .is-home .bar::before, #home .q .world::after, #home .sec .acts .btn::after { transition: none; }
+  .is-home .bar::before, #home .sec .acts .btn::after { transition: none; }
 }
 .has-dust #home.live-dawn .hero { background: linear-gradient(#030b18a1, transparent 33% 75%, #03071270); }

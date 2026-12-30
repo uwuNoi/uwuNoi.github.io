@@ -5,7 +5,7 @@ import { startOpening } from './opening.js';
 import { createFilm } from './film.js';
 import { createGaze } from './gaze.js';
 import { createHome } from './home.js';
-import { INSIDE, MAP, UNIVERSE, depthOf, isHome, isMap, keyOf, onward, parentPath, parseHash, samePath, scenePath, toHash } from './router.js';
+import { INSIDE, isHome, keyOf, onward, parentPath, parseHash, samePath, toHash } from './router.js';
 import { createUI, h } from './ui.js';
 
 const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -44,18 +44,14 @@ const known = { sections, projectIds: content.projects.map((p) => p.id) };
 const start = parseHash(location.hash, known);
 let path = start.path;
 history.scrollRestoration = 'manual'; if (location.hash.length > 2 && !start.exact) history.replaceState(null, '', toHash(path)); else if (history.state?.map) history.replaceState(null, '');
-let canvas = document.getElementById('sky'), canMap = true, plain = false, scene = null, stale = false, moving = false, byKeyboard = false, leaving = null, live = false, told = reduced, again = false, landing = false, base = [], old = false, pulled = 0, pulledAt = 0;
+let canvas = document.getElementById('sky'), canRetry = false, plain = false, scene = null, stale = false, moving = false, byKeyboard = false, leaving = null, live = false, told = reduced, again = false, landing = false, old = false, pulled = 0, pulledAt = 0;
 
 const go = (next) => { if (!samePath(next, path)) location.hash = toHash(next); };
-// 進到一個地方以後，往外退會回到出發的地方：首頁或原本的星圖
-const note = () => { if (isHome(path)) base = []; else if (isMap(path) || path[0] === UNIVERSE[0]) base = MAP; };
-const up = (at = path) => parentPath(at, base);
-note();
 const run = () => { if (live && scene && !film?.isOpen && !ui.menu.inMap) scene.start(); };
 const film = reduced ? null : createFilm(h, { onclose: () => { if (!again) scene?.fresh(); run(); }, onend: () => { landing = !again; land(); } });
 const land = () => { if (!landing || moving || plain || film.root.open) return; landing = false; ui.focusPlace(path); };
 const showFilm = (more = false) => { told = true; again = more; if (film?.open(more)) scene?.pause(); };
-const ui = createUI({ content, sections, go, parent: up, hover: (key) => scene?.setHover(key), replay: reduced ? null : () => scene?.replay(), refilm: film && (() => showFilm(true)), pickTitan: (i) => scene?.setTitan(i), pickNear: (id) => scene?.setNear(id), select: (name) => name && scene?.select(name), hint: (name) => scene?.hint(name), turn: (on) => scene?.turn(on), back: () => !!scene?.back(), reduced });
+const ui = createUI({ content, sections, go, hover: (key) => scene?.setHover(key), replay: reduced ? null : () => scene?.replay(), refilm: film && (() => showFilm(true)), pickTitan: (i) => scene?.setTitan(i), select: (name) => name && scene?.select(name), hint: (name) => scene?.hint(name), turn: (on) => scene?.turn(on), back: () => !!scene?.back(), reduced });
 const gaze = createGaze(h, { reduced, onrow(on, two) { ui.el.marks.classList.toggle('is-row', on); ui.el.marks.classList.toggle('is-two', two); } }); document.getElementById('map').prepend(gaze.root);
 const home = createHome({ root: document.getElementById('home'), veil: document.getElementById('veil'), name: document.getElementById('name'), jumps: document.getElementById('jumps'), reduced, enter: (to) => go(to) });
 const drawHome = () => { old = false; home.render({ path, content, site: content.site, projects: content.projects, sections, lang, plain, build: ui.builder, extra: plain ? ui.entryOf(path) : null }); };
@@ -67,13 +63,13 @@ function place(options) {
   ui.el.map.inert = at;
 }
 const settleEdit = () => { const { edit, tools, drawer, more } = ui.el, box = editor?.on ? tools : drawer; if (edit.parentElement !== box) { const had = document.activeElement === edit; box.insertBefore(edit, editor?.on ? more : null); if (had) edit.focus(); } };
-// 星圖和每個地方的文字，離開首頁時才放進網頁，回到首頁就收起來
-const draw = () => ui.render({ path, lang, hasMap: canMap, bare: isHome(path) || plain });
+// 每個地方的文字，離開首頁時才放進網頁，回到首頁就收起來
+const draw = () => ui.render({ path, lang, retry: plain && canRetry, bare: isHome(path) || plain });
 const render = () => { loader.setAttribute('aria-label', t(lang, 'loading')); draw(); drawHome(); film?.render(lang); settleEdit(); ui.el.edit.classList.toggle('is-signin', canSignIn); ui.el.edit.textContent = t(lang, canSignIn ? 'signIn' : editor?.on ? 'done' : 'edit'); ui.el.edit.hidden = !(canSignIn || store?.canEdit) || !scene || failed; widths.clear(); };
 const canSignIn = !!login?.ready && !store;
 let editor = null;
 const widths = new Map();
-for (const f of ['Schibsted', '"Noto TC"']) document.fonts?.load(`400 20px ${f}`, [...(isHome(path) ? [t(lang, 'about'), t(lang, 'contactMe')] : [...sections.map((s) => t(lang, s)), ...content.projects.map((p) => pick(p.title, lang)), t(lang, 'universe')]), pick(content.site.tagline, lang)].join('')).catch(() => {});
+for (const f of ['Schibsted', '"Noto TC"']) document.fonts?.load(`400 20px ${f}`, [...(isHome(path) ? [t(lang, 'about'), t(lang, 'contactMe')] : [...sections.map((s) => t(lang, s)), ...content.projects.map((p) => pick(p.title, lang))]), pick(content.site.tagline, lang)].join('')).catch(() => {});
 document.fonts?.addEventListener?.('loadingdone', () => widths.clear());
 
 addEventListener('hashchange', () => {
@@ -81,18 +77,17 @@ addEventListener('hashchange', () => {
   if (!exact) history.replaceState(null, '', toHash(next));
   if (samePath(next, path)) return;
   leaving = path;
-  path = next; note(); if (isHome(path)) scene?.welcome();
+  path = next; if (isHome(path)) scene?.welcome();
   film?.close(); ui.menu.shut(); ui.shut(); scene?.leave();
   if (plain) { stay(); return; }
   if (!isHome(path)) { if (ui.bare) draw(); place({ to: isHome(leaving) ? path : null }); }
   if (!scene) { if (isHome(path)) place(); return; }
   // 怎麼走由場景決定：首頁和每個地方之間用飛的，減少動態時只是很快地溶過去
-  scene[reduced ? 'jumpTo' : 'goTo'](scenePath(path), isHome(path));
+  scene[reduced ? 'jumpTo' : 'goTo'](path, isHome(path));
 });
 
 // 沒有 3D 的時候：每個地方的網址都帶到首頁上對應的那一段
 function stay() {
-  if (['map', 'universe'].includes(path[0])) { path = []; history.replaceState(null, '', toHash(path)); }
   if (path.length > 1 && path[0] === INSIDE[0]) { path = path.slice(0, 1); history.replaceState(null, '', toHash(path)); }
   ui.renderPlace(path); drawHome(); place();
   const works = path[0] === 'projects' || (isHome(path) && leaving?.[0] === 'projects');
@@ -101,7 +96,7 @@ function stay() {
 }
 
 function onState(s) {
-  const at = s.path.length ? s.path : scene?.mode === 'home' ? [] : MAP;     // 場景說的「最外面」是星圖還是首頁，要看它現在畫的是哪一個
+  const at = s.path;
   const was = moving;
   moving = s.moving;
   body.classList.toggle('is-flying', moving);
@@ -109,10 +104,10 @@ function onState(s) {
   if (moving) { if (leaving) ui.renderCrumbs(path); return; }
   if (!samePath(at, path)) {
     leaving = path;
-    path = at; note();
+    path = at;
     history.pushState(null, '', toHash(path));
   }
-  body.dataset.layer = depthOf(path);
+  body.dataset.layer = path.length;
   body.dataset.at = keyOf(path);
   if (stale) sync();
   if (old && isHome(path)) drawHome();
@@ -120,8 +115,8 @@ function onState(s) {
   if (!told && path[0] === INSIDE[0]) film.preload();
   if (ui.bare !== isHome(path)) draw(); else ui.renderPlace(path);
   if ((was || reduced) && byKeyboard && leaving && !isHome(path)) {
-    const here = scenePath(path), key = leaving.slice(0, here.length + 1).join('/');
-    if (depthOf(leaving) > depthOf(path) && depthOf(path) >= 0 && samePath(leaving.slice(0, here.length), here) && ui.marks.has(key)) requestAnimationFrame(() => requestAnimationFrame(() => ui.marks.get(key).focus({ preventScroll: true })));
+    const here = path, key = leaving.slice(0, here.length + 1).join('/');
+    if (leaving.length > path.length && samePath(leaving.slice(0, here.length), here) && ui.marks.has(key)) requestAnimationFrame(() => requestAnimationFrame(() => ui.marks.get(key).focus({ preventScroll: true })));
     else ui.focusPlace(path);
   }
   leaving = null; land();
@@ -140,26 +135,14 @@ addEventListener('popstate', () => {
   if (!map) ui.menu.leave(); else if (inMaps()) scene?.select(map);
 });
 
-let taken = [];
-const clash = (a) => taken.some((b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]);
-function settle(key, el, p, r) {
-  if (!widths.has(key)) widths.set(key, el.lastElementChild.offsetWidth);
-  const long = r + widths.get(key), onRight = p.x + long < innerWidth, onLeft = p.x > long, left = p.x < innerWidth / 2 - 40 && el.dataset.right === undefined ? onLeft : !onRight;
-  const h = widths.get(key) / 2, boxes = [left ? [p.x - long, p.y - 13, p.x - r, p.y + 13] : [p.x + r, p.y - 13, p.x + long, p.y + 13], [p.x - h, p.y + r - 2, p.x + h, p.y + r + 24], [p.x - h, p.y - r - 24, p.x + h, p.y - r + 2]];
-  const n = boxes.findIndex((b) => b[0] >= 0 && b[2] <= innerWidth && !clash(b)), box = boxes[n], shy = n < 0;
-  el.classList.toggle('is-flipped', left); el.classList.toggle('is-under', n === 1); el.classList.toggle('is-over', n === 2); el.classList.toggle('is-shy', shy);
-  if (!shy) taken.push(box);
-}
-
 function onFrame(where, { depth, section, fit }) {
   if (isHome(path) && !moving) return;
   // 首頁的字還在的時候不顯示距離，手機上會疊在一起
   const trip = scene?.trip; ui.showScale(depth, section, fit, !!trip && (trip.text > 0 || trip.to === 0 && trip.s < 0.6));
-  const here = depthOf(path), under = `${path.join('/')}/`;
-  if (here < 0 && !moving) { const c = ui.el.caption, g = where('galaxy'); taken = [[c.offsetLeft, c.offsetTop + 6, c.offsetLeft + c.offsetWidth, innerHeight], ...(g ? [[g.x - 44, g.y - 16, g.x + 44, g.y + 52]] : [])]; }
+  const here = path.length, under = `${path.join('/')}/`;
   for (const [key, el] of ui.marks) {
-    const far = key[0] === '~', at = key === 'galaxy' || far ? -1 : key.split('/').length - 1;
-    const on = !moving && at === here && (at < 1 || key.startsWith(under));
+    const at = key.split('/').length - 1;
+    const on = !moving && at === here && key.startsWith(under);
     if (el.classList.contains('is-on') !== on) el.classList.toggle('is-on', on);
     const p = on && where(key);
     if (!p) continue;
@@ -170,24 +153,21 @@ function onFrame(where, { depth, section, fit }) {
       if (!widths.has(key)) widths.set(key, el.firstElementChild.offsetWidth / 2 + 10);
       const half = widths.get(key), n = Math.round(Math.max(half - p.x, 0) + Math.min(innerWidth - half - p.x, 0));
       if (el.dataset.n !== String(n)) { el.dataset.n = n; el.style.setProperty('--nudge', `${n}px`); }
-    } else if (far) settle(key, el, p, r);
-    else el.classList.toggle('is-flipped', p.x > innerWidth * (key === 'about' ? 0.3 : key === 'unknown' && innerWidth < innerHeight ? 0.15 : 0.64));
+    } else el.classList.toggle('is-flipped', p.x > innerWidth * 0.64);
   }
 }
 
 const onPanel = (e) => [ui.panel, ui.el.caption, ui.menu.tale].some((p) => p?.contains(e.target) && p.scrollHeight > p.clientHeight + 2);
-// 從首頁進來的地方，往外拉夠了就直接回首頁；往裡放大到星球面前就停住，不會穿過去掉進原本的宇宙
-const fromHome = () => !base.length && depthOf(path) > 0;
+// 往外拉夠了就直接回首頁；往裡放大到星球面前就停住
 function zoom(d, x, y) {
-  const inner = fromHome();
-  if (inner && depthOf(path) === 1) {
+  if (path.length === 1) {
     const now = performance.now();
     if (now - pulledAt > 260 && !moving) pulled = 0;
     pulledAt = now; pulled = Math.max(0, pulled - d);
     if (pulled > 0.4) { pulled = 0; go([]); return; }
     if (scene.lean(pulled / 0.4) && (d < 0 || pulled > 0)) return;
   }
-  scene.zoomBy(d, x, y, inner ? 1 : undefined, !inner);
+  scene.zoomBy(d, x, y);
 }
 const inHome = () => plain || isHome(path);
 addEventListener('wheel', (e) => {
@@ -219,12 +199,11 @@ addEventListener('keydown', (e) => {
   byKeyboard = true;
   if (inHome() || !scene || e.ctrlKey || e.metaKey || e.altKey) return;
   if ((e.key === 'Escape' || e.key === '-') && ui.menu.open && !moving && ui.menu.leave()) return;
-  if (e.key === 'Escape' && path[0] !== UNIVERSE[0]) go(isMap(path) ? [] : up());
-  if (e.key === '-') go(up());
+  if (e.key === 'Escape' || e.key === '-') go(parentPath(path));
   if (ui.menu.open && !moving && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { if (!e.repeat) ui.menu.step(e.key === 'ArrowRight' ? 1 : -1); return; }
   if (e.key === ' ' && ui.menu.inMap && !e.target.closest?.('button, a')) { e.preventDefault(); ui.menu.hold(); return; }
   if ((e.key === '+' || e.key === '=') && ui.menu.inMap) { if (!e.repeat) ui.menu.step(1); return; }
-  if (e.key === '+' || e.key === '=') { if (path[0] === UNIVERSE[0]) go(MAP); else if (ui.panel && (onward(path) || !fromHome())) ui.el.dive.click(); }
+  if (e.key === '+' || e.key === '=') { if (ui.panel && onward(path)) ui.el.dive.click(); }
 });
 addEventListener('pointerdown', () => { byKeyboard = false; }, true);
 
@@ -234,8 +213,8 @@ addEventListener('focusout', () => { if (!inHome()) setTimeout(() => { if (!inHo
 ui.el.lang.addEventListener('click', () => { lang = lang === 'zh' ? 'en' : 'zh'; save('lang', lang); render(); });
 ui.el.skip.addEventListener('click', () => scene?.skip());
 ui.el.ask.querySelector('.open').addEventListener('click', () => scene?.begin());
-ui.el.ask.querySelector('.is-later').addEventListener('click', () => go(base));
-ui.el.dive.addEventListener('click', () => { const next = onward(path); if (next) go(next); else if (fromHome()) go([]); else if (reduced) go(UNIVERSE); else scene?.dive(); });
+ui.el.ask.querySelector('.is-later').addEventListener('click', () => go([]));
+ui.el.dive.addEventListener('click', () => go(onward(path) ?? []));
 // 到聯絡區時才下載暗星的貼圖，同一個場景只要求一次。
 const warmedScene = new WeakSet();
 home.on('scroll', ({ section }) => {
@@ -245,10 +224,10 @@ home.on('scroll', ({ section }) => {
 });
 // 游標停上去或手指按下去時先開始準備要去的地方
 const soon = (e) => { if (e.target instanceof Element && e.target.closest(e.type === 'pointerdown' ? '.acts button, .world, .q' : '.acts button, .q')) scene?.intent(); };
-for (const n of ['pointerover', 'pointerdown', 'focusin']) { home.root.addEventListener(n, soon, { passive: true }); ui.el.universe.addEventListener(n, () => scene?.intent(true), { passive: true }); }
-ui.el.universe.addEventListener('click', () => {
-  if (!plain) { go(MAP); return; }
-  plain = false; lost.length = 0; ui.notify(''); leaving = null; path = MAP; note(); history.pushState(null, '', toHash(path)); place({ instant: true }); rebuild();
+for (const n of ['pointerover', 'pointerdown', 'focusin']) home.root.addEventListener(n, soon, { passive: true });
+// 3D 被裝置中斷太多次而關掉以後，可以自己再打開
+ui.el.retry.addEventListener('click', () => {
+  plain = false; lost.length = 0; ui.notify(''); leaving = null; if (path.length) { path = []; history.pushState(null, '', toHash(path)); } place({ instant: true }); rebuild();
 });
 document.getElementById('name').addEventListener('click', () => home.scrollToSection('top'));
 ui.el.drawer.querySelector('.drawer-jumps').addEventListener('click', (e) => { const to = e.target.closest('button')?.dataset.to; if (to) home.scrollToSection(to); });
@@ -275,7 +254,7 @@ ui.el.edit.addEventListener('click', () => (canSignIn ? login.start().catch(() =
 
 function goPlain(notice, retry = false) {
   onPlay(); film?.close(true); ui.menu.shut(); live = false; ui.menu.place({ place: null, want: null, hour: 0 });
-  scene?.dispose(); scene = null; plain = true; moving = false; canMap = retry;
+  scene?.dispose(); scene = null; plain = true; moving = false; canRetry = retry;
   render(); stay(); ui.notify(notice);
   opening.close();
   body.classList.add('is-plain'); body.classList.remove('is-loading', 'is-opening', 'is-flying');
@@ -305,11 +284,11 @@ async function rebuild() {
   try {
     const next = canvas.cloneNode(); canvas.replaceWith(next); canvas = next;
     scene = (await loadScene).createScene(canvas, options());
-    const made = scene; made.setNear(ui.near); render();
+    const made = scene; render();
     await made.prepare(() => {}, { lit: () => body.classList.remove('is-loading') });
-    await made.ready(scenePath(path));
+    await made.ready(path);
     if (mine !== build) return;
-    made.setWide(!!editor?.on); made.update(sections, content.projects); made.jumpTo(scenePath(path), isHome(path)); live = true; run();
+    made.setWide(!!editor?.on); made.update(sections, content.projects); made.jumpTo(path, isHome(path)); live = true; run();
     body.classList.remove('is-loading');
   } catch (e) { if (mine === build) { console.info('3D 沒有接回來，改用沒有 3D 的首頁。', e); goPlain('mapLost', true); } }
 }
@@ -326,11 +305,11 @@ else {
     const lit = () => { if (mine !== build) return; body.classList.remove('is-loading'); opening.close(); };
     const atHome = isHome(path); body.classList.toggle('is-opening', atHome);
     await scene.prepare((p) => opening.progress(0.15 + 0.85 * p), { kind: first ? 'first' : 'quick', lit });
-    await scene?.ready(scenePath(path));
+    await scene?.ready(path);
     if (mine === build && !atHome) await opening.finish();
     if (mine === build) {
       // 開場還沒完就已經按了要去別的地方：場景正在飛，不要再跳一次
-      if (samePath(asked, path) && !moving && !scene.trip) { scene.jumpTo(scenePath(path), isHome(path)); if (!reduced && !atHome) scene.intro(); }
+      if (samePath(asked, path) && !moving && !scene.trip) { scene.jumpTo(path, isHome(path)); if (!reduced && !atHome) scene.intro(); }
       live = true; run();
       body.classList.remove('is-loading', 'is-opening');
       opening.close();

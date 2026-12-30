@@ -196,7 +196,7 @@ export function createHome({ root, veil, name: nameButton, jumps, reduced, enter
   // from 的那一段如果不在畫面上，就捲到那一段。飛回來以前（整頁還凍著）和真的回來時都用這個
   function seek(from) {
     if (away) came = from;
-    const key = from?.length && !['map', 'universe'].includes(from[0]) ? NEUTRAL[from[0]] ?? from[0] : '', box = key ? root.querySelector(`[data-world="${key}"]`) : null, r = box?.getBoundingClientRect();
+    const key = from?.length ? NEUTRAL[from[0]] ?? from[0] : '', box = key ? root.querySelector(`[data-world="${key}"]`) : null, r = box?.getBoundingClientRect();
     if (box && !(went?.key === from[0] && went.w === innerWidth) && (r.bottom < 80 || r.top > innerHeight - 80)) { const y = restOf(NEUTRAL[from[0]] ? 'beyond' : key); if (away) root.scrollTop = y; else scrollTo(0, y); }
     shade(); return box;
   }

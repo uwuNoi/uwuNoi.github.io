@@ -33,10 +33,11 @@ body:not(.is-flying) #caption.has-projects { pointer-events: auto; }
   color: #f4f0e8; font: 400 clamp(18px, 1.8vw, 28px)/1.4 var(--hand);
   scroll-margin-block: 6px; transition: background .3s, color .3s;
 }
+.project-index li:only-child button { grid-template-columns: minmax(0,1fr) auto auto; padding-left: 0; }
 .project-index .work-no { color: var(--gold); font: 400 14px/1 var(--mono); letter-spacing: .05em; }
 .project-index .work-name { min-width: 0; overflow-wrap: anywhere; }
 .project-index small { color: #ffdcad; font-size: .76rem; }
-.project-index button::after { content: '↗'; grid-column: 4; color: var(--gold); font-size: 1.05em; }
+.project-index button::after { content: '↗'; grid-column: -2; color: var(--gold); font-size: 1.05em; }
 .project-index button:focus-visible { outline-offset: -3px; }
 .project-index button:is(.is-hot,:focus-visible,:hover) { color: var(--gold); background: linear-gradient(88deg,#b2762619,#ffcd8926); }
 body:not(.is-editing) .mark-planet .mark-text { width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
@@ -46,7 +47,7 @@ body:not(.is-editing) .mark-planet .mark-text { width: 1px; height: 1px; padding
   transform: translateX(-50%); color: #ffdc9e; font: 500 13px/1.2 var(--mono); letter-spacing: .06em;
   text-shadow: 0 1px 3px #000, 0 0 6px #000, 1px 0 2px #000;
 }
-.mark-planet.is-solo::after { content: "✦  " attr(data-number); top: 153%; white-space: pre; }
+.mark-planet.is-solo::after { content: none; }
 .mark-planet.is-dense::after { top: 60%; font-size: 12px; background: #061027c2; padding: 2px; border-radius: 2px; pointer-events: none; }
 .mark-planet:is(.is-hot,:focus-visible) { z-index: 2; }
 .mark-planet:is(.is-hot,:focus-visible)::before { opacity: 1; transform: none; }

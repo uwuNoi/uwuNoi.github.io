@@ -11,7 +11,7 @@ const phone = process.argv[2] === 'phone', lang = process.argv[3] ?? 'zh', q = p
   }
   await p.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await sleep(800); await p.click('#more'); await sleep(1500); await shot('menu'); await p.click('#more');
   // each place is reached from home, the way a visitor does it
-  for (const [name, hash] of homeOnly ? [] : [['about', '#/about'], ['projects', '#/projects'], ['project', '#/projects/old-photo-style'], ['contact', '#/contact'], ['map', '#/map']]) {
+  for (const [name, hash] of homeOnly ? [] : [['about', '#/about'], ['projects', '#/projects'], ['project', '#/projects/old-photo-style'], ['contact', '#/contact']]) {
     await p.evaluate(() => { location.hash = '#/'; }); await p.waitForFunction(() => document.body.classList.contains('is-home') && !__app.scene.trip, null, { timeout: 120000 }); await sleep(1500);
     await p.evaluate((h) => { location.hash = h; }, hash);
     await p.waitForFunction((h) => location.hash === h && document.body.dataset.state === 'idle' && !__app.scene.trip, hash, { timeout: 120000 });
