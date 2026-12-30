@@ -72,11 +72,11 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
     close = await build([() => { sky = createSky(renderer, { size: tier.sky, count: tier.bg }); }, () => { swarm = createSwarm(Math.round(tier.swarm * 0.56), 5); train = createTrain(tier.train); train.group.matrix = camera.matrixWorld; scene.add(sky.group, swarm, train.group); if (trip) scene.add(trip.near); sections.forEach(makeSection); }], () => [sky.group, train.group, ...(trip ? [trip.near] : [])]);
   })());
 
-  let w = 1, h = 1, budget = 1, crisp = 1, paper = false, approaching = false, px = 1, fit = { galaxy: 1, system: 1, place: 1, boost: 1, close: 2.3, ring: 4, unit: 0.016 }, panel = [0, 0], low = 0;
+  let w = 1, h = 1, budget = 1, crisp = 1, paper = false, approaching = false, px = 1, fit = { galaxy: 1, system: 1, place: 1, boost: 1, close: 2.3, ring: 4, unit: 0.016 }, panel = [0, 0], low = 0, spare = 0;
   // 城市細線需要比遠景更多像素，裝置吃力時仍可逐步降低。
   const chartPixels = Math.max(tier.pixels, 640000);
   function resize() {
-    w = canvas.clientWidth || innerWidth; h = canvas.clientHeight || innerHeight;
+    w = canvas.clientWidth || innerWidth; h = canvas.clientHeight || innerHeight; spare = parseFloat(getComputedStyle(canvas).scrollMarginTop) || 0;   // 畫布最下面這一截，網址列還在的時候看不到
     const pixels = Math.max(tier.pixels * budget, paper ? chartPixels * crisp : approaching ? 360000 * budget : 0);
     const ratio = Math.min(2, devicePixelRatio || 1, Math.sqrt(pixels / (w * h)));
     const rw = Math.max(2, Math.round(w * ratio)), rh = Math.max(2, Math.round(h * ratio));
@@ -101,7 +101,7 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     px = rh / (2 * Math.tan((FOV / 2) * Math.PI / 180));
-    if (!preparing) view?.resize(w, h, rw, rh);
+    if (!preparing) view?.resize(w, h, rw, rh, spare);
   }
 
   let depth = 0, vel = 0, aim = 0, pace = 0.6, focus = [], queue = null, settled = 0, moving = false;
@@ -401,13 +401,13 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
     }
     if (paper) { paper = false; count = slow = 0; resize(); }
     const shift = (inProjects && wide ? e2 : e1) * (1 - smooth(0, 0.5, portal)) * (isUnknown ? smooth(8.3, END, t) : isRing ? 1 - smooth(1, 1.4, depth) : 1);
-    const down = low && !wide && !isUnknown && !isRing && (!inProjects || projects.find((p) => p.id === focus[1])?.status === 'building') ? low : panel[1] * (isRing ? 1.07 : 1);
+    const down = (low && !wide && !isUnknown && !isRing && (!inProjects || projects.find((p) => p.id === focus[1])?.status === 'building') ? low : panel[1] * (isRing ? 1.07 : 1)) + spare / 2;
     const catalog = inProjects && !wide;
     const solo = catalog && projects.length === 1, mobile = w <= 760;
     const indexX = panel[0] + (solo ? Math.min(w * (mobile ? 0.26 : 0.15), h * 0.25) : 0);
     const indexY = mobile ? h * (solo ? 0.285 : 0.215) : solo ? h * 0.23 : 0;
     const offsetX = catalog ? mix(indexX, mobile ? 0 : -w * 0.416, e2) : panel[0];
-    const offsetY = catalog ? mix(indexY, mobile ? 0 : -h * 0.425, e2) : down;
+    const offsetY = catalog ? mix(indexY, mobile ? 0 : -h * 0.425, e2) + spare / 2 : down;
     const rise = low * 0.3 * smooth(0.3, 0.9, -depth);
     if (shift > 1e-4 && section) camera.setViewOffset(w, h, offsetX * shift, offsetY * shift, w, h); else if (rise > 0) camera.setViewOffset(w, h, 0, rise, w, h); else camera.clearViewOffset();
 
@@ -509,6 +509,9 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
   // 暗的那顆行星要多大，才會把整個畫面蓋住
   function filling() { const t = (Math.hypot(w, h) / h) * 1.2 * Math.tan((FOV / 2) * Math.PI / 180); return (DIST * t) / Math.hypot(1, t) / 1.7; }
 
+  // 改大小會把畫布清空。不馬上補畫，就會閃過一格黑
+  function redraw() { if (paused || preparing || !view?.begun && mode === 'home') return; if (mode === 'home') drawHome(0); else draw(0); melt(0); }
+
   // 真的畫幾次、等顯示卡做完，太慢就先降低解析度
   function judge(shots) {
     const gl = renderer.getContext(), one = new Uint8Array(4);
@@ -544,7 +547,7 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
     melt(dt);
     if (quality || gazing || raw > 0.4 || mode === 'fly' || still) return;
     slow = slow ? slow * 0.94 + raw * 0.06 : raw;
-    if (++count > 70 && slow > 0.0205 && (paper ? chartPixels * crisp > tier.pixels * budget : budget > 0.2)) { if (paper) crisp *= 0.68; else budget *= 0.68; count = 0; slow = 0; resize(); }
+    if (++count > 70 && slow > 0.0205 && (paper ? chartPixels * crisp > tier.pixels * budget : budget > 0.2)) { if (paper) crisp *= 0.68; else budget *= 0.68; count = 0; slow = 0; resize(); redraw(); }
   }
   const start = () => { if (running) return; running = true; last = performance.now(); count = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); };
 
@@ -574,7 +577,7 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
   labels.addEventListener('click', (e) => { if (dragged) { e.stopPropagation(); dragged = false; } }, { capture: true, ...on });
 
   resize();
-  const sized = new ResizeObserver(() => { if (canvas.clientWidth && (canvas.clientWidth !== w || canvas.clientHeight !== h) && !preparing) resize(); });
+  const sized = new ResizeObserver(() => { if (canvas.clientWidth && (canvas.clientWidth !== w || canvas.clientHeight !== h) && !preparing) { resize(); redraw(); } });
   sized.observe(canvas);
   document.addEventListener('visibilitychange', () => { if (document.hidden) running = false; else if (!paused) start(); }, on);
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); running = false; paused = true; onLost(); }, on);
@@ -616,7 +619,7 @@ export function createScene(canvas, { home, sections, projects, reduced, quality
       if (page()) {
         jumped = false; mode = 'home'; const opened = view.open(kind);
         await view.load(progress, () => { paused = false; start(); lit?.(); }, sections);
-        if (!quality && !off.signal.aborted) judge([() => drawHome(0)]);
+        if (!quality && !off.signal.aborted) { judge([() => drawHome(0)]); redraw(); }
         await opened; return;
       }
       mode = 'map'; await makeNear(); if (off.signal.aborted) return; resize();

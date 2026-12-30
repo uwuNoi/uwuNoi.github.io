@@ -62,12 +62,12 @@ export function createDawn(renderer, tier, root) {
     }).catch(() => {}); // 貼圖缺少時保留原本的靜態地平線。
   return {
     mesh,
-    update({ w, h, y, time, look, reveal, still }) {
+    update({ w, h, y, spare = 0, time, look, reveal, still }) {
       const p = Math.max(0, y/h);
       mesh.visible = ready && reveal > .001 && p < .88;
       if (!mesh.visible) return;
       u.width.value = w / h;
-      u.lift.value = (w < h ? .31 : .25) + p * .68;
+      u.lift.value = (w < h ? .31 : .25) + p * .68 + spare / h;
       u.progress.value = still ? 0 : smooth(0, .65, p);
       u.time.value = still ? 0 : time;
       u.tilt.value.set(look.x, look.y);
