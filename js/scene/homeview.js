@@ -29,7 +29,7 @@ export function createHomeView({ renderer, post, home, tier, reduced, systems, m
   back.add(horizon.mesh);
   const planet = darkPlanet(), rocks = darkRocks(createRocks(Math.round(40 + tier.rocks / 12), {}), planet.own), far = new THREE.Group(); far.add(planet, rocks);
   const off = new AbortController(), on = { signal: off.signal, passive: true };
-  let w = 1, h = 1, rw = 1, rh = 1, night = null, dust = null, ringSkin = null, loaded = false, dead = false;
+  let w = 1, h = 1, rw = 1, rh = 1, spare = 0, night = null, dust = null, ringSkin = null, loaded = false, dead = false;
 
   // ---- 版面：只在內容或視窗改變時量整頁，捲動時才量一次框的位置
   const top = () => home.top;                                                // 離開首頁時整頁凍在原地，位置一樣量得到
@@ -218,7 +218,7 @@ export function createHomeView({ renderer, post, home, tier, reduced, systems, m
     glow += (want - glow) * (1 - Math.exp(-dt * 6));
     night?.update({ time, dt: reduced ? 0 : dt, w, h, px: rw / w, view, pointer: look, scroll: y / h, exposure: show.e, gain: cut * (trip ? trip.night : 1), glow, snap: show.kind === 'wait' || !!trip });
 
-    horizon.update({ w, h, y, time, look, still: reduced, reveal: trip ? 0 : show.e * (1 - show.q) });
+    horizon.update({ w, h, y, spare, time, look, still: reduced, reveal: trip ? 0 : show.e * (1 - show.q) });
     const away = Math.max(reduced ? 0 : smooth(0.06, 0.62, y / Math.max(1, h)), trip?.to ? smooth(0, 0.2, trip.s) : 0), word = fits() && dust.info.ready && show.kind !== 'wait';
     if (dust) {
       dust.points.visible = word && away < 1 && show.g > 0 && y < headTop + h;
@@ -288,7 +288,7 @@ export function createHomeView({ renderer, post, home, tier, reduced, systems, m
     stance(world, dt, time) { if (stale) layout(); if (top() !== seenY) measure(); const p = places.find((q) => q.world === world); return p ? stance(p, dt, time) : null; },
     get glow() { return glow; }, get skin() { return ringSkin; },
     get loaded() { return loaded; }, get night() { return night; }, get dust() { return dust; }, get show() { return show; }, get places() { return places; },
-    resize(...size) { [w, h, rw, rh] = size; lens.aspect = w / h; lens.updateProjectionMatrix(); stale = wordy = true; },
+    resize(...size) { [w, h, rw, rh, spare] = size; lens.aspect = w / h; lens.updateProjectionMatrix(); stale = wordy = true; },
     // 開場：'first' 是這次來訪的第一次，其他只是淡入。名字聚好時完成
     open(kind) { show.start(kind); return new Promise((r) => { show.done = r; }); },
     dispose() { dead = true; off.abort(); grown.disconnect(); horizon.dispose(); heard.forEach((f) => f()); home.dust(false); night?.dispose(); dust?.dispose(); show.done?.(); },
